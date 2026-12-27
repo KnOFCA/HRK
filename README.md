@@ -26,7 +26,7 @@ python tools/harmony/harmony_build.py --project src/app/harmony --deveco "<DevEc
 
 ## 阅读入口
 
-下一轮 [v0.1.1 输入可靠性文档](specs/product/input-reliability/spec.md) 已完成 TASK-001～004：调查契约、采集、原始调度重放与最小化工具；AC-001～003 和工具主机验证通过。修复与回归验收尚待后续任务。
+下一轮 [v0.1.1 输入可靠性文档](specs/product/input-reliability/spec.md) 已完成 TASK-001～007：调查契约、采集、原始调度重放与最小化工具、真人调查、修复实现与主机、真机回归；AC-001～006 和工具主机验证通过。归档与签收待 TASK-008。
 
 | 内容 | 文档 |
 |---|---|

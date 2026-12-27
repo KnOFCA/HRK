@@ -1,4 +1,4 @@
-"""Build an isolated TASK-004 debug HAP using the local Harmony signing profile."""
+"""Build an isolated TASK-007 debug HAP using the local Harmony signing profile."""
 import argparse
 import hashlib
 import os
@@ -12,7 +12,12 @@ app = root / 'src/app/harmony'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--deveco', type=Path, required=True)
 parser.add_argument('--injected', action='store_true', help='label automated runs separately')
+parser.add_argument('--baseline', choices=['on','off'], help='AutoPlay with trace enabled or disabled')
+parser.add_argument('--hz', type=int, choices=[60,120], default=60)
+parser.add_argument('--cancel-gesture', action='store_true', help='use a competing parent pan gesture for injected cancellation')
 args = parser.parse_args()
+if args.cancel_gesture and (not args.injected or args.baseline):
+    parser.error('--cancel-gesture requires --injected Play')
 ide = args.deveco.resolve()
 base = root / 'build'
 base.mkdir(exist_ok=True)
@@ -31,9 +36,15 @@ raw = main / 'resources/rawfile'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
-revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
-subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', 'src', 'CMakeLists.txt'], cwd=root, check=True)
-origin = 'injected' if args.injected else 'human'
+def source_revision():
+    files = subprocess.check_output(['git','ls-files','--','src','CMakeLists.txt', 'tools/harmony/build-input-capture.py'], cwd=root, text=True).splitlines()
+    checksum = hashlib.sha256()
+    for name in sorted(files):
+        checksum.update(name.encode() + b'\0' + (root/name).read_bytes())
+    return 'sha256:' + checksum.hexdigest()
+
+revision = source_revision()
+origin = 'synthetic' if args.baseline else ('injected' if args.injected else 'human')
 source = page.read_text(encoding='utf-8')
 def insert(marker, replacement):
     global source
@@ -51,7 +62,7 @@ insert('  aboutToAppear()', f"""  private run: string = '';
     const metadata: InputCaptureMetadata = {{
       runId: this.run, origin: '{origin}', buildMode: 'Debug', actualRefreshHz: null,
       sourceRevision: '{revision}', specRevision: 'sha256:{digest(root / "specs/product/input-reliability/spec.md")}',
-      policyVersion: 'v0.1.0-observe', deviceModel: deviceInfo.productModel,
+      policyVersion: 'v0.1.1-reorder', deviceModel: deviceInfo.productModel,
       osVersion: deviceInfo.osFullName, chartSha256: '{digest(raw / "simple_sequence.json")}',
       audioSha256: '{digest(raw / "short_test.wav")}'
     }};
@@ -86,7 +97,27 @@ source = source[:source.index('      const metrics =')] + """
       this.run = '';
       this.frozen = false;
 """ + source[source.index('    } catch (error) { this.message = \'保存失败'):]
-insert('v0.1.0 · ReferenceGame', 'TASK-004 · ' + origin)
+insert('v0.1.0 · ReferenceGame', 'TASK-007 · ' + origin)
+if args.baseline:
+    insert('this.load(0);\n    this.timer', 'this.load(2, true);\n    this.timer')
+    insert('Number(mode) !== 0 || performance', 'Number(mode) !== 2 || !performance')
+    insert(digest(raw/'simple_sequence.json'),digest(raw/'performance.json'))
+    insert(digest(raw/'short_test.wav'),digest(raw/'performance.wav'))
+    insert("this.run = 'synthetic-'", f"this.run = 'baseline-{args.baseline}-{args.hz}-'")
+    if args.hz==120:
+        insert("this.ready = true; this.act('start');", "this.ready = true; this.act('120hz'); this.act('start');")
+    insert('      this.message = hrk.exportCapture', """      const metrics = fileIo.openSync(context.filesDir + '/' + this.run + '.metrics.json', fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);
+      try { fileIo.writeSync(metrics.fd, hrk.exportMetrics()); } finally { fileIo.closeSync(metrics); }
+      this.message = hrk.exportCapture""")
+    if args.baseline=='off':
+        insert('this.message = hrk.beginCapture(metadata);', 'this.message = metadata.runId.length > 0 ? "Ok" : "Invalid";')
+        insert('this.message = hrk.endCapture();', "this.message = 'Ok';")
+        insert("this.message = hrk.exportCapture(context.filesDir + '/' + this.run + '.jsonl');", "this.message = 'Ok';")
+if args.cancel_gesture:
+    # ArkUI arbitrates the gesture. Only an actual XComponent CANCEL counts.
+    insert(".layoutWeight(1)", """.layoutWeight(1)
+      .priorityGesture(PanGesture({ direction: PanDirection.Horizontal, distance: 40 })
+        .onActionStart(() => { this.message = 'Parent pan'; }))""")
 page.write_text(source, encoding='utf-8')
 env = dict(os.environ, JAVA_HOME=str(ide / 'jbr'), DEVECO_SDK_HOME=str(ide / 'sdk'),
            PATH=str(ide / 'tools/node') + os.pathsep + os.environ['PATH'])
@@ -100,4 +131,6 @@ try:
 finally:
     profile.unlink(missing_ok=True)
 hap = work / 'entry/build/default/outputs/default/entry-default-signed.hap'
-print(hap, digest(hap))
+if revision != source_revision():
+    raise RuntimeError("Build inputs changed")
+print(hap, digest(hap), revision)

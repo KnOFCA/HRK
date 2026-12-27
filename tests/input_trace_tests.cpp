@@ -52,6 +52,9 @@ TraceHeader header(){
   h.deviceModel=env("HRK_TRACE_MACHINE");h.osVersion=env("HRK_TRACE_OS");h.origin="synthetic";h.chartSha256=env("HRK_TRACE_CHART");h.audioSha256=env("HRK_TRACE_AUDIO");return h;
 }
 struct Audio:FakeAudioBackend {
+  bool reorder=false;
+  bool reorderInputs() const override{return reorder;}
+  TimeNs inputDeliveryGrace() const override{return reorder?40*ms:0;}
   bool sampled=false;TimeNs sampleHost=10*second,sampleSong=0;
   mutable uint64_t positions=0,samples=0;
   TimeNs position() const override{++positions;return FakeAudioBackend::position();}
@@ -66,6 +69,33 @@ struct Fixture {
   void clear(){InputTrace::Scope scope(&trace,TraceOperation::Background,monotonicNow());platform.clear();session.finishTrace(scope);}
   void end(){check(trace.endCapture(session.state()==SessionState::Playing)==CaptureError::Ok);}
 };
+struct BufferedFixture:Fixture {
+  explicit BufferedFixture(bool capture=true):Fixture(false){
+    audio.reorder=true;
+    if(capture){
+      auto h=header();
+      h.inputDeliveryGrace=40*ms;
+      h.policyVersion="v0.1.1-reorder";
+      check(trace.beginCapture(h,false)==CaptureError::Ok);
+    }
+    load();
+  }
+  void frame(TimeNs t,Error expected=Error::Ok){
+    poll();
+    audio.advance(t-audio.position());
+    check(session.update()==expected,"unexpected update result");
+  }
+  void sample(TimeNs t){
+    audio.sampled=true;
+    audio.sampleHost=10*second+t;
+    audio.sampleSong=t;
+  }
+  uint32_t pointers() const{
+    const auto& r=trace.record(TraceSource::Session,trace.recordCount(TraceSource::Session)-1);
+    check(r.kind==TraceKind::Update && r.data.boundary.end);
+    return r.data.boundary.pointerCount;
+  }
+};
 std::vector<TraceInput> inputs(const InputTrace& t,TraceStage stage){std::vector<TraceInput> result;for(auto source:{TraceSource::Platform,TraceSource::Session})for(size_t i=0;i<t.recordCount(source);++i){const auto& r=t.record(source,i);if(r.kind==TraceKind::Input && r.data.input.stage==stage)result.push_back(r.data.input);}return result;}
 uint64_t reasons(const InputTrace& t,TraceReason reason){uint64_t n=0;for(const auto& i:inputs(t,TraceStage::Terminal))if(i.reason==reason)++n;return n;}
 std::filesystem::path output;
@@ -73,6 +103,138 @@ void save(InputTrace& trace,const char* name){check(trace.exportCapture((output/
 }
 int main(int argc,char** argv){
   output=argc>1?argv[1]:"trace-test-output";std::filesystem::create_directories(output);
+  test("REORDER-LOAD-FAILURE",[]{
+    Fixture f(false);
+    f.audio.reorder=true;
+    auto chart=f.game.createChartLoader()->load(R"({"bpm":120,"notes":[{"beat":2,"x":0.5}]})");
+    Pcm pcm;pcm.samples.resize(48000*2*8);
+    failAllocation=true;
+    const auto result=f.session.load(chart,pcm,RuntimeMode::Play);
+    failAllocation=false;
+    check(result==Error::BackendFailure && f.session.state()==SessionState::Created);
+    f.load();
+  });
+  test("REORDER-WATERMARK",[]{
+    BufferedFixture f;
+    f.frame(1040*ms);
+    for(int delta:{-1,0,1})f.submit(InputPhase::Down,second+delta);
+    f.frame(1041*ms,Error::LateInput);
+    const auto& events=f.session.replay().events;
+    check(events.size()==2 && events[0].songTime==second && events[1].songTime==second+1);
+    check(f.pointers()==1 && f.session.score().perfect==1 && f.session.judgments()[0].error==0);
+    f.session.pause();f.end();save(f.trace,"reorder-watermark.jsonl");
+  });
+  test("REORDER-BATCH-AND-FRAME",[]{
+    for(int mode:{0,1,2,3}){
+      BufferedFixture f;
+      const auto before=allocations.load();
+      if(mode==0){
+        InputTrace::Writer writer(f.trace);
+        auto batch=f.trace.batch();
+        f.platform.submit({1,InputPhase::Up,{.5f,.8f},10*second+1020*ms},12*second,batch,0,true);
+        f.platform.submit({1,InputPhase::Down,{.5f,.8f},10*second+1010*ms},12*second,batch,1,true);
+      }else{
+        if(mode==3)f.submit(InputPhase::Down,1010*ms);
+        f.submit(InputPhase::Up,1020*ms);
+        if(mode==2)f.frame(1020*ms);
+        if(mode!=3)f.submit(InputPhase::Down,1010*ms);
+      }
+      f.frame((mode==2?1030:1020)*ms);
+      check(f.session.replay().events.empty());
+      f.frame(1050*ms);
+      check(f.pointers()==1 && f.session.score().perfect==1 && f.session.judgments()[0].error==10*ms);
+      f.frame(1060*ms);
+      check(!f.pointers() && f.session.replay().events.size()==2);
+      check(allocations.load()==before,"reorder hot path allocation");
+      f.session.pause();f.end();
+      check(inputs(f.trace,TraceStage::Pending).size()==2);
+      if(mode==2)save(f.trace,"reorder-frame.jsonl");
+    }
+  });
+  test("REORDER-TIES-AND-RELEASE",[]{
+    for(bool reverse:{false,true}){
+      BufferedFixture f;
+      f.submit(reverse?InputPhase::Up:InputPhase::Down);f.frame(second);
+      f.submit(reverse?InputPhase::Down:InputPhase::Up);f.frame(1010*ms);
+      f.frame(1040*ms);
+      check(f.pointers()==static_cast<uint32_t>(reverse) && f.session.score().perfect==1);
+    }
+    for(auto phase:{InputPhase::Cancel,InputPhase::Up}){
+      BufferedFixture f;
+      f.submit(InputPhase::Down);f.frame(1040*ms);
+      f.submit(phase,999*ms);f.frame(1050*ms,Error::LateInput);check(f.pointers()==1);
+      f.submit(phase,1020*ms);f.frame(1060*ms);check(!f.pointers());
+    }
+    BufferedFixture late;
+    late.frame(1091*ms);late.submit(InputPhase::Down);late.frame(1100*ms,Error::LateInput);
+    check(late.session.score().miss==1 && late.session.replay().events.empty());
+  });
+  test("REORDER-FUTURE-AND-SAMPLE",[]{
+    BufferedFixture f;
+    f.sample(second);
+    f.submit(InputPhase::Up,1200*ms);f.submit(InputPhase::Down);f.frame(second);
+    f.audio.sampled=false;
+    f.submit(InputPhase::Move,1030*ms);f.frame(1040*ms);
+    check(f.session.score().perfect==1 && f.pointers()==1);
+    f.sample(1240*ms);f.audio.sampleSong-=10*ms;f.frame(1240*ms);
+    const auto& events=f.session.replay().events;
+    check(!f.pointers() && events.size()==3 && events[1].songTime==1030*ms && events[2].songTime==1200*ms);
+    f.session.pause();f.end();save(f.trace,"reorder-sample.jsonl");
+  });
+  test("REORDER-EPOCH",[]{
+    for(bool seek:{true,false}){
+      BufferedFixture f;
+      f.submit(InputPhase::Down);f.submit(InputPhase::Up,1100*ms);f.frame(second);
+      check(f.session.pause()==Error::Ok);
+      if(seek)check(f.session.seek(500*ms,12*second)==Error::Ok);
+      const auto anchor=(seek?13:12)*second;
+      check(f.session.resume(anchor)==Error::Ok);
+      for(auto host:{anchor-1,anchor})check(f.session.push({1,InputPhase::Down,{.5f,.5f},host})==Error::Ok);
+      f.frame((seek?540:1040)*ms,Error::StaleInput);
+      check(f.session.replay().events.size()==1 && f.session.replay().events[0].songTime==(seek?500*ms:second));
+      f.session.pause();f.end();check(f.trace.summary().cleared==2);
+    }
+  });
+  test("REORDER-CAPACITY",[]{
+    BufferedFixture f;
+    for(int n=0;n<2048;++n)f.submit(InputPhase::Move,1300*ms);
+    f.frame(second);
+    f.submit(InputPhase::Move,1200*ms);f.frame(1001*ms,Error::QueueFull);
+    f.frame(1340*ms);f.session.pause();f.end();
+    const auto& events=f.session.replay().events;
+    check(events.size()==2048 && events.front().songTime==1200*ms && f.session.diagnostics().reorderDropped==1);
+    const auto terminal=inputs(f.trace,TraceStage::Terminal);
+    check(terminal.front().reason==TraceReason::ReorderFull && terminal.front().event.trace.event==2048);
+    save(f.trace,"reorder-capacity.jsonl");
+  });
+  test("REORDER-EOF",[]{
+    constexpr auto duration=8*second,limit=duration+40*ms;
+    for(int mode:{0,1,2,3,4}){
+      BufferedFixture f;
+      f.submit(InputPhase::Down,duration);f.submit(InputPhase::Up,duration+1);
+      if(mode==0){f.sample(limit-1);f.frame(duration);check(!f.session.diagnostics().inputs);}
+      if(mode>=2){
+        if(mode==3)f.sample(duration);
+        for(int n=1;n<=7;++n){f.frame(duration);check(f.session.state()==SessionState::Playing);}
+      }
+      if(mode==0 || mode==4)f.sample(limit);
+      if(mode==1)f.sample(limit+1);
+      f.frame(duration,(mode==2 || mode==3)?Error::BackendFailure:Error::Ok);
+      check(f.session.state()==SessionState::Finished && !f.pointers());
+      f.end();check(f.trace.summary().accepted==1 && f.trace.summary().cleared==1 && !f.trace.summary().pending);
+      if(mode==2)save(f.trace,"reorder-eof.jsonl");
+    }
+  });
+  test("REORDER-REPLAY-FULL",[]{
+    BufferedFixture f(false);
+    for(size_t n=0;n<maxEvents;++n){
+      check(f.session.push({1,InputPhase::Move,{},10*second})==Error::Ok);
+      check(f.session.update()==Error::Ok);
+    }
+    f.submit(InputPhase::Up,0);f.submit(InputPhase::Cancel,second);
+    f.frame(second,Error::ReplayFull);
+    check(f.session.state()==SessionState::Paused && f.session.replay().events.size()==maxEvents);
+  });
   test("TRACE-DEFAULT-AND-STATE",[]{Fixture f(false);check(!f.trace.active());check(f.trace.endCapture(false)==CaptureError::CaptureInvalidState);check(f.trace.exportCapture("unused")==CaptureError::CaptureInvalidState);f.load();check(f.trace.beginCapture(header(),true)==CaptureError::CaptureInvalidState);f.session.pause();check(f.trace.beginCapture(header(),true)==CaptureError::CaptureInvalidState);f.session.stop();check(f.trace.beginCapture(header(),false)==CaptureError::Ok);check(f.trace.beginCapture(header(),false)==CaptureError::CaptureInvalidState);check(f.trace.endCapture(true)==CaptureError::CaptureInvalidState);f.end();check(f.trace.summary().complete);save(f.trace,"empty.jsonl");});
   test("TRACE-ALLOCATION-FAILURE",[]{InputTrace trace;auto h=header();failAllocation=true;const auto e=trace.beginCapture(h,false);failAllocation=false;check(e==CaptureError::CaptureAllocationFailed);check(!trace.active());check(trace.beginCapture(h,false)==CaptureError::Ok);check(trace.endCapture(false)==CaptureError::Ok);});
   test("TRACE-MEMORY-AND-NO-HOT-ALLOCATION",[]{Fixture f(false);auto h=header();const auto bytes=allocatedBytes.load();check(f.trace.beginCapture(h,false)==CaptureError::Ok);const auto added=allocatedBytes.load()-bytes;check(added+sizeof(InputTrace)+4098*sizeof(TraceContext)<InputTrace::memoryBudget);check(f.trace.allocatedBytes()+4098*sizeof(TraceContext)<InputTrace::memoryBudget);f.load();const auto before=allocations.load();for(uint32_t p=0;p<4;++p)f.submit(static_cast<InputPhase>(p));f.poll();f.audio.advance(second);check(f.session.update()==Error::Ok);f.session.pause();check(allocations.load()==before,"hot path allocated");f.end();check(f.trace.summary().complete);std::cout<<"slotBytes="<<sizeof(TraceSlot)<<" captureAllocated="<<f.trace.allocatedBytes()<<" measuredBeginBytes="<<added<<'\n';});

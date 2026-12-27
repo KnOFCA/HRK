@@ -15,6 +15,8 @@ public:
   virtual TimeNs duration() const = 0;
   // A matching device clock pair; false for manually driven backends.
   virtual bool clockSample(TimeNs&, TimeNs&) const { return false; }
+  // Explicit opt-in: archived FIFO traces may also have a 40 ms grace.
+  virtual bool reorderInputs() const { return false; }
   virtual TimeNs inputDeliveryGrace() const { return 0; }
 };
 class IInputBackend { public: virtual ~IInputBackend() = default; virtual bool poll(RawInputEvent&) = 0; virtual void clear() = 0; };

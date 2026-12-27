@@ -1,6 +1,6 @@
 # v0.1.1 采集入口与主机验证
 
-契约见 [输入可靠性规格](../specs/product/input-reliability/spec.md) §4，结果见 [validation](../specs/product/input-reliability/validation.md)。此入口覆盖 TASK-002 采集与 TASK-003 原始调度 CLI。
+契约见 [输入可靠性规格](../specs/product/input-reliability/spec.md) §4，结果见 [validation](../specs/product/input-reliability/validation.md)。此入口覆盖 TASK-002 采集、TASK-003 原始调度 CLI 和 TASK-006 修复回归。
 
 主机执行：
 
@@ -10,6 +10,8 @@ ctest --test-dir build/host -C Debug --output-on-failure
 ```
 
 `hrk_input_trace_tests` 由 Node 测试入口启动，生成合成 Chart/WAV、真实主机与源码/规格摘要，再运行 C++ 测试和独立导出检查。每次轨迹保存在新的 `build/host/input-trace-tests/run-*` 目录；它们是单元测试轨迹，不是本轮真人根因证据。输出末尾给出实际目录。大容量溢出文件留在 build，不作为设备轨迹使用。
+
+`hrk_policy_test` 自动解压 TASK-004 归档的两轮设备轨迹到独立的 `policy-tests/run-*`，先核验旧策略结果，再对派生运行检查提交顺序、判定和逐帧触点。可用 `ctest --test-dir build/host -C Release -R hrk_policy_test -V` 查看摘要。原轨迹无需改写。Harmony Play 使用 v0.1.1-reorder，新老轨迹均由 header 区分。
 
 Harmony 调试调用顺序：
 

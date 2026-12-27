@@ -20,6 +20,7 @@ public:
   Error load(const Pcm&) override; Error start() override; Error pause() override; Error resume() override;
   Error seek(TimeNs) override; void stop() override; TimeNs position() const override; TimeNs duration() const override {return pcm_.duration();}
   bool clockSample(TimeNs&,TimeNs&) const override;
+  bool reorderInputs() const override { return true; }
   TimeNs inputDeliveryGrace() const override { return 40*ms; }
   bool needsPause() {return interrupted_.exchange(false) || failed_.load();}
 };

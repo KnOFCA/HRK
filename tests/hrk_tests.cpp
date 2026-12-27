@@ -110,6 +110,32 @@ int main(){
  test("TC-AUDIO-005",[]{FakeAudioBackend a;a.load(pcm());a.start();a.advance(500*ms);a.pause();a.advance(500*ms);check(a.position()==500*ms);});
  test("TC-AUDIO-006",[]{FakeAudioBackend a;a.load(pcm());a.start();a.advance(500*ms);a.pause();a.advance(500*ms);a.resume();a.advance(250*ms);check(a.position()==750*ms);});
  test("TC-AUDIO-007",[]{Fixture f;f.load();f.audio.advance(1234*ms);check(f.session.time()==1234*ms);});
+ test("REG-REORDER-REPLAY",[]{
+   struct Device:FakeAudioBackend {
+     bool reorderInputs() const override{return true;}
+     TimeNs inputDeliveryGrace() const override{return 40*ms;}
+   } device;
+   Fixture f;
+   GameplaySession live(f.game,device);
+   const auto sound=decodeWav(data("audio/short_test.wav"));
+   check(live.load(f.chart,sound,RuntimeMode::Play)==Error::Ok && live.start(0)==Error::Ok);
+   check(live.push({0,InputPhase::Up,{.5f,.5f},1020*ms})==Error::Ok);
+   device.advance(1020*ms);
+   check(live.update()==Error::Ok && live.replay().events.empty());
+   check(live.push({0,InputPhase::Down,{.5f,.5f},1010*ms})==Error::Ok);
+   device.advance(40*ms);
+   check(live.update()==Error::Ok && live.score().value==100);
+   const auto bytes=serializeReplay(live.replay());
+   const auto replay=deserializeReplay(bytes);
+   check(replay.events.size()==2 && replay.events.front().songTime==1010*ms &&
+         replay.header.kernelVersion==1 && serializeReplay(replay)==bytes);
+   for(int hz:{30,60,90,120}){
+     Fixture playback;
+     playback.load(RuntimeMode::Replay,&replay);
+     while(playback.session.state()==SessionState::Playing)playback.advance(second/hz);
+     check(playback.session.judgments()==live.judgments() && playback.session.score().value==100);
+   }
+ });
  test("TC-REP-001",[]{Fixture f;f.load();f.touch(950*ms);f.touch(970*ms,.5f,InputPhase::Up);f.touch(1500*ms);f.touch(1520*ms,.5f,InputPhase::Up);f.advance(2*second);auto r=deserializeReplay(serializeReplay(f.session.replay()));check(r.events==f.session.replay().events && r.events.size()==4);});
  test("TC-REP-002",[]{auto r=deserializeReplay(data("replay/mixed.replay"));check(r.header.formatVersion==1 && r.header.gameId==1 && r.header.ruleVersion==1 && r.header.chartHash==hashBytes(text("charts/simple_sequence.json")));});
  test("TC-REP-003",[]{auto b=data("replay/mixed.replay");check(serializeReplay(deserializeReplay(b))==b);});

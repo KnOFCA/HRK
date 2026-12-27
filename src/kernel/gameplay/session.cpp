@@ -1,5 +1,6 @@
 #include "kernel/gameplay/session.h"
 #include <algorithm>
+#include <new>
 namespace hrk {
 struct GameplaySession::Observation {
   GameplaySession& session; InputTrace::Scope scope; Error error=Error::Ok;
@@ -15,6 +16,9 @@ void GameplaySession::clearInputs(){
     queue_.clearObserved([&](const InputEnvelope& e){trace_->cleared(e);});
     if(hasPending_){auto i=pendingTrace_;i.before=i.after=watermark_;i.valid&=~SongValue;i.stage=TraceStage::Terminal;i.disposition=TraceDisposition::Cleared;i.reason=TraceReason::LifecycleClear;trace_->input(TraceSource::Session,i);}
   }else queue_.clear();
+  clearBuffered(0,retained_);
+  retained_=0;
+  eofUpdates_=0;
   hasPending_=false;
 }
 GameplaySession::GameplaySession(IGameModule& g,IAudioBackend& a):game_(g),audio_(a),rules_(g.createRules()),score_(g.createScoreSystem()),renderer_(g.createRenderer()),clock_(audio_) {}
@@ -26,6 +30,13 @@ Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pc
   stop(); state_=SessionState::Loading;
   try {
     require(c!=nullptr && pcm.frames()>0 && pcm.duration()>=c->endTime(),Error::InvalidArgument);
+    static_assert(sizeof(InputTrace)+InputTrace::capacity+4098*sizeof(TraceContext)
+                  +2*pendingLimit*sizeof(BufferedInput)<1024*1024, "trace and reorder budget");
+    if(mode==RuntimeMode::Play && audio_.reorderInputs()){
+      require(audio_.inputDeliveryGrace()==40*ms,Error::InvalidArgument);
+      if(!buffered_)buffered_.reset(new(std::nothrow) BufferedInput[2*pendingLimit]);
+      if(!buffered_){state_=SessionState::Created;return observe.result(Error::BackendFailure);}
+    }else buffered_.reset();
     Replay candidate; const auto descriptor=game_.descriptor(); candidate.header.gameId=descriptor.id; candidate.header.ruleVersion=descriptor.ruleVersion; candidate.header.chartHash=c->hash();
     if(mode==RuntimeMode::Replay){require(replay!=nullptr,Error::ReplayInvalid);validateReplay(*replay,c->hash(),descriptor.id,descriptor.ruleVersion);candidate=*replay;}
     else if(mode==RuntimeMode::AutoPlay) candidate.events=game_.createInput()->autoPlay(*c);
@@ -80,6 +91,120 @@ Error GameplaySession::seek(TimeNs t,TimeNs host){
   while(replayCursor_<replay_.events.size() && replay_.events[replayCursor_].songTime<=t)feed(replay_.events[replayCursor_++]);
   rules_->advance(t,*this);watermark_=t;clock_.seek(t);mapper_.anchor(host,t);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,t);pointers_.clear();return observe.result(Error::Ok);
 }
+void GameplaySession::clearBuffered(size_t first,size_t end){
+  if(!trace_ || !trace_->active())return;
+  for(size_t n=first;n<end;++n){
+    auto& i=buffered_[n].input;
+    i.before=i.after=watermark_;
+    i.valid&=~SongValue;
+    i.stage=TraceStage::Terminal;
+    i.disposition=TraceDisposition::Cleared;
+    i.reason=TraceReason::LifecycleClear;
+    trace_->input(TraceSource::Session,i);
+  }
+}
+
+Error GameplaySession::updateBuffered(TimeNs now,bool sampled,TimeNs sampleSong){
+  const auto duration=audio_.duration();
+  const auto grace=audio_.inputDeliveryGrace();
+  const bool ready=now>=duration && sampled && sampleSong>=duration+grace;
+  const bool timedOut=now>=duration && !ready && ++eofUpdates_>=8;
+  const bool finished=ready || timedOut;
+  const auto horizon=finished?duration:std::max(watermark_,now-grace);
+  Error result=Error::Ok;
+  auto record=[&](TraceInput& i,TraceStage stage,TraceDisposition disposition){
+    i.stage=stage;
+    i.disposition=disposition;
+    if(trace_)trace_->input(TraceSource::Session,i);
+  };
+  auto reject=[&](TraceInput& i,Error error,TraceReason reason){
+    ++diagnostics_.rejectedInputs;
+    result=i.error=error;
+    i.reason=reason;
+    record(i,TraceStage::Terminal,TraceDisposition::Rejected);
+  };
+
+  // Freeze the queue tail once. All candidates see the same committed watermark.
+  size_t count=retained_;
+  queue_.clearObserved([&](const InputEnvelope& envelope){
+    TraceInput i{};
+    i.event=envelope;
+    i.consumed=trace_ && trace_->active()?monotonicNow():0;
+    i.valid=ConsumeValue|WatermarkValue|SongValue;
+    i.before=i.after=watermark_;
+    i.now=now;
+    i.sample=mappingSample_;
+    const auto host=envelope.raw.hostTime;
+    const auto error=mapper_.map(host,i.mapped);
+    if(error!=Error::Ok){
+      reject(i,error,host<epochHost_?TraceReason::BeforeEpoch:TraceReason::MappedOutOfRange);
+      return;
+    }
+    i.valid|=MappedValue;
+    record(i,TraceStage::Map,TraceDisposition::Observed);
+    diagnostics_.maxInputDelay=std::max(diagnostics_.maxInputDelay,now-i.mapped);
+    if(i.mapped<watermark_){
+      reject(i,Error::LateInput,TraceReason::BeforeWatermark);
+      return;
+    }
+    buffered_[count]={i,count};
+    ++count;
+  });
+
+  // Retained entries already have FIFO ranks within each equal-time group.
+  auto less=[](const BufferedInput& a,const BufferedInput& b){
+    if(a.input.mapped!=b.input.mapped)return a.input.mapped<b.input.mapped;
+    return a.ordinal<b.ordinal;
+  };
+  auto first=buffered_.get();
+  if(count>retained_ && count>1){
+    std::make_heap(first,first+count,less);
+    std::sort_heap(first,first+count,less);
+  }
+  retained_=0;
+  TimeNs committed=watermark_;
+  for(size_t n=0;n<count;++n){
+    auto& i=first[n].input;
+    i.before=i.after=watermark_;
+    i.now=now;
+    if(i.mapped>horizon){
+      if(finished){clearBuffered(n,count);break;}
+      if(retained_==pendingLimit){
+        ++diagnostics_.reorderDropped;
+        reject(i,Error::QueueFull,TraceReason::ReorderFull);
+        continue;
+      }
+      if(i.stage!=TraceStage::Pending)record(i,TraceStage::Pending,TraceDisposition::Pending);
+      if(n!=retained_)first[retained_]={i,retained_};
+      else first[n].ordinal=retained_;
+      ++retained_;
+      continue;
+    }
+    if(replay_.events.size()==maxEvents){
+      reject(i,Error::ReplayFull,TraceReason::ReplayFull);
+      clearBuffered(n+1,count);
+      watermark_=committed;
+      pause();
+      return result;
+    }
+    const auto& raw=i.event.raw;
+    const InputEvent event{raw.pointerId,raw.phase,raw.position,i.mapped};
+    replay_.events.push_back(event);
+    feed(event);
+    committed=i.mapped;
+    record(i,TraceStage::Terminal,TraceDisposition::Accepted);
+  }
+  rules_->advance(horizon,*this);
+  watermark_=horizon;
+  if(finished){
+    pointers_.clear();
+    audio_.pause();
+    clock_.pause();
+    state_=SessionState::Finished;
+  }
+  return timedOut?Error::BackendFailure:result;
+}
+
 Error GameplaySession::update(){
   Observation observe(*this,TraceOperation::Update,trace_ && trace_->active()?monotonicNow():0,0,true);
   if(state_!=SessionState::Playing)return observe.result(Error::InvalidState);
@@ -87,6 +212,7 @@ Error GameplaySession::update(){
   TimeNs sampleHost=0,sampleSong=0;
   const bool sampled=audio_.clockSample(sampleHost,sampleSong);
   if(sampled){mapper_.synchronize(sampleHost,sampleSong);mappingSample_=audio_.lastSample();}
+  if(buffered_)return observe.result(updateBuffered(now,sampled,sampleSong));
   const TimeNs grace=mode_==RuntimeMode::Play?audio_.inputDeliveryGrace():0;
   const bool finished=now>=audio_.duration() && (grace==0 || (sampled && sampleSong>=audio_.duration()+grace));
   if(mode_==RuntimeMode::Play){

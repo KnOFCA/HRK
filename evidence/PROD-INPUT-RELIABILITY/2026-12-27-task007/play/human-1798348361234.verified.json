@@ -1,0 +1,67 @@
+{
+  "run": "human-1798348361234",
+  "repeats": 100,
+  "matrix": [
+    "30 Hz x 100 PASS",
+    "60 Hz x 100 PASS",
+    "90 Hz x 100 PASS",
+    "120 Hz x 100 PASS"
+  ],
+  "summary": {
+    "kind": "summary",
+    "recordSequence": "29211",
+    "countsByPhaseAndReason": [
+      {
+        "phase": "DOWN",
+        "disposition": "accepted",
+        "reason": null,
+        "count": "2"
+      },
+      {
+        "phase": "MOVE",
+        "disposition": "accepted",
+        "reason": null,
+        "count": "3589"
+      },
+      {
+        "phase": "MOVE",
+        "disposition": "cleared",
+        "reason": "lifecycle_clear",
+        "count": "20"
+      },
+      {
+        "phase": "MOVE",
+        "disposition": "cleared",
+        "reason": "inactive_drain",
+        "count": "24"
+      }
+    ],
+    "captureDropped": "0",
+    "captureDroppedBySource": {
+      "platform": "0",
+      "session": "0"
+    },
+    "platformQueueDropped": "0",
+    "sessionQueueDropped": "0",
+    "ingressCount": "3639",
+    "acceptedCount": "3591",
+    "rejectedCount": "0",
+    "clearedCount": "44",
+    "pendingAtEnd": "4",
+    "pendingEventSequences": [
+      "3636",
+      "3637",
+      "3638",
+      "3639"
+    ],
+    "complete": true,
+    "incompleteReasons": []
+  },
+  "maxPointers": 2,
+  "score": {
+    "miss": 3,
+    "perfect": 1,
+    "value": "100"
+  },
+  "late": []
+}

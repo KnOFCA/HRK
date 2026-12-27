@@ -64,6 +64,17 @@ else()
   target_link_libraries(hrk_headless PRIVATE hrk_runtime hrk_game_reference hrk_platform_headless)
   find_program(HRK_NODE node REQUIRED)
   add_test(NAME hrk_input_trace_tests COMMAND ${HRK_NODE} ${PROJECT_SOURCE_DIR}/tests/check-input-trace.mjs $<TARGET_FILE:hrk_input_trace_tests> ${PROJECT_BINARY_DIR}/input-trace-tests)
+  add_executable(hrk_replay_matrix tests/replay_matrix.cpp)
+  target_link_libraries(hrk_replay_matrix PRIVATE hrk_runtime hrk_game_reference hrk_platform_headless)
+  add_test(NAME hrk_replay_matrix COMMAND hrk_replay_matrix
+    ${PROJECT_SOURCE_DIR}/tests/data/charts/simple_sequence.json
+    ${PROJECT_SOURCE_DIR}/tests/data/audio/short_test.wav
+    ${PROJECT_SOURCE_DIR}/tests/data/replay/mixed.replay
+    ${PROJECT_SOURCE_DIR}/tests/expected/mixed_result.json)
+  add_executable(hrk_policy_test tests/policy_test.cpp src/platform/headless/recorded_audio.cpp)
+  target_link_libraries(hrk_policy_test PRIVATE hrk_runtime hrk_game_reference hrk_platform_headless)
+  add_test(NAME hrk_policy_test COMMAND ${HRK_NODE} ${PROJECT_SOURCE_DIR}/tests/check-policy.mjs $<TARGET_FILE:hrk_policy_test> ${PROJECT_BINARY_DIR}/policy-tests)
+  set_tests_properties(hrk_policy_test PROPERTIES WORKING_DIRECTORY ${PROJECT_SOURCE_DIR} TIMEOUT 300)
   add_test(NAME hrk_trace_cli COMMAND ${HRK_NODE} ${PROJECT_SOURCE_DIR}/tests/check-trace-cli.mjs $<TARGET_FILE:hrk_trace> $<TARGET_FILE:hrk_input_trace_tests> ${PROJECT_BINARY_DIR}/trace-cli-tests)
   set_tests_properties(hrk_trace_cli PROPERTIES WORKING_DIRECTORY ${PROJECT_SOURCE_DIR} TIMEOUT 240)
   add_test(NAME hrk_architecture COMMAND ${HRK_NODE} ${PROJECT_SOURCE_DIR}/tools/check-architecture.mjs)

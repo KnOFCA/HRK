@@ -2,7 +2,7 @@
 
 ## v0.1.1 规划
 
-输入可靠性与 LI-001～LI-004 的回归范围见 [测试计划](specs/product/input-reliability/test-plan.md)，通过条件见 [规格](specs/product/input-reliability/spec.md)。TASK-001～003 已完成文档审查、采集、离线重放/最小化工具和对应测试；AC-001 PASS，其余验收尚未完成，真人根因调查留给 TASK-004。
+输入可靠性与 LI-001～LI-004 的回归范围见 [测试计划](specs/product/input-reliability/test-plan.md)，通过条件见 [规格](specs/product/input-reliability/spec.md)。AC-001～006 PASS。TASK-007 已执行 TEST-006～008，包含 Linux sanitizer、真机与重复回放。见[设备步骤](tests/DEVICE.md)。
 
 ## 文档迁移验收
 

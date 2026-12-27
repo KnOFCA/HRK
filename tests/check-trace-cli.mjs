@@ -63,6 +63,8 @@ assert.equal(results['investigation-1-original.jsonl'].data.score.miss,1);
 assert.equal(results['investigation-1-control.jsonl'].data.score.perfect,1);
 assert.equal(results['investigation-4-original.jsonl'].data.score.miss,1);
 assert.equal(results['investigation-4-control.jsonl'].data.score.perfect,1);
+bad(r=>r[0].captureConfig.policy='unknown','TraceUnsupportedVersion');
+bad(r=>r[0].captureConfig.policy='v0.1.1-reorder','TraceInvalidValue');
 bad(r=>r[0].traceVersion=2,'TraceUnsupportedVersion');
 bad(r=>r[0].unknown=true);
 bad(r=>r[1].epoch='18446744073709551616','TraceInvalidValue');

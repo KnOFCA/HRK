@@ -12,11 +12,13 @@ class RecordedAudioBackend : public IAudioBackend {
   mutable size_t cursor_ = 0;
   mutable bool mismatch_ = false;
   TimeNs duration_ = 0, grace_ = 0;
+  bool reorder_;
   Error control_ = Error::Ok;
   const RecordedQuery *next(bool position) const;
 
 public:
-  explicit RecordedAudioBackend(TimeNs grace) : grace_(grace) {}
+  explicit RecordedAudioBackend(TimeNs grace, bool reorder=false) : grace_(grace), reorder_(reorder) {}
+  bool reorderInputs() const override { return reorder_; }
   void action(std::vector<RecordedQuery> queries, Error control = Error::Ok);
   bool matched() const { return !mismatch_ && cursor_ == queries_.size(); }
   Error load(const Pcm &pcm) override {

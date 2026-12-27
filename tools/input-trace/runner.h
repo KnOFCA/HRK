@@ -92,7 +92,8 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
              sha256(audioBytes) == provenance.at("audioSha256").value,
          "TraceAssetMismatch", "Chart/audio hash mismatch");
   RecordedAudioBackend audio(
-      intValue(input.front().at("captureConfig").at("inputDeliveryGrace")));
+      intValue(input.front().at("captureConfig").at("inputDeliveryGrace")),
+      input.front().at("captureConfig").at("policy").value == "v0.1.1-reorder");
   reference::ReferenceGame game;
   InputTrace trace;
   GameplaySession session(game, audio);

@@ -1,5 +1,18 @@
 # 变更记录
 
+## 2026-12-27 v0.1.1 TASK-007 回归
+
+- 加入四档帧率重复 Replay 测试和设备轨迹核验工具。三轮真人、四轮注入、诊断开关性能基线、Linux sanitizer 通过，详见[验证记录](../../specs/product/input-reliability/validation.md)。等待 TASK-008 归档与签收。
+
+## 2026-12-27 v0.1.1 TASK-006 输入修复
+
+- Harmony Play 按映射时间稳定提交，未来事件不再阻塞后继输入。诊断与离线重放区分新旧策略，保留旧 Replay 格式。
+- AC-004 主机验证通过，反馈可能延至后续帧。完整真机与性能回归待 TASK-007。详见[验证记录](../../specs/product/input-reliability/validation.md)。
+
+## 2026-12-27 v0.1.1 TASK-005 修复评审
+
+- [规格](../../specs/product/input-reliability/spec.md) v4 冻结 Play 提交及兼容契约，补充 ADR 和 TEST-005 预期。尚未改变运行行为。
+
 ## 2026-12-27 v0.1.1 TASK-004 调查
 
 - 增加隔离的 Harmony 采集包构建脚本及四种 phase 的迟到对照，记录分数、判定误差与触点状态差异。真机重现 26 个 MOVE 拒绝，确认跨批次倒序与采样变化两种机制，未改动游戏策略。

@@ -14,7 +14,7 @@ enum class TraceKind { Input, Clock, Control, Update };
 enum class TraceStage { Receive, PlatformEnqueue, PlatformPoll, SessionEnqueue, Map, Pending, Terminal };
 enum class TraceDisposition { Observed, Queued, Pending, Accepted, Rejected, Cleared };
 enum class TraceReason { None, BeforeEpoch, MappedOutOfRange, BeforeWatermark, PlatformQueueFull,
-  SessionQueueFull, InvalidInput, InvalidState, ReplayFull, LifecycleClear, InactiveDrain, Count };
+  SessionQueueFull, InvalidInput, InvalidState, ReplayFull, LifecycleClear, InactiveDrain, ReorderFull, Count };
 enum class TraceOperation { Load, Start, Pause, Resume, Seek, Stop, Background, Foreground,
   SurfaceCreate, SurfaceResize, SurfaceDestroy, Render, Status, Update, Measure, Request120Hz, UnknownCommand };
 enum class TraceQuery { Position, ClockSample, Anchor };
@@ -189,6 +189,7 @@ public:
   TimeNs position() const override;
   bool clockSample(TimeNs&,TimeNs&) const override;
   TimeNs duration() const override{return backend_.duration();}
+  bool reorderInputs() const override{return backend_.reorderInputs();}
   TimeNs inputDeliveryGrace() const override{return backend_.inputDeliveryGrace();}
 };
 }

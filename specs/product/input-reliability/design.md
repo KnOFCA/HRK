@@ -1,6 +1,6 @@
 # HRK v0.1.1 输入可靠性设计
 
-依据 [spec](spec.md)，系统架构见 [DESIGN](../../../DESIGN.md)。本文件不定义字段、阈值或门禁。具体修复决策等待 spec §3 的 S3/S4；没有已批准修复 ADR。
+依据 [spec](spec.md)，系统架构见 [DESIGN](../../../DESIGN.md)。本文件不定义字段、阈值或门禁。S4 修复决策见 §9，前文候选及调查方案保留为历史。
 
 ## 1. 模块与实现位置（计划）
 
@@ -46,7 +46,7 @@ Headless 注入器按 spec §4.7 的 action 和实际 poll 关联恢复 Session 
 
 旧Replay序列化、ReferenceGame规则、平台依赖边界保持现状。新诊断格式独立演进；原始轨迹复现与接受Replay重放分开实现和命名。
 
-S1 已定稿存储预算、时间查询注入接口及导出快照同步，依据见 spec §4.4～4.8。S4 仍需定稿输入提交策略、pointer 恢复、EOF 以及版本行为。TASK-002 已实现采集并验证主机热路径分配；设备性能及真机行为尚未验证。
+S1 已定稿存储预算、时间查询注入接口及导出快照同步，依据见 spec §4.4～4.8。S4 后续定稿见 §9。TASK-002 已实现采集并验证主机热路径分配；设备性能及真机行为尚未验证。
 
 ## 6. S1 实现分解与审查结论（2026-09-21）
 
@@ -88,3 +88,22 @@ TASK-002/003 条目已实现；实际验证分别见 validation：
 - 每个动作执行后核对新采集的阶段、水位、映射、epoch、控制结果和 pointer 快照。重新执行的观测用 host/consume 墙钟不参与行为等价比较，原始事件/接收时间、anchor、position/clockSample 和 action 顺序保留。输出包含实际终态顺序、完整 Judgment/Timing Error/score、控制/update 边界和结束 pending。
 - 最小化循环尝试删除单个事件或完整 action；每次重建序号引用、实际重放并核对同一目标拒绝，再验证生成轨迹可重放。达到单项删减固定点后保存源 runId、保留事件号、动作映射和删减步骤；不宣称全局最小。派生夹具标记 synthetic，不改写源文件。
 - TEST-003 使用五组真实执行的合成对照，分别覆盖批内逆序、跨帧迟到、重复、映射变化和未来输入阻塞；它们证明工具和当前机制，不能关闭需要真人轨迹的 AC-002/LI-001。
+
+## 9. ADR：在 Session 按歌曲时间延迟提交（TASK-005，2026-12-27）
+
+决策依据为[调查报告](root-cause.md) §4 和 [S4 契约](spec.md) §4.9～4.10。25 个跨批次逆序无法靠批内排序解决。#735 的原始时间递增，按 hostTime 排序仍会倒退。仅延长超时余量仍允许单事件抬高水位，单独接受迟到 MOVE 会破坏 Replay 的非递减约束。选择让规则和输入共用同一提交边界，保留采样、原始位置及事件时间。代价是 DOWN 反馈延后，暂停可能清掉尚未提交的命中，密集输入需额外有界存储。S5 要测反馈和性能。
+
+### TASK-006 实施前方案
+
+- 在 `src/kernel/base/base.h`、`src/kernel/input/input.h`沿用 clearObserved 的 acquire 快照边界增加有界消费。先前 pending 按提交序置于前缀，新项按出队顺序追加。用本帧数组下标作平局键，旧项同时间次序按归并结果保留，不依赖诊断序号或跨帧计数器。
+- `src/kernel/gameplay/session.h/.cpp` 在 load 控制路径预分配最多 4096 项及索引，按 (t, 下标) 对索引做原地堆排序，再按序提交或压缩至独立留存区。复用已排序前缀或独立双缓冲，禁止覆盖尚未读取的项。O(n log n)，热路径无分配和新锁。仅存一份关联信息，按 §4.6 用 sizeof 核对总预算，原平台队列不变。
+- 清理遍历所有暂存项，保持唯一终态。EOF 等待计数仅由 update 推进，8 次给 120 Hz 正常推进约 58 ms（首末间隔），覆盖原余量并限制采样故障等待。此数值为设计选择，设备适配待测。没有可靠的缺失释放时间或触点代次，保留迟到释放诊断，生命周期边界清理，避免修改新触点。
+- 在 `src/kernel/diagnostics/input_trace.*`、Harmony 采集配置、`src/platform/headless/recorded_audio.*` 和 `tools/input-trace/` 贯通策略及多 pending 核验。实际后端选择策略，旧录制显式请求原路径。原调度严格比对和跨策略派生对照分开执行。无需修改 ClockMapper、OHAudio 查询、平台触点顺序、公开 RawInputEvent、Replay 编解码或 ReferenceGame。
+- 在 `tests/input_trace_tests.cpp`、`tests/check-trace-cli.mjs` 和 `tests/hrk_tests.cpp` 落实 TEST-005/006。审查结论为可实施，旧路径隔离、设备延迟、预算和故障结束均须运行验证。
+
+## 10. TASK-006 实现复核（2026-12-27）
+
+- 复用 InputQueue::clearObserved 的单次 acquire 快照，每个槽在释放读指针前完成首次映射。无需修改 FixedQueue、InputQueue 或 ClockMapper。原先单 pending 路径保留用于旧策略。
+- `IAudioBackend::reorderInputs()` 默认关闭，Harmony 开启，RecordedAudioBackend 根据已校验的 policy 选择，TraceAudioBackend 透传。旧录制同样可能有 40 ms 余量，不能只按余量区分。此虚接口变化要求一同重编后端，不影响 Replay 文件。Composition 以实际后端填入策略。
+- GameplaySession 在 Play load 时分配一个工作数组。分配失败返回 BackendFailure，回到 Created 后可重试。相对 §9 的计划，直接对携带 ordinal 的记录原地堆排序，按已排序顺序向前压缩。写下标不超过读下标，不会覆盖未读项，避免额外索引和双缓冲。仅新增候选时排序，保留项按压缩顺序重排 ordinal，同一时间旧项总在新项之前。编译期检查把整个数组计入额外预算。
+- `Diagnostics::reorderDropped` 与 TraceReason::ReorderFull 区分留存不足和原队列溢出。旧轨迹核对仍严格执行。测试目标 hrk_policy_test 先核验旧结果，再对内存副本切换策略，重新采集并严格重放派生轨迹。生产 CLI 不增加参数。

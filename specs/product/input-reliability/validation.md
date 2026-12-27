@@ -4,6 +4,78 @@
 
 ## 当前状态
 
+2026-12-27 TASK-007 / S5 **PASS**。用户要求“继续完成task007”并确认三轮真人操作均已保存。执行 Agent 对照 REQ-005、AC-005/006 和 TEST-006～008 核验。实施与验证完成，尚未签收。LI-004 及整体验收归档留给 TASK-008。
+
+[本轮 manifest](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task007/manifest.json) 关联输入、源文件、签名包摘要和日志。以 v0.1.0 加 workspace-delta 重建主机源码，TASK-004 原件由 ae75211 提供。设备包使用构建当时的规格快照，收尾仅更新状态与授权。没有用旧 commit 代替未提交源码版本。
+
+### TEST-006 / AC-005 PASS
+
+- Windows MSVC Release 执行 `cmake --build build/host --config Release --parallel 4`、`ctest --test-dir build/host -C Release -j 2 -V`，7/7 PASS。核心 94 项，采集与重排 38 项，CLI 128 项，含固定 Replay、架构、分配及跨策略对照。
+- 对[七轮 Play](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task007/play/summary.json) 和旧策略 human-1798346647265 分别执行 `python tools/check-device-traces.py --jobs 4 <jsonl...>`（旧轨迹 jobs=3）。每轮原始轨迹按记录调度独立重放 100 次，核对全部决策、边界、pending、判定与得分。旧版稳定复现原 26 个 LateInput。新七轮拒绝、两级队列溢出及诊断丢失均为 0。
+- 逐条核对 accepted 的二进制编码。hrk_headless 与每轮设备完整 JSON 一致。hrk_replay_matrix 对这些 Replay 和仓库旧 mixed.replay 分别按 30/60/90/120 Hz **每档 100 次**核对全部有序判定、目标/输入时间、误差与计分。未用回放一致性推断任意到达调度都不迟到。
+
+### TEST-007 / AC-006 真机
+
+DAL-W20，OpenHarmony 7.0.0.130，签名 Debug HAP。使用 `python tools/harmony/build-input-capture.py --deveco "D:/ophm/DevEco Studio"` 分别构建真人、注入及基线包，HDC 安装并启动 com.hrk.reference / EntryAbility。采集时刷新率字段为 null，实际模式及帧间隔另行测量。各轮均 complete=true，最终 update 的活跃集为空。
+
+| runId | 场景 | 接受 / 清理 / pending | 结果 |
+|---|---|---|---|
+| human-1798348293392 | 单指 | 117 / 0 / 0 | 14 次按下与释放，3 PERFECT、1 MISS，300 分 |
+| human-1798348327966 | 双指 | 1021 / 111 / 0 | 两 ID 同时活跃，12 DOWN、997 MOVE、12 UP 接受，111 次 inactive_drain，100 分 |
+| human-1798348361234 | 双指密集滑动至 EOF | 3591 / 44 / 4 | 3589 MOVE 接受，20 次 lifecycle_clear、24 次 inactive_drain，100 分。#3636～3639 是冻结前仅完成平台入队的 MOVE，重放保留。没有记录到 UP，结束清理不能当作手指释放 |
+| injected-1798348806627 | 生命周期 | 4 / 0 / 0 | 暂停、恢复、seek、后台、回前台保持暂停，Surface 销毁/重建、调整尺寸、恢复均完成。前后两组 DOWN/UP 在不同 epoch，后台返回与重建均停在 4.305 s |
+| injected-1798348840614 | 请求 120 Hz 并双指滑动 | 632 / 0 / 0 | request_120hz 返回 Ok，触摸中 RenderService 实测 120 Hz，752 次 update 中相邻间隔有 525 个在 7.5～9.5 ms，结束回到 60 Hz |
+| injected-1798348858618 | 按住切后台 | 1 / 1 / 0 | 设备实际送达 CANCEL，暂停后按 inactive_drain 清理。暂停已清空触点，未合成 UP |
+| injected-1798348893168 | 父层竞争手势补测 | 111 / 0 / 0 | 真机产生 DOWN、109 MOVE 和 UP。此轮未触发 CANCEL，播放中接受 CANCEL 的语义由主机 REORDER-TIES-AND-RELEASE 验证 |
+
+### TEST-008 / AC-006 性能与回归
+
+性能按 v0.1.0 AutoPlay 基线准备 3 秒，四轮均完整，保留全部 60 个每秒桶和慢帧。四份 Replay 字节一致，Headless 与设备均为 124 PERFECT、0 MISS。开启采集的两份轨迹通过 hrk_trace validate，captureDropped=0。请求 120 Hz 的静态基线中，四次系统采样均为 60 Hz，不能据此声称持续运行在 120 Hz。高刷覆盖见上表触摸轮。
+
+| 采集 | 请求 Hz | 间隔数 | p95 ms | 最低 FPS | 最大间隔 ms |
+|---|---:|---:|---:|---:|---:|
+| 关 | 60 | 3599 | 16.6319 | 52 | 149.681 |
+| 开 | 60 | 3602 | 16.6338 | 55 | 99.7595 |
+| 关 | 120 | 3599 | 16.6389 | 52 | 149.684 |
+| 开 | 120 | 3599 | 16.6327 | 52 | 149.629 |
+
+Linux WSL Ubuntu-class 使用 `cmake -S . -B build/ci -DHRK_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug`、`cmake --build build/ci -j4`、`ctest --test-dir build/ci --output-on-failure`，ASan/UBSan 7/7 PASS。首次在 Windows 挂载目录构建有时钟偏差警告，改用 Linux 临时目录解包源码后全新构建复测通过。WSL 提示 G 盘挂载失败，测试输入来自 D 盘。首次新增矩阵编译缺少 readFile 声明，改为包含 trace.h 后通过。设备测试结束后已将测试平板装回本轮真人采集包。
+
+Windows Debug 复测 `cmake --build build/host --config Debug --parallel 4`、`ctest --test-dir build/host -C Debug -j 2 --output-on-failure` 7/7 PASS。文档门禁 `bash tools/sdd/check.sh` 和 `git diff --check` PASS，9 份 manifest 校验通过，必需输入 43/43，FAIL=0、BLOCKED=0。
+
+## TASK-006 修复记录
+
+2026-12-27 TASK-006 / AC-004 **PASS**。用户要求“继续完成task006”。执行 Agent 复核 §4.9～4.10、设计 §9～10 和 TEST-005。已完成 Session、后端、采集、工具及主机回归。验证版本为 ae75211 工作区加本次改动，重建方式和产物哈希见 [manifest](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task006/manifest.json)。未创建新提交，v0.1.0 仅为重建基线。
+
+| 命令或用例 | 结果 |
+|---|---|
+| `cmake --build build/host --config Release --parallel 4`，`ctest --test-dir build/host -C Release -j 2 -V` | PASS 6/6。核心 94 项、采集与重排 38 项、39 份导出检查、CLI 128 项，含架构、固定 Replay 和跨策略对照 |
+| `cmake --build build/host --config Debug --parallel 4`，`ctest --test-dir build/host -C Debug -j 2 --output-on-failure` | MSVC Debug PASS 6/6 |
+| `cmake --build build/gcc-make --parallel 4`，`ctest --test-dir build/gcc-make -j 2 --output-on-failure` | MinGW GCC PASS 6/6 |
+| `cmake --build build/harmony-native --parallel 4` | Harmony Native PASS，链接 libhrk_entry.so |
+| TEST-005 | PASS。水位 ±1 ns、同批/跨批/跨帧、稳定同时间、重复 DOWN、迟交释放与 DOWN、未来项及采样变化、暂停/重锚、容量、ReplayFull、EOF 阈值和故障均符合预期。新路径热循环分配计数未增加，分配失败可重试 |
+| TEST-006 主机子集 | PASS。REG-REORDER-REPLAY 序列化往返和 30/60/90/120 Hz 完整判定相同，旧固定 Replay 回归通过。两份归档真人输入分别核验旧版完整结果、派生新策略及派生记录严格重放 |
+
+密集滑动 human-1798346647265 的旧结果为 1149 接受、26 MOVE 迟拒。新结果 1175 全接受，提交序列与 S4 的 SHA-256 完全一致，逐帧活跃集符合已提交事件。四个 MISS 误差均 +50000001 ns，0 分，最大映射到提交歌曲时间差 50051719 ns。human-1798346680120 接受 47 个，EOF 活跃集从 [0] 变为空，判定与得分未变。均使用 TASK-004 的既有设备数据，未重新测量墙钟或设备反馈。
+
+残余边界：早于帧初水位仍 LateInput，早于 epoch 仍 StaleInput。迟到释放不修改活跃集，后续有效释放或生命周期清理才移除。满队列、重排留存不足和 ReplayFull 分别结账，超出 D 或控制中断清理未提交项，EOF 采样超限仍报告 BackendFailure。本轮未发现未处理 P0。100 次矩阵、新包真机、Linux sanitizer 及设备性能仍属 TASK-007，AC-005/006 和 LI-004 尚未关闭。
+
+文档检查 `bash tools/sdd/check.sh` 和 `git diff --check` PASS。8 份 manifest 校验通过，必需输入 43/43，FAIL=0、BLOCKED=0。
+
+## TASK-005 评审记录
+
+2026-12-27 TASK-005 / S4 **PASS（规格、设计与 TEST-005 预期审查）**。授权为当前会话用户要求完成 v0.1.1 task005。执行 Agent 对照基线 ae75211 的 Session、ClockMapper、FixedQueue、PointerState、ReferenceGame、Replay 校验和诊断工具，复核 §8 三组未决项。requirements_version=4。实现与 AC-004～006 仍 NotRun，LI-004 未关闭。
+
+离线推演用 Node.js 的 zlib.gunzipSync 读取 [第三轮原件](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task004/device/human-1798346647265.jsonl.gz)。按文件顺序取 stage=map，以映射时间与前帧水位比较，稳定排序留存项，每个 update end 提交至 max(W, songNow−G)，末帧 486 提交至 D。旧路径唯一暂存 #524 之后的 #525 到下一帧才转交，不存在同帧被阻塞而需重新估算映射的后继项。
+
+- 试算 20 ms 仍拒绝 #735，25 ms 和 40 ms 均无拒绝。选择已有设备余量以保持超时边界。40 ms 下排序前最多 27 条，从 map 到提交的 songNow 最大差 50051719 ns，结束活跃集为空。
+- 1175 个预期提交按顺序将十进制 eventSequence@updateSequence 用英文逗号连接，无空格或换行，UTF-8 SHA-256 为 `734159b7ebc617e4bc004f86a6a069c67aeeb28822a72dc5cbf9693820ec083c`。此为固定映射的预期，未运行新 Session 或测设备延迟。
+- TEST-005 文档审查覆盖水位、批次、采样、重复、迟到释放、容量、epoch、EOF 和策略兼容。实际夹具执行、实时性及设备回归留给 TASK-006/007。
+
+- 文档验证：`bash tools/sdd/check.sh` PASS，必需输入 43/43、三领域模板演练通过，FAIL=0、BLOCKED=0。`git diff --check` PASS。
+
+## TASK-004 调查记录
+
 2026-12-27 TASK-004 **PASS**。用户要求完成本任务并连接真机。执行 Agent 复核 REQ-002/003 和 S3，沿用原判定与 40 ms 设备余量。未进入 S4。
 
 - `cmake --build build/host --config Debug` 和 `ctest --test-dir build/host -C Debug -V --output-on-failure` PASS，5/5。采集 29 项、34 个导出文件，CLI 116 项。TEST-003 既有五组对照和 TEST-004 四组合成实验通过，见[调查报告](root-cause.md) §3。

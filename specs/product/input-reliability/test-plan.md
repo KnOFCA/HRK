@@ -10,7 +10,7 @@
 | PROD-INPUT-RELIABILITY-TEST-002 | AC-001 | 空轨迹、队列容量边界及超限、诊断满、文件写入失败、缺关联、非法版本/数值、未结束采集；检查游戏结果不受诊断失败影响 | spec §4/5、AC-001 |
 | PROD-INPUT-RELIABILITY-TEST-003 | AC-002 | 原始轨迹按原调度注入，随后做单变量对照：批内触点时间倒序、跨帧迟到、重复、映射变化、未来事件阻塞；形成最小复现 | spec §4.3、AC-002 |
 | PROD-INPUT-RELIABILITY-TEST-004 | AC-003 | 逐事件关联原始/接受输入；对比完整Judgment、Timing Error、score、active pointers；分别检查丢失DOWN和丢失UP/CANCEL，不能只测最终分数 | spec §4.3、AC-003 |
-| PROD-INPUT-RELIABILITY-TEST-005 | AC-004 | 对S4定稿策略制作期望夹具：水位相等及±1 ns、同时间事件、重复DOWN、跨epoch、未来事件、采样失败、EOF余量边界；旧版本复现问题，修复版本验证预期 | spec §3 S4、AC-004；参数在S4冻结后补齐 |
+| PROD-INPUT-RELIABILITY-TEST-005 | AC-004 | 对S4定稿策略制作期望夹具：水位相等及±1 ns、同时间事件、重复DOWN、跨epoch、未来事件、采样失败、EOF余量边界；旧版本复现问题，修复版本验证预期 | spec §3 S4、AC-004；参数和预期见文末矩阵 |
 | PROD-INPUT-RELIABILITY-TEST-006 | AC-005 | 分别执行原始轨迹固定调度重复、旧/新接受Replay重复及不同帧率重放；对比完整序列与分数，而非仅哈希或总分 | spec AC-005 |
 | PROD-INPUT-RELIABILITY-TEST-007 | AC-002/003/006 | 真机真人单指命中、双指交错、密集MOVE后分别释放；另行自动注入与生命周期测试；每轮保存轨迹、Replay和结果并与Headless对照 | spec AC-002/003/006 |
 | PROD-INPUT-RELIABILITY-TEST-008 | AC-006 | 既有主机核心/架构/Replay回归、Linux sanitizer、真机采集开关两种性能基线、热路径分配检查；设备支持时检查高刷新率 | spec §5、AC-006；既有指标引用v0.1.0规格 |
@@ -34,7 +34,7 @@ TASK-002/003 实现后对 TEST-001/002/003 增补以下执行覆盖：
 - 固定原始事件与到达顺序，只改变注入的已记录音频采样；检查映射变化是否改变拒绝位置。
 - 先DOWN再构造迟到UP/CANCEL，检查终态pointer；对照暂停/seek清理前后状态，不用ReferenceGame只关注DOWN的特性掩盖生命周期影响。
 
-每个场景需在未来夹具中指定Chart原始字节、音频时间序列、控制操作、事件到达/消费顺序及期望值。修复后的预期由S4定稿，不在测试实现时自行选择。
+每个场景需在未来夹具中指定Chart原始字节、音频时间序列、控制操作、事件到达/消费顺序及期望值。修复后的预期见文末 S4 矩阵。
 
 ## 3. 真机执行流程
 
@@ -81,3 +81,32 @@ TASK-001 交付执行 `bash tools/sdd/check.sh` 并记录结果，其中包含�
 - TEST-003：重放全部完整采集合成文件，包括两个队列满、时钟成功/失败、跨 epoch、pending 原映射、纯超时和 EOF pending。五组 original/control 仅分别改变批内时间顺序、分发帧、重复输入、采样映射或未来事件时间；对比完整结果并重复同轨迹检查确定性。
 - 最小化：对批内逆序的拒绝 event 2 生成依赖闭包；验证确实删除无关 status action、保存源映射，派生 trace 再次重放仍为 before_watermark。无目标拒绝不生成成功目录。
 - 本任务完成工具测试，不替代 TEST-004/007 的真人原因调查，也不提前宣称 AC-005 的 100 次/多帧率整体验收。
+
+## TEST-005 预期夹具（S4 冻结，TASK-006 实现，结果见 validation）
+
+采用仓库 [single_note.json](../../../tests/data/charts/single_note.json) 和 [short_test.wav](../../../tests/data/audio/short_test.wav) 原字节。各行独立 load、Play、start(0)，默认 position 为所列 update 时间，clockSample 为 (now, now)，原始时间等于表内 t，单位 ms，位置 (0.5, 0.5)，ID 0，按列出顺序在该 update 前 poll。默认以正常 EOF 收尾，无命中则唯一 MISS 误差 +50000001 ns、0 分。逐帧检查 §4.9 的水位、阶段、终态、活跃集、完整 Replay 和判定，未指定拒绝时应为 Ok。
+
+| 场景 | 输入及调度 | 新策略预期 |
+|---|---|---|
+| 水位 | 空帧 1040，1041 帧依次 DOWN 1000−1 ns、1000、1000+1 ns | 首项 LateInput，其余按序接受，重复 DOWN 活跃集 [0]，仅一次 PERFECT 误差 0、100 分 |
+| 同批、跨批及跨帧 | UP 1020 后 DOWN 1010，同批或分批于 1020 消费，再变为分别在 1020、1030 消费，追加 1050、1060 帧 | 旧版拒绝 DOWN，新版 1050 提交 DOWN（PERFECT +10 ms），1060 释放，反向到达结果相同 |
+| 同时刻 | 1000 帧 DOWN，1010 帧同 t=1000 的 UP，1040 帧提交，再交换两 phase | Replay 按 FIFO，提交后分别 []、[0]，均 PERFECT 误差 0 |
+| 采样及未来 | 1000 帧先 UP 1200 再 DOWN 1000，1040 采样失败，1240 采样 (1240,1230) | 旧版被队首阻塞，新版 1040 命中、1240 释放，两个映射均不变。另在 1040 加 MOVE 1030 验证沿用旧采样，1240 提交于 UP 前 |
+| 迟交 | 1040 帧提交 DOWN 1000，1050 帧投递 t=999 的 UP 或 CANCEL，1060 帧再投同 phase 1020 | 迟交拒绝且仍 [0]，后者接受并清空。单独将 DOWN 1000 推迟至空帧 1091 后，保留 MISS 与 LateInput |
+| 跨 epoch | 1000 帧暂存 DOWN 1000，立即 pause，resume(host=2000, song=1000)，投 host=1999、2000 的 DOWN，下一帧采样 (2040,1040) | 暂存清空，旧 host 为 StaleInput，新 host 命中。另以暂停后 seek(500,2000)、resume(3000) 重建，首帧 (3040,540)，旧 host 仍拒绝，W=500 |
+| 容量 | 1000 帧 2048 个 MOVE 1300，1001 帧追加 MOVE 1200，1340 帧排空 | 原最后一项 QueueFull/reorder_full，其余按键提交。另复用 TEST-001 队列满、非法输入和 ReplayFull，检查拒绝分类及剩余项清理 |
+| EOF | D 帧投递 DOWN D、UP D+1 ns，sampleSong 依次 D+G−1 ns、D+G，另测首次即 D+G+1 ns，sampleHost 与 sampleSong 相等 | 阈值前等待，达到或越过时接受 DOWN、清理 UP，Finished、活跃集和 pending 均空 |
+| EOF 故障 | now=D，连续采样失败或恒返回 (D,D)，分别测试第 8 次仍故障与恢复至 (D+G,D+G) | 前 7 次 Playing，第 8 次分别 BackendFailure 或 Ok，均结束。ReplayFull 优先分支另测 |
+| 兼容 | 同一旧轨迹按旧 policy 重放，再派生新策略，另换未知 policy | 旧结果严格相等，派生结果单列差异，未知版本拒绝。旧固定 Replay 字节及判定不变 |
+
+真机回归输入取 [TASK-004 原件](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task004/device/) 的 human-1798346647265.jsonl.gz 和对应素材。复现旧版 1149 接受、26 MOVE 拒绝，再派生新策略。预期 1175 接受、无拒绝，#354、#353 依序在 update 80 提交，#735、#734 依序在 243 提交。完整提交序列校验见 [validation](validation.md)，另逐项比较四个 MISS（各 +50000001 ns）、0 分、每帧按已提交 phase 重建的活跃集及结束空集。额外轮 human-1798346680120 应在 EOF 清除 ID 0，不补造 UP。
+
+### TEST-005/006 执行入口
+
+- `tests/input_trace_tests.cpp` 的 REORDER 系列使用与采集测试一致的合成单音符和 8 秒 PCM，验证以上边界及无热路径分配，导出样本由 `tests/check-trace-cli.mjs` 逐份重放。原始文件字节兼容另由 `tests/hrk_tests.cpp` 的 REG-REORDER-REPLAY 使用仓库 single_note.json、short_test.wav 检查，包含四档调度。
+- `tests/policy_test.cpp` 和 `tests/check-policy.mjs` 由 CTest 的 hrk_policy_test 调用。验证旧记录、派生新记录及其重复重放，比较完整判定、得分、活跃集和预期摘要。TASK-007 仍须执行 AC-005 的 100 次矩阵以及 AC-006 真机回归。
+
+### TASK-007 回归入口
+
+- `tests/replay_matrix.cpp` 的 CTest 项校验旧 fixed mixed。对设备输入，`tools/check-device-traces.py` 对照 Replay 事件编码、完整判定、Timing Error、得分、终态、边界与 pending，分别执行原调度重复及接受序列的四档调度。输入为同一 runId 的 jsonl、replay、json 三件套。
+- 设备构建、注入、采集与刷新率记录步骤见 [DEVICE](../../../tests/DEVICE.md)。在 Linux 使用 HRK_SANITIZE=ON 的 Debug 配置执行全部 CTest。实际版本、命令、限制与结果见 [validation](validation.md)。

@@ -1,0 +1,93 @@
+{
+  "human-1798348293392": {
+    "package": "human",
+    "accepted": "117",
+    "cleared": "0",
+    "pending": "0",
+    "rejected": "0",
+    "score": {
+      "miss": 1,
+      "perfect": 3,
+      "value": "300"
+    },
+    "maxPointers": 1
+  },
+  "human-1798348327966": {
+    "package": "human",
+    "accepted": "1021",
+    "cleared": "111",
+    "pending": "0",
+    "rejected": "0",
+    "score": {
+      "miss": 3,
+      "perfect": 1,
+      "value": "100"
+    },
+    "maxPointers": 2
+  },
+  "human-1798348361234": {
+    "package": "human",
+    "accepted": "3591",
+    "cleared": "44",
+    "pending": "4",
+    "rejected": "0",
+    "score": {
+      "miss": 3,
+      "perfect": 1,
+      "value": "100"
+    },
+    "maxPointers": 2
+  },
+  "injected-1798348806627": {
+    "package": "injected",
+    "accepted": "4",
+    "cleared": "0",
+    "pending": "0",
+    "rejected": "0",
+    "score": {
+      "miss": 4,
+      "perfect": 0,
+      "value": "0"
+    },
+    "maxPointers": 1
+  },
+  "injected-1798348840614": {
+    "package": "injected",
+    "accepted": "632",
+    "cleared": "0",
+    "pending": "0",
+    "rejected": "0",
+    "score": {
+      "miss": 4,
+      "perfect": 0,
+      "value": "0"
+    },
+    "maxPointers": 2
+  },
+  "injected-1798348858618": {
+    "package": "injected",
+    "accepted": "1",
+    "cleared": "1",
+    "pending": "0",
+    "rejected": "0",
+    "score": {
+      "miss": 4,
+      "perfect": 0,
+      "value": "0"
+    },
+    "maxPointers": 1
+  },
+  "injected-1798348893168": {
+    "package": "gesture",
+    "accepted": "111",
+    "cleared": "0",
+    "pending": "0",
+    "rejected": "0",
+    "score": {
+      "miss": 4,
+      "perfect": 0,
+      "value": "0"
+    },
+    "maxPointers": 1
+  }
+}

@@ -109,7 +109,7 @@ inline const std::string errors =
 inline const std::string reasons =
     "before_epoch mapped_out_of_range before_watermark platform_queue_full "
     "session_queue_full invalid_input invalid_state replay_full "
-    "lifecycle_clear inactive_drain";
+    "lifecycle_clear inactive_drain reorder_full";
 inline const std::string operations =
     "load start pause resume seek stop background foreground surface_create "
     "surface_resize surface_destroy render status measure request_120hz "
@@ -241,7 +241,13 @@ inline void schema(const Json &r) {
            "TraceInvalidValue", "Capture budget mismatch", r, "captureConfig");
     enumeration(c, "hostClock", "CLOCK_MONOTONIC");
     enumeration(c, "timeUnit", "ns");
-    enumeration(c, "policy", "v0.1.0-observe");
+    const auto policy = c.at("policy").value;
+    insist(policy == "v0.1.0-observe" || policy == "v0.1.1-reorder",
+           "TraceUnsupportedVersion", "Unknown input policy", r, "policy");
+    if (policy == "v0.1.1-reorder" || p.at("policyVersion").value == "v0.1.1-reorder")
+      insist(policy == "v0.1.1-reorder" && p.at("policyVersion").value == policy &&
+                 intValue(c.at("inputDeliveryGrace")) == 40000000,
+             "TraceInvalidValue", "Inconsistent reorder policy", r, "policy");
     insist(intValue(c.at("inputDeliveryGrace")) >= 0, "TraceInvalidValue",
            "Negative grace", r, "inputDeliveryGrace");
   } else if (kind == "input") {
@@ -492,6 +498,14 @@ inline void validateTrace(const Records &records) {
     if (stage == "map" || stage == "pending")
       insist(stages[id].count("session_enqueue") != 0, "TraceIncomplete",
              "Missing Session enqueue", r, "stage");
+    const bool reorder = records.front().at("captureConfig").at("policy").value == "v0.1.1-reorder";
+    if (r.at("reason").value == "reorder_full")
+      insist(reorder && stages[id].count("map") && r.at("error").value == "QueueFull" &&
+                 r.at("disposition").value == "rejected",
+             "TraceInvalidValue", "Invalid reorder overflow", r, "reason");
+    if (stage == "pending" && reorder)
+      insist(stages[id].insert(stage).second, "TraceIncomplete",
+             "Repeated pending", r, "stage");
     if (stage == "pending" || r.at("disposition").value == "accepted" ||
         r.at("reason").value == "before_watermark" ||
         r.at("reason").value == "replay_full")

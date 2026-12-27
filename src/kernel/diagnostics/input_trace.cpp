@@ -12,7 +12,7 @@ namespace {
 constexpr const char* errors[]={"Ok","CaptureInvalidState","CaptureAllocationFailed","CaptureFull","CaptureCounterOverflow","CaptureConcurrencyUnsupported","CaptureBusy","CaptureExportFailed","TraceIncomplete","TraceMissingReference"};
 constexpr const char* stages[]={"receive","platform_enqueue","platform_poll","session_enqueue","map","pending","terminal"};
 constexpr const char* dispositions[]={"observed","queued","pending","accepted","rejected","cleared"};
-constexpr const char* reasons[]={nullptr,"before_epoch","mapped_out_of_range","before_watermark","platform_queue_full","session_queue_full","invalid_input","invalid_state","replay_full","lifecycle_clear","inactive_drain"};
+constexpr const char* reasons[]={nullptr,"before_epoch","mapped_out_of_range","before_watermark","platform_queue_full","session_queue_full","invalid_input","invalid_state","replay_full","lifecycle_clear","inactive_drain","reorder_full"};
 constexpr const char* phases[]={"DOWN","MOVE","UP","CANCEL","UNKNOWN"};
 constexpr const char* operations[]={"load","start","pause","resume","seek","stop","background","foreground","surface_create","surface_resize","surface_destroy","render","status","update","measure","request_120hz","unknown_command"};
 size_t phaseIndex(InputPhase p){return std::min<size_t>(static_cast<uint32_t>(p),4);}
@@ -55,6 +55,7 @@ InputTrace::Writer::~Writer(){if(trace_)trace_->writers_.fetch_sub(1,std::memory
 InputTrace::~InputTrace(){open_.store(false,std::memory_order_release);while(writers_.load(std::memory_order_acquire))std::this_thread::yield();}
 CaptureError InputTrace::beginCapture(const TraceHeader& h,bool busy){
   if(busy || active() || writers_.load(std::memory_order_acquire) || (platform_ && !frozen_))return CaptureError::CaptureInvalidState;
+  if(h.policyVersion=="v0.1.1-reorder" && h.inputDeliveryGrace!=40*ms)return CaptureError::CaptureInvalidState;
   if(!validHeader(h))return CaptureError::CaptureInvalidState;
   if(generation_==std::numeric_limits<uint64_t>::max())return CaptureError::CaptureCounterOverflow;
   try{
@@ -177,7 +178,7 @@ void InputTrace::writeJson(std::ostream& o) const{
   bool comma=false;auto textField=[&](const char* key,const std::string& value){if(comma)o<<',';comma=true;quoted(o,key);o<<':';quoted(o,value);};
   textField("sourceRevision",header_.sourceRevision);textField("specRevision",header_.specRevision);textField("policyVersion",header_.policyVersion);textField("buildMode",header_.buildMode);textField("deviceModel",header_.deviceModel);textField("osVersion",header_.osVersion);textField("chartSha256",header_.chartSha256);textField("audioSha256",header_.audioSha256);textField("origin",header_.origin);
   o<<",\"actualRefreshHz\":";if(header_.actualRefreshHz>0)o<<std::setprecision(17)<<header_.actualRefreshHz;else o<<"null";
-  o<<"},\"captureConfig\":{\"enabled\":true,\"platformCapacity\":"<<capacity<<",\"sessionCapacity\":"<<capacity<<",\"slotBytes\":"<<sizeof(TraceSlot)<<",\"memoryBudgetBytes\":"<<memoryBudget<<",\"hostClock\":\"CLOCK_MONOTONIC\",\"timeUnit\":\"ns\",\"inputDeliveryGrace\":";number(o,header_.inputDeliveryGrace);o<<",\"policy\":\"v0.1.0-observe\"}}\n";
+  o<<"},\"captureConfig\":{\"enabled\":true,\"platformCapacity\":"<<capacity<<",\"sessionCapacity\":"<<capacity<<",\"slotBytes\":"<<sizeof(TraceSlot)<<",\"memoryBudgetBytes\":"<<memoryBudget<<",\"hostClock\":\"CLOCK_MONOTONIC\",\"timeUnit\":\"ns\",\"inputDeliveryGrace\":";number(o,header_.inputDeliveryGrace);o<<",\"policy\":";quoted(o,header_.policyVersion=="v0.1.1-reorder"?"v0.1.1-reorder":"v0.1.0-observe");o<<"}}\n";
   uint64_t seq=1;
   for(auto source:{TraceSource::Platform,TraceSource::Session})for(size_t j=0;j<recordCount(source);++j){
     const auto& r=record(source,j);o<<"{\"kind\":";quoted(o,r.kind==TraceKind::Input?"input":r.kind==TraceKind::Clock?"clock":r.kind==TraceKind::Control?"control":"update");o<<",\"recordSequence\":";number(o,++seq);o<<",\"source\":";quoted(o,source==TraceSource::Platform?"platform":"session");o<<",\"sourceSequence\":";number(o,j+1);o<<",\"epoch\":";number(o,r.epoch);

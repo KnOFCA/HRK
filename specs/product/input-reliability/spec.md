@@ -6,13 +6,13 @@ domain: product
 spec_status: Approved
 approval: Approved
 approver: 当前会话用户
-approval_date: 2026-09-21
-approval_evidence: 用户先后明确要求完成 v0.1.1 task001、task002、task003并提交已完成工作；授权调查工具实现与验证，不含 S4 行为修复批准
-implementation_status: InProgress
-validation_status: NotRun
+approval_date: 2026-12-27
+approval_evidence: 用户要求完成 v0.1.1 task005，授权 S4 契约定稿与评审，随后要求继续完成 task006，授权实现和验证，后续明确要求继续完成task007，详见 §1
+implementation_status: Complete
+validation_status: PASS
 release_status: NotAccepted
 canonical_spec: specs/product/input-reliability/spec.md
-requirements_version: 3
+requirements_version: 4
 ---
 
 # HRK v0.1.1 输入可靠性规格
@@ -34,6 +34,12 @@ requirements_version: 3
 2026-09-21 用户要求“完成`v0.1.1` task003并提交已完成的工作”，授权 §4.3/4.7/4.8 的原调度工具、解析验证、对照与最小复现及提交既有已完成工作；前述 TASK-002 停止边界为历史执行范围。TASK-004 真人调查和 S4 行为修复仍未开始。
 
 2026-12-27 用户要求完成 TASK-004 并愿配合真机触摸，授权按既有 REQ-002/003 执行调查。采集仅用于调试，保持 S4 待审。
+
+2026-12-27 用户要求“完成`v0.1.1`  task005”，授权冻结 REQ-004 规格、设计及预期夹具。S4 审查通过，本次止于文档和预期验证。
+
+2026-12-27 用户要求“继续完成task006”，授权实现 §4.9～4.10 及 AC-004 验证。TASK-007、008 仍待执行。
+
+2026-12-27 用户要求“继续完成task007”，授权主机及设备回归并确认三轮真人操作已保存。S5 完成，签收与发布维度保持 NotAccepted。
 
 ## 2. 需求
 
@@ -58,7 +64,7 @@ Workflow Step 是下表按依赖顺序执行的 S1～S6；Action Step 产生交�
 | S5 实现与回归 | Action Step + Validation Gate | 执行获批修复及 AC-004～006；已知 P0 或必要用例 FAIL/BLOCKED 均阻止验收 |
 | S6 证据归档与签收 | Recording Step | 保存真实版本、运行和哈希；全部必要 AC PASS 后才可申请签收，不以报告写完替代验收 |
 
-## 4. 输入与输出契约（S1 定稿）
+## 4. 输入与输出契约（S1 调查与 S4 修复）
 
 ### 4.1 输入及产物
 
@@ -122,7 +128,7 @@ Workflow Step 是下表按依赖顺序执行的 S1～S6；Action Step 产生交�
 
 `provenance` 精确键：sourceRevision、specRevision、policyVersion、buildMode（Debug/Release）、deviceModel、osVersion、actualRefreshHz（正有限数或 null）、chartSha256、audioSha256、origin（human/injected/synthetic）。版本为非空字符串；SHA-256 为 64 位小写十六进制。deviceModel/osVersion 在主机合成时填主机事实，不填虚构设备；刷新率未知须为 null，不能写请求值。
 
-`captureConfig` 精确键：enabled（true）、platformCapacity、sessionCapacity、slotBytes、memoryBudgetBytes（u32）、hostClock（CLOCK_MONOTONIC）、timeUnit（ns）、inputDeliveryGrace（i64）、policy（v0.1.0-observe）。容量值来自 §4.6；余量记录被测后端实际返回值，不把 Harmony 参数强加给原 Headless。S4 新策略须修订此契约。
+`captureConfig` 精确键：enabled（true）、platformCapacity、sessionCapacity、slotBytes、memoryBudgetBytes（u32）、hostClock（CLOCK_MONOTONIC）、timeUnit（ns）、inputDeliveryGrace（i64）、policy（v0.1.0-observe 或 v0.1.1-reorder）。容量值来自 §4.6；余量记录被测后端实际返回值，不把 Harmony 参数强加给原 Headless。策略约束见 §4.10。
 
 `position` 精确键 x/y，记录 RawInputEvent 的归一化 float 值，以可往返 float32 的 JSON 数值输出；NaN/正负无穷使用字符串 NaN/+Infinity/-Infinity，仅作为非法输入证据，解析后仍应触发原游戏检查。pointerId 为 u32；phase 为 DOWN/MOVE/UP/CANCEL，分别对应 rawPhase=0/1/2/3；非法 phase 原值保留在 rawPhase，phase=UNKNOWN，仅允许以 invalid_input 拒绝并单独计数，不混入四种合法阶段。batchSequence 使用 u64（修订 §4.2 的泛称），pointIndex 为 u32，两者同时非空或同时 null；Harmony DOWN/UP 的 pointIndex 为 0，MOVE/CANCEL 保留数组索引；无平台批次的合成 Session 输入才可为 null。
 
@@ -188,15 +194,32 @@ validate/replay 成功退出 0；compare 相同为 0、存在差异为 1；格�
 
 诊断错误枚举：TraceInvalidSchema、TraceUnsupportedVersion、TraceInvalidValue、TraceMissingReference、TraceIncomplete、TraceScheduleAmbiguous、TraceQueryMismatch、TraceAssetMismatch、TraceLimitExceeded、TraceTargetNotReproduced、CaptureInvalidState、CaptureAllocationFailed、CaptureFull、CaptureCounterOverflow、CaptureConcurrencyUnsupported、CaptureBusy、CaptureExportFailed、TraceIoError。按首个出错记录及字段定位；summary 的 incompleteReasons 去重记录所有已知采集/完整性问题。游戏 Error 与上述诊断错误属于独立类型。TraceIncomplete 包含缺 summary、未配对操作、缺阶段、总量不符等情况，不能因工具忽略字段而通过。
 
+### 4.9 v0.1.1 Play 提交契约（S4）
+
+本节替换 v0.1.0 [输入水位条款](../rhythm-kernel/spec.md) 中 Harmony Play 的即时 feed、单事件推进全局水位、未来事件阻塞及 EOF 等待行为。仅适用于 40 000 000 ns 余量的 Harmony Play 及按该策略注入的 RecordedAudioBackend。零余量 Headless、Replay、AutoPlay 和旧轨迹的原调度重现保留旧路径。诊断开关不参与策略选择。
+
+1. 每个 epoch 以 start 的 0、seek 目标或 resume 前冻结的已提交水位 W 开始。每次 Playing update 读取原有 now 和 clockSample，成功则按旧逻辑同步，失败沿用最近有效采样或 anchor。以本次同步后 Session 队列已发布尾部为快照，按 FIFO 消费至此，后续入队归下一帧。原始 hostTime 小于 epoch 起点仍为 StaleInput/before_epoch，其他映射错误保留原 Error/mapped_out_of_range。首次映射后的 t、采样引用和消费时刻固定。
+2. 全帧新输入均与**帧初 W** 比较。t < W 拒绝并计 LateInput/before_watermark，t = W 可接受。其余并入跨帧待提交集合，含 t > now 的未来事件。按 (t, Session FIFO 出队先后) 升序，跨 pointer、回调批次和 update 生效。同时间先前已提交的事件仍在前。不得重写原始或映射时间，不做去重。
+3. 设 D 为音频时长，G = 40 000 000 ns。普通帧 H = max(W, now − G)，结束帧 H = D。先依序对 t ≤ H 的事件追加 Replay、feed 并记录 accepted，随后 rules.advance(H)，水位更新为 H。本次 update 中有水位值的 input 记录前后均为 W，update end 记录 H。仅首次留存时记 pending，重试不重复记录。不同到达调度只要首次消费时 t ≥ W、容量充足、没有生命周期中断且同时间 FIFO 不变，固定映射的输入应产生相同提交序列和判定。实际采样改变映射、跨越已提交边界或改变同时间顺序时逐事件报告差异，不保证结果相同。
+4. 正常推进时最迟在首次已消费且 now ≥ t + G 的 update 提交，尾部按下述 EOF 规则。相对即时处理增加的策略等待至多 G 歌曲时间，另计到下一次 update 的调度间隔 Δ（相邻 now 最大差），从首次消费到提交的歌曲时间差 ≤ max(0, t − 首次 now) + G + Δ。设备另报实际 host 延迟，停帧、暂停或音频停滞没有墙钟上限。不得额外再等一帧凑批。
+5. 保留两级 2048 队列及原满策略。跨帧最多留存 2048 条，先处理到期项，再按上述顺序保留最早 2048 条，其余依序 rejected/QueueFull/reorder_full，独立计数。无覆盖或提前 feed。非致命拒绝继续处理，update 返回最后一次拒绝的 Error，无拒绝返回 Ok。ReplayFull 优先，当前项拒绝且不 feed，按原 pause 路径清理余项，不推进至 H，水位保留至最后成功提交的 t（无则 W）。
+6. 仅 accepted 改变规则和 pointer。重复 DOWN 逐条进入规则及 Replay，同 ID 只占一个活跃槽。MOVE 不改活跃集，UP/CANCEL 只移除对应 ID。所有迟到 phase 均不补发、不回滚。迟到释放可能留下活跃 ID，不能误清复用该 ID 的新触点，直到后续接受的释放或生命周期清理。成功 pause（含后台或 Surface 路径实际暂停）、stop、seek 清空全部未提交项并逐条记 cleared/lifecycle_clear，清空活跃集，不强制提交等待中的 DOWN。seek 保留旧 Replay 截断和重建语义。失败操作沿用原实际清理边界，未重锚不递增 epoch。
+7. now ≥ D 且成功采样 sampleSong ≥ D + G 时结束。为防采样失败或停滞，从首次 now ≥ D 起连续第 8 次 Playing update 仍未满足采样条件也结束，update 返回 BackendFailure（ReplayFull 优先），记录该边界，禁止当作正常 EOF 验收。离开 Playing 或重锚重置计数。结束帧先处理本帧快照，提交至 D（含），t > D 逐条 cleared/lifecycle_clear，清空活跃集，暂停音频和时钟并进入 Finished。不合成释放，不改写 Replay。平台未转交项仍按实际 drain/clear 或 pending 对账。
+
+### 4.10 兼容与诊断差异
+
+- 接受序列仍按 songTime 非递减，Replay 的 formatVersion、kernelVersion、ruleVersion 均保持 1。旧文件读取、固定回放、判定与计分不变。新录制的顺序、数量、提交帧、暂停前丢弃的暂存项及结束活跃集可变，必须报告。Replay 只重现接受序列及判定，不重建实时等待或控制清理。
+- traceVersion 保持 1。旧 policy=v0.1.0-observe 继续严格按原分支和原枚举核验。新 policy=v0.1.1-reorder 要求 provenance.policyVersion 同值且余量为 G，§4.5 增加 reorder_full，仅用于本策略。未知策略拒绝 TraceUnsupportedVersion。pending 列表按提交键排序，终态按实际处理顺序，map 及入口仍按 FIFO。不得用新策略冒充旧轨迹的完整复现。跨策略实验复用原始 poll、操作与查询，单独生成派生结果及差异，保留原件与来源，查询不匹配仍按 §4.7 拒绝。
+
 ## 5. 兼容性、资源与异常
 
-- 现阶段不修改 [v0.1.0 输入水位契约](../rhythm-kernel/spec.md)。本草案不是另一套已生效行为；S4 应明确列出被替换条款、适用版本和旧行为回归范围。
-- 保留 ReferenceGame 命中窗口、计分、Chart 原始字节哈希与旧 Replay 格式；旧固定 Replay 的完整结果必须保持一致。若最终策略必须改变版本语义，应在 S4 明确 kernelVersion/兼容范围，不能静默改变。
-- 保留原有输入队列容量和满时策略，除非 S4 有明确需求变更。采集缓冲独立预分配，容量及内存预算见 §4.6；热路径不新增堆分配、文件 IO、排序导出、阻塞锁或日志洪泛。导出放在暂停/停止后的控制路径，不引入第三方运行时依赖。
+- 版本差异仅限 §4.9～4.10，旧版验收记录保持不变。
+- 保留 ReferenceGame 命中窗口、计分、Chart 原始字节哈希与旧 Replay 格式；旧固定 Replay 的完整结果必须保持一致。版本范围见 §4.10。
+- 保留原有输入队列容量和满时策略。采集缓冲独立预分配，容量及内存预算见 §4.6；热路径不新增堆分配、文件 IO、排序导出、阻塞锁或日志洪泛。导出放在暂停/停止后的控制路径，不引入第三方运行时依赖。
 - 设备性能使用 v0.1.0 规格的测量口径与阈值；分别测关闭/开启诊断的构建，并记录采集丢失。启用诊断也应满足该基线，不能以只测关闭状态证明采集无扰动。
 - 缓冲满时记录丢失并标记不完整，不覆盖旧记录后宣称完整；磁盘不可写时报告导出失败，可在控制路径重试。证据不包含签名、凭据或设备个人数据。
 - 覆盖时间相等/相差 1 ns、跨触点乱序、重复事件、未来事件阻塞后续事件、音频采样失败/映射变化、非法输入、队列满及 ReplayFull。
-- 覆盖 pause/resume、seek 前后、后台/前台、Surface 重建和 EOF 余量边界。跨 epoch 事件不得误入新播放区间；UP/CANCEL 被拒绝时必须评估是否残留 active pointer，具体恢复策略在 S4 定稿。
+- 覆盖 pause/resume、seek 前后、后台/前台、Surface 重建和 EOF 余量边界。跨 epoch 事件不得误入新播放区间；UP/CANCEL 被拒绝时必须评估是否残留 active pointer，按 §4.9 清理。
 - 设备缺失时真机验证 BLOCKED；模拟器只作补充。120 Hz 仅在实际支持时执行，否则记录 UNSUPPORTED_DEVICE 和设备证据，不将请求值当实际刷新率。离线核心验证无网络依赖。
 
 ## 6. 验收标准
@@ -218,17 +241,15 @@ LI 编号继续由 [TASKS](../../../TASKS.md) 定义，不作为重复的 Legacy
 
 ## 8. 审查与未决项
 
-2026-09-21 执行 Agent 对 S1 进行规格与代码可行性审查：§4.4～4.8 已明确严格格式、完整性、预算、并发冻结及时钟注入；不改变现有游戏行为，调查契约 Reviewed，授权来源见 §1。审查检查表及治理检查证据见 [validation](validation.md)。S1 审查时未运行产品测试；TASK-002 采集与主机验证记录见 validation，以下 S4 未决项仍使行为修复不具备实现门禁：
+2026-09-21 执行 Agent 对 S1 进行规格与代码可行性审查：§4.4～4.8 已明确严格格式、完整性、预算、并发冻结及时钟注入；不改变现有游戏行为，调查契约 Reviewed，授权来源见 §1。审查检查表及治理检查证据见 [validation](validation.md)。S1 审查时未运行产品测试；TASK-002 采集与主机验证记录见 validation，后续审查结论如下：
 
 | 未决项 | 影响 | 关闭阶段 |
 |---|---|---|
 | 采集容量、内存预算、跨线程关联方案、离线工具接口及严格schema | 已关闭，契约见 §4.4～4.8；运行正确性由后续 TEST-001/002/003 验证 | S1 已通过 |
 | 真实 LateInput 根因及事件类型/判定影响 | 见[调查报告](root-cause.md) §4，保留 P1 | S3 已通过 |
-| 同批及跨帧排序范围、同时间稳定次序、允许延迟范围、提交水位和额外输入延迟上限 | 实时输入可接受范围及兼容性 | S4 |
-| 迟到UP/CANCEL、重复DOWN、未来事件、EOF采样失败的处理方式 | pointer生命周期和有限结束行为 | S4 |
-| 是否维持40 ms、是否需要版本语义变化 | 旧契约与新策略的差异 | S4 |
-
-不得把这些未决项交给实现者自行选择后再补写已批准规格。
+| 排序范围、稳定次序、支持延迟与水位 | §4.9 第 1～4 项，设计 §9 | S4 已通过 |
+| 释放、重复、未来事件及 EOF 失败 | §4.9 第 5～7 项，TEST-005 预期矩阵 | S4 已通过 |
+| 余量与版本 | §4.9～4.10，保留 40 ms，区分轨迹策略 | S4 已通过 |
 
 ## 9. 变更记录
 
@@ -237,3 +258,5 @@ LI 编号继续由 [TASKS](../../../TASKS.md) 定义，不作为重复的 Legacy
 2026-09-21：requirements_version=2；完成 TASK-001/S1 调查契约与设计审查，记录用户授权。未批准 S4 修复策略，产品状态保持 NotStarted/NotRun/NotAccepted。
 
 2026-09-21 TASK-002：用户授权采集实现与验证；requirements_version=3 补足既有 measure/120hz/未知命令的观测枚举，明确空 poll 不产生转交 action。此项为既有行为的诊断契约补全，经源码与导出测试审查；不改变输入策略或旧命令结果。AC-001 验证见 validation。
+
+2026-12-27 TASK-005：requirements_version=4，S4 定稿。依据调查报告 §4 和设计 §9，AC-004～006 运行验收仍未执行。

@@ -5,7 +5,7 @@
 namespace hrk {
 enum class RuntimeMode { Play, Replay, AutoPlay };
 enum class SessionState { Created, Loading, Ready, Playing, Paused, Finished };
-struct Diagnostics { uint64_t frames=0, inputs=0, judgments=0, rejectedInputs=0; double fps=0; TimeNs maxInputDelay=0; };
+struct Diagnostics { uint64_t frames=0, inputs=0, judgments=0, rejectedInputs=0, reorderDropped=0; double fps=0; TimeNs maxInputDelay=0; };
 class GameplaySession : public IJudgmentSink {
   IGameModule& game_; TraceAudioBackend audio_;
   std::shared_ptr<const IRuntimeChart> chart_;
@@ -17,6 +17,13 @@ class GameplaySession : public IJudgmentSink {
   InputEvent pending_{}; bool hasPending_=false;
   InputTrace* trace_=nullptr;TraceInput pendingTrace_{};uint64_t mappingSample_=0;TimeNs epochHost_=0;
   struct Observation;
+  struct BufferedInput { TraceInput input; size_t ordinal; };
+  static constexpr size_t pendingLimit=2048;
+  std::unique_ptr<BufferedInput[]> buffered_;
+  size_t retained_=0;
+  unsigned eofUpdates_=0;
+  Error updateBuffered(TimeNs now, bool sampled, TimeNs sampleSong);
+  void clearBuffered(size_t first, size_t end);
   void clearInputs();
   void resetResults(); void feed(const InputEvent& event);
 public:
