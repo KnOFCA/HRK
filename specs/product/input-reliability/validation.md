@@ -4,6 +4,20 @@
 
 ## 当前状态
 
+2026-12-27 TASK-004 **PASS**。用户要求完成本任务并连接真机。执行 Agent 复核 REQ-002/003 和 S3，沿用原判定与 40 ms 设备余量。未进入 S4。
+
+- `cmake --build build/host --config Debug` 和 `ctest --test-dir build/host -C Debug -V --output-on-failure` PASS，5/5。采集 29 项、34 个导出文件，CLI 116 项。TEST-003 既有五组对照和 TEST-004 四组合成实验通过，见[调查报告](root-cause.md) §3。
+- 对八份 impact 轨迹分别用 hrk_trace replay 重放，并对 impact-2-late 执行 minimize --event 2。原始文件、结果、最小化步骤、共用 WAV（gzip）、命令日志和源码差异见 [manifest](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task004/manifest.json)。基线为 v0.1.0 加差异，测试源码含本轮工作区修改。
+- `python tools/harmony/build-input-capture.py --deveco "D:/ophm/DevEco Studio"` 首次遇到 ArkTS 类型收窄编译错误，调整调试页面生成后签名构建 PASS。HAP SHA-256 为 `f4538d4981b96d4e69bc482f28b6b11e30a1de912c8120c1e5dac04f523421b8`。
+- TEST-007 设备 DAL-W20，OpenHarmony-7.0.0.130，HDC 已连接。`hdc install entry-default-signed.hap` 返回 9568423，用户更新签名后重建，安装启动成功。实际刷新率未测，保留 null。
+
+- 真人包 SHA-256 `320a066dd4fd81ebc5c26bdc4ef5a59857ccca740757656f7bb1c7f4a161d0dd`，用户确认三轮已保存。另有一轮额外文件。自动包追加 `--injected`，SHA-256 `4cc935590b957087cb83a7022d83f95c99d69f5be9a44699b0908b3d1a775b39`。分别用 hdc install 和 hdc shell aa start -b com.hrk.reference -a EntryAbility。自动轮执行 controls/task004-life.py，暂停、恢复、seek、后台返回保持暂停、Surface 重建及调整尺寸后恢复，注入 DOWN/UP，至 EOF 导出。
+- `hdc file recv -b com.hrk.reference /data/storage/el2/base/haps/entry/files build/task004-device` 取回文件。`cmake --build build/host --config Release --target hrk_trace` 后对五轮执行 [CLI](../../../tests/INPUT_TRACE.md) replay 和 Debug hrk_headless。逐项核对接受序列二进制、原调度输出、设备 JSON 和 Headless 判定，5/5 PASS。4 轮 human 共 1331 个事件，1305 接受。自动轮 2 个事件独立核算。TEST-007 本次调查范围通过，未验证修复后行为、性能或设备 CANCEL。
+- 归档目录 device 下 .jsonl.gz 为原始轨迹，.out.gz 为原调度结果，.head 为 Headless 输出，.json 为设备结果。解压 gzip 后使用同目录素材。controls 下保存合成对照、最小化和实验源码。将 experiment.cpp 与 CMakeLists.txt 置于 build/task004-exp，按主机命令配置该目录并构建 Release，向 exp.exe 依次传入第三轮轨迹、谱面、WAV 和空输出目录。实验先重放原始数据，再生成对照并严格重放。逐事件核验见 audit.py，源文件目录使用本次工作区布局。
+- S3 PASS，LI-001/003 关闭。未观察到本轮真人拒绝导致的判定或活跃触点变化。合成异常不替代真人结论。完整 SDD 检查及 git diff --check PASS。采集时规格快照见 capture-spec.md.gz，归档后仅更新 S3 状态与导航。未执行 AC-005 要求的全矩阵或 AC-006 性能回归，版本仍 NotAccepted。
+
+## 历史进度
+
 2026-09-21：TASK-001～003 的调查契约、采集和离线工具完成；TASK-002/AC-001 与 TASK-003 工具测试 PASS。整体 Implementation=InProgress，真人根因及剩余验收未完成，Release=NotAccepted；未将部分验收写为整轮 PASS。
 
 2026-09-20 的文档草案按当时授权未进行编码和测试。2026-09-21 用户要求完成 TASK-001，本次完成调查契约、设计和测试映射审查，并运行文档治理检查；没有进行产品构建、输入采集、主机产品测试、真机或性能验证。文档检查不构成功能 AC 验收。
@@ -32,17 +46,17 @@
 | 验收标准 | 状态 | 说明 |
 |---|---|---|
 | PROD-INPUT-RELIABILITY-AC-001 | PASS | TASK-002：四 phase、终态对账、队列/诊断满、缺关联与导出失败；主机测试及 Native 构建，证据见下文 |
-| PROD-INPUT-RELIABILITY-AC-002 | NotRun | TASK-003 合成复现工具 PASS；真人采集与根因确认尚未执行，不能关闭 LI-001 |
-| PROD-INPUT-RELIABILITY-AC-003 | NotRun | 被拒绝事件影响未知 |
+| PROD-INPUT-RELIABILITY-AC-002 | PASS | TASK-004，25 个跨批次倒序及 1 个采样变化，详见报告 §4 |
+| PROD-INPUT-RELIABILITY-AC-003 | PASS | TASK-004，完整判定与触点对照见报告 §3～4 |
 | PROD-INPUT-RELIABILITY-AC-004 | NotRun | 修复策略尚待调查与评审 |
-| PROD-INPUT-RELIABILITY-AC-005 | NotRun | 未执行Headless或Replay回归 |
-| PROD-INPUT-RELIABILITY-AC-006 | NotRun | 未执行真机与性能回归 |
+| PROD-INPUT-RELIABILITY-AC-005 | NotRun | 尚未完成修复后的全矩阵回归 |
+| PROD-INPUT-RELIABILITY-AC-006 | NotRun | 尚未完成修复后的真机与性能回归 |
 
 ## 后续证据登记
 
 真实执行后按spec §7登记运行环境、实际命令/退出码、版本引用、哈希、逐AC结果及失败分类。记录历史结果时必须标记来源，不将v0.1.0的92项测试或真人17/3次LateInput写成本轮结果。
 
-根因与影响见 [调查报告](root-cause.md)，当前状态为待调查。后续设备调查与修复尚未执行，不因尚未开始而虚构环境 BLOCKED。
+根因与影响见 [调查报告](root-cause.md)，TASK-004 调查已完成，行为修复仍待 S4。
 
 ## TASK-002 实现与验证（2026-09-21）
 

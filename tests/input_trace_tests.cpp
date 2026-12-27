@@ -105,6 +105,29 @@ int main(int argc,char** argv){
   test("TRACE-MISSING-REFERENCE-AND-BOUNDARY",[]{InputTrace t;check(t.beginCapture(header(),false)==CaptureError::Ok);{InputTrace::Scope unfinished(&t,TraceOperation::Start,0);InputEnvelope e{{},{1,0,0,1,0,0}};TraceInput i;i.event=e;i.stage=TraceStage::Terminal;i.disposition=TraceDisposition::Accepted;i.valid=MappedValue;i.sample=InputTrace::sessionHandle|60000;t.input(TraceSource::Session,i);}check(t.endCapture(false)==CaptureError::Ok && !t.summary().complete);save(t,"missing-reference.jsonl");});
   test("TRACE-RESET-EXCLUDES-OLD-EVENTS",[]{Fixture f;f.load();f.submit(InputPhase::Down);f.session.pause();f.end();check(f.trace.summary().pending==1);f.session.stop();check(f.trace.beginCapture(header(),false)==CaptureError::Ok);f.clear();f.end();check(f.trace.summary().complete && f.trace.summary().ingress==0);});
   test("TRACE-REPLAY-FULL-INTERNAL-PAUSE",[]{Fixture f;f.load();for(size_t n=0;n<maxEvents;++n){check(f.session.push({1,InputPhase::Move,{},10*second})==Error::Ok);check(f.session.update()==Error::Ok);}f.session.push({1,InputPhase::Up,{},10*second});f.session.push({1,InputPhase::Cancel,{},10*second});check(f.session.update()==Error::ReplayFull);f.end();check(f.session.state()==SessionState::Paused && f.trace.summary().accepted==maxEvents && f.trace.summary().rejected==1 && f.trace.summary().cleared==1 && !f.trace.summary().pending);});
+  test("TRACE-PHASE-IMPACT",[]{
+    for(auto phase:{InputPhase::Down,InputPhase::Move,InputPhase::Up,InputPhase::Cancel}){
+      for(bool late:{false,true}){
+        Fixture f;
+        f.load();
+        if(phase!=InputPhase::Down)f.submit(InputPhase::Down);
+        f.poll();
+        f.audio.advance(second);
+        check(f.session.update()==Error::Ok);
+        f.submit(phase,phase==InputPhase::Down?second:1100*ms);
+        if(!late)f.poll();
+        f.audio.advance(second);
+        check(f.session.update()==Error::Ok);
+        if(late)f.poll();
+        check(f.session.update()==(late?Error::LateInput:Error::Ok));
+        check(f.session.pause()==Error::Ok);
+        f.end();
+        check(f.trace.summary().complete);
+        const auto name="impact-"+std::to_string(static_cast<int>(phase))+(late?"-late.jsonl":"-control.jsonl");
+        save(f.trace,name.c_str());
+      }
+    }
+  });
   test("TRACE-REPLAY-INVESTIGATION-PAIRS",[]{
     for(int scenario=0;scenario<5;++scenario)for(int control=0;control<2;++control){
       Fixture f;f.load();

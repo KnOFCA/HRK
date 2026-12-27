@@ -1,17 +1,17 @@
 # HRK v0.1.1 任务计划
 
-依据 [spec](spec.md) 和 [design](design.md)。整体 Implementation=InProgress，剩余验收 NotRun，Release=NotAccepted。2026-09-21 用户先后授权完成 TASK-001、TASK-002；S1 契约和 REQ-001 采集实现完成，AC-001 PASS，TASK-003～008 尚未启动。
+依据 [spec](spec.md) 和 [design](design.md)。整体 Implementation=InProgress，Release=NotAccepted。2026-09-21 用户先后授权完成 TASK-001～003。调查契约已定稿，全链路采集已通过 AC-001。TASK-003 已完成原始调度回放、最小复现与对照工具，TEST-003 和 TEST-002 外部解析部分均已通过，详见[验证记录](validation.md)。2026-12-27 TASK-004 完成，AC-002/003 PASS。TASK-005～008 尚未启动。
 
 ## 1. 任务清单
 
-TASK-001/002 路径为实际修改范围，后续任务路径为预计范围。测试编号定义于 [test-plan](test-plan.md)。
+TASK-001～004 路径为实际修改范围，后续任务路径为预计范围。测试编号定义于 [test-plan](test-plan.md)。
 
 | 任务编号 | 来源 | 规格 | 受影响文件/交付物 | 工作与完成条件 | 依赖 | 对应测试 | 状态 |
 |---|---|---|---|---|---|---|---|
 | PROD-INPUT-RELIABILITY-TASK-001 | LI-001/002 | §3 S1、REQ-001 | 本功能五件套、系统导航及文档检查证据 | 定稿采集schema、容量、内存预算、注入接口，记录审查与真实实现授权 | 无 | TEST-009；TEST-001/002/003 仅检查设计覆盖，运行留给后续任务 | DONE |
 | PROD-INPUT-RELIABILITY-TASK-002 | LI-002 | REQ-001 | `src/platform/harmony/backend.*`、`entry.cpp`、`src/app/composition.*`、`src/kernel/diagnostics/`、`src/kernel/gameplay/session.*` | 实现全链路采集及按phase/reason计数，满足AC-001 | TASK-001 | TEST-001/002（采集范围） | DONE |
 | PROD-INPUT-RELIABILITY-TASK-003 | LI-001 | REQ-002 | `src/platform/headless/recorded_audio.*`、`tools/input-trace/`、`tests/input_trace_tests.cpp`、`tests/check-trace-cli.mjs` | 实现按原调度注入、时钟查询回放、最小复现和对照；验证见 validation TASK-003 | TASK-002 | TEST-003、TEST-002 外部解析范围 | DONE |
-| PROD-INPUT-RELIABILITY-TASK-004 | LI-001/003 | REQ-002/003 | `root-cause.md`、未来evidence目录 | 采集真机事件，形成分类、因果链及判定/pointer差异，满足AC-002/003；未复现不标DONE | TASK-003 | TEST-003/004/007 | TODO |
+| PROD-INPUT-RELIABILITY-TASK-004 | LI-001/003 | REQ-002/003 | `root-cause.md`、tests、设备采集脚本、evidence | 采集真机事件，形成分类、因果链及判定/pointer差异，满足AC-002/003；未复现不标DONE | TASK-003 | TEST-003/004/007 | DONE |
 | PROD-INPUT-RELIABILITY-TASK-005 | LI-004 | REQ-004、§3 S4 | 本功能规格/设计、必要ADR和系统索引 | 根据证据冻结修复契约、兼容差异与预期夹具，关闭§8相关未决项，记录授权 | TASK-004 | TEST-005 | TODO |
 | PROD-INPUT-RELIABILITY-TASK-006 | LI-004 | REQ-004 | 经TASK-005确认的`input/time/session/backend`文件及测试 | 最小修复确认缺陷，AC-004通过；不做无关重构 | TASK-005 | TEST-005/006 | TODO |
 | PROD-INPUT-RELIABILITY-TASK-007 | LI-004 | REQ-005 | `tests/hrk_tests.cpp`、`tests/DEVICE.md`、现有设备工具及未来夹具 | 执行主机、真机、生命周期、帧率及性能回归，AC-005/006通过 | TASK-006 | TEST-006/007/008 | TODO |
@@ -25,6 +25,6 @@ LI-001由AC-002关闭；LI-002由AC-001关闭；LI-003由AC-003关闭；LI-004�
 
 ## 3. 风险与范围
 
-真机不可用、未捕获原因、轨迹丢失、诊断扰动、版本行为冲突均需保留真实状态；处理要求引用spec §3/5/8。当前没有执行失败或环境阻塞证据，不预填BLOCKED。
+真机不可用、未捕获原因、轨迹丢失、诊断扰动、版本行为冲突均需保留真实状态；处理要求引用spec §3/5/8。签名问题已解决，详见验证记录。
 
 不包含校准、Hold或其他路线功能；TASK-001 不创建产品源代码、测试代码或输入夹具。文档治理证据单独归档，不作为 AC-001～006 的运行结果。TASK-002/003 的具体文件分解见 design §6。

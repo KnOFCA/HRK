@@ -29,6 +29,27 @@ for(const name of fs.readdirSync(directory).filter(n=>n.endsWith('.jsonl'))){
  if(records.at(-1).complete){invoke('validate',['--trace',trace(name)]);results[name]=replay(name);}
  else if(records.length<1000)invoke('validate',['--trace',trace(name)],2,'TraceIncomplete');
 }
+for(const [index,phase] of ['DOWN','MOVE','UP','CANCEL'].entries()){
+ const id=phase==='DOWN'?'1':'2';
+ for(const late of [false,true]){
+  const name=`impact-${index}-${late?'late':'control'}.jsonl`;
+  const records=parse(name), result=results[name].data;
+  const received=records.filter(r=>r.stage==='receive');
+  assert.equal(received.at(-1).phase,phase);
+  assert.equal(received.at(-1).eventSequence,id);
+  assert.deepEqual(result.decisions,received.map(r=>late&&r.eventSequence===id?
+   {eventSequence:id,disposition:'rejected',error:'LateInput',reason:'before_watermark'}:
+   {eventSequence:r.eventSequence,disposition:'accepted',error:'Ok',reason:null}));
+  const miss=late&&phase==='DOWN';
+  assert.deepEqual(result.score,miss?{miss:1,perfect:0,value:'0'}:{miss:0,perfect:1,value:'100'});
+  assert.deepEqual(result.judgments,[{entity:'1',targetTime:'1000000000',type:miss?2:1,
+   inputTime:miss?'1050000001':'1000000000',error:miss?'50000001':'0'}]);
+  const initial=phase==='DOWN'?[]:[1];
+  const accepted=phase==='UP'||phase==='CANCEL'?[]:[1];
+  assert.deepEqual(result.boundaries.slice(-4).map(b=>b.activePointers),
+   [initial,late?initial:accepted,late?initial:accepted,[]]);
+ }
+}
 for(let scenario=0;scenario<5;++scenario){
  const a=results[`investigation-${scenario}-original.jsonl`],b=results[`investigation-${scenario}-control.jsonl`];
  invoke('compare',['--expected',a.out,'--actual',a.out]);

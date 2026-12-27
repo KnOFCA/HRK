@@ -21,6 +21,14 @@ Harmony 调试调用顺序：
 
 Native 接口已经编译验证；TASK-002 未运行本轮设备采集或性能测量。真实设备按 [DEVICE](DEVICE.md) 及功能 TEST-007/008 在后续任务验证。
 
+## TASK-004 真机调试包
+
+在仓库根目录运行 `python tools/harmony/build-input-capture.py --deveco "D:/ophm/DevEco Studio"`，根据本机调整路径。需要已为目标设备授权的本地签名配置和干净的产品源码。脚本在 build 下生成隔离工程，仅改该副本的页面和 CMake 引用，打印签名 HAP 路径和 SHA-256。自动注入须另建带 `--injected` 的包。禁止把自动输入计为真人。
+
+按 [设备步骤](DEVICE.md) 安装生成的包并冷启动。确认标题来源，首次就绪后点“开始”。每轮只用 Play 模式，等待自然结束和“已保存”提示，记录运行名。下一轮先点 Play 再点开始。依次单指按音符、双指交错、双指连续滑动后分别松开。急需暂停导出时点暂停再点保存 Replay。每轮读取应用 files 下同名的 .jsonl、.replay、.json，分别对应原始轨迹、接受事件和判定结果。实际刷新率未知时保留 null。
+
+用该构建的 `entry/src/main/resources/rawfile` 下的 simple_sequence.json 和 short_test.wav 执行下面的 CLI 和既有 hrk_headless。检查素材字节、完整性、事件对账及两条路径的判定与分数。不得用文件名相同但换行不同的谱面替代。
+
 ## 离线 CLI
 
 主机构建生成 `build/host/Debug/hrk_trace.exe`（其他生成器按实际输出目录）。从仓库根目录执行以下命令，将占位路径替换为同一次采集的原始素材：

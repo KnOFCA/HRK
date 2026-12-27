@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.20)
+project(Experiment LANGUAGES CXX)
+get_filename_component(root "../.." ABSOLUTE)
+add_executable(exp experiment.cpp ${root}/src/platform/headless/recorded_audio.cpp)
+target_include_directories(exp PRIVATE ${root} ${root}/src)
+target_compile_features(exp PRIVATE cxx_std_17)
+file(GLOB libs "${root}/build/host/Release/hrk_*.lib")
+target_link_libraries(exp PRIVATE ${libs})
