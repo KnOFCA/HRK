@@ -4,6 +4,27 @@
 
 ## 当前状态
 
+2026-12-27 **TASK-008 / S6 PASS，v0.1.1 Accepted**。当前会话用户明确回复“确认签收v0.1.1，继续完成task008”。本次签收覆盖输入可靠性迭代，未对外发布。下文 TASK-001～007 的未签收、未提交等描述保留各阶段当时的状态。
+
+验证标签 `refs/tags/validation/PROD-INPUT-RELIABILITY/2026-12-27` 指向 `ad11a34508fc130c65b59a63825c0b13b4833add`，保存签收前的实现、测试及证据。[S6 总清单](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task008/manifest.json) 索引六份历史清单。TASK-005 为设计评审，证据见本文件的 TASK-005 章节和 TASK-006 对照。归档检查覆盖 230 个历史产物的 SHA-256 及 TASK-007 的 85 个版本文件。代码与测试在签收阶段没有改动。
+
+| 验收项 | 关闭依据 | 工作项 |
+|---|---|---|
+| AC-001 PASS | TASK-002 采集、终态对账、容量和失败路径，TASK-003 补充严格解析 | LI-002 DONE |
+| AC-002 PASS | TASK-004 真人样本定位 25 次跨批次逆序和 1 次映射倒序，保留完整原件及最小对照 | LI-001 DONE |
+| AC-003 PASS | TASK-004 对比原始输入、接受序列、完整判定和各边界触点 | LI-003 DONE |
+| AC-004 PASS | TASK-005 冻结预期，TASK-006 复现旧策略 26 次拒绝，新策略接受 1175/1175 | LI-004 DONE |
+| AC-005 PASS | TASK-007 原调度及四档 Replay 各重复 100 次，全序列一致 | LI-004 DONE |
+| AC-006 PASS | TASK-007 真人、自动注入、生命周期、设备性能与 Linux sanitizer，S6 完成归档 | LI-004 DONE |
+
+签收限制沿用 §4.9～4.10。迟于已提交水位的输入仍可拒绝，反馈可能延后。密集滑动结束有 4 个未转交 MOVE，严格重放保留。设备 CANCEL 在暂停后清理，播放中接受 CANCEL 由主机测试覆盖。触摸中实测 120 Hz，静态基线为 60 Hz。未对历史 17/3 次拒绝追加推断。
+
+归档时默认 Git 空白检查将七份 `.verified.json` 的 CRLF 报为行尾空白。仓库要求按字节保留 evidence，按 CRLF 行尾检查通过，原件及历史哈希未改动。
+
+S6 文档门禁 `bash tools/sdd/check.sh` PASS，10 份 manifest 的版本追溯检查通过，验证器自测 22/22、必需输入 43/43、三领域模板演练通过，FAIL=0、BLOCKED=0。见[执行日志](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task008/sdd.txt)。
+
+## TASK-007 回归记录
+
 2026-12-27 TASK-007 / S5 **PASS**。用户要求“继续完成task007”并确认三轮真人操作均已保存。执行 Agent 对照 REQ-005、AC-005/006 和 TEST-006～008 核验。实施与验证完成，尚未签收。LI-004 及整体验收归档留给 TASK-008。
 
 [本轮 manifest](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task007/manifest.json) 关联输入、源文件、签名包摘要和日志。以 v0.1.0 加 workspace-delta 重建主机源码，TASK-004 原件由 ae75211 提供。设备包使用构建当时的规格快照，收尾仅更新状态与授权。没有用旧 commit 代替未提交源码版本。

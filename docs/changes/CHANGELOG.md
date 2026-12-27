@@ -1,5 +1,10 @@
 # 变更记录
 
+## 2026-12-27 v0.1.1 已签收
+
+- TASK-008 完成归档，六项验收全部通过，LI-001～004 关闭。用户已签收，未对外发布。
+- 验证版本为 `ad11a345`。详见[验收记录](../../specs/product/input-reliability/validation.md)和[总清单](../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task008/manifest.json)。
+
 ## 2026-12-27 v0.1.1 TASK-007 回归
 
 - 加入四档帧率重复 Replay 测试和设备轨迹核验工具。三轮真人、四轮注入、诊断开关性能基线、Linux sanitizer 通过，详见[验证记录](../../specs/product/input-reliability/validation.md)。等待 TASK-008 归档与签收。

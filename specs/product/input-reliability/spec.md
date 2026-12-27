@@ -10,7 +10,7 @@ approval_date: 2026-12-27
 approval_evidence: 用户要求完成 v0.1.1 task005，授权 S4 契约定稿与评审，随后要求继续完成 task006，授权实现和验证，后续明确要求继续完成task007，详见 §1
 implementation_status: Complete
 validation_status: PASS
-release_status: NotAccepted
+release_status: Accepted
 canonical_spec: specs/product/input-reliability/spec.md
 requirements_version: 4
 ---
@@ -40,6 +40,8 @@ requirements_version: 4
 2026-12-27 用户要求“继续完成task006”，授权实现 §4.9～4.10 及 AC-004 验证。TASK-007、008 仍待执行。
 
 2026-12-27 用户要求“继续完成task007”，授权主机及设备回归并确认三轮真人操作已保存。S5 完成，签收与发布维度保持 NotAccepted。
+
+2026-12-27 用户明确确认“确认签收v0.1.1，继续完成task008”。AC-001～006 已全部 PASS，S6 签收状态为 Accepted，未对外发布。签收证据与验证版本见 [validation](validation.md)。
 
 ## 2. 需求
 
@@ -237,7 +239,7 @@ validate/replay 成功退出 0；compare 相同为 0、存在差异为 1；格�
 
 LI 编号继续由 [TASKS](../../../TASKS.md) 定义，不作为重复的 Legacy requirement ID。任务和实现位置见 [任务计划](tasks.md)，AC 到用例见 [测试计划](test-plan.md)。根因说明见 [调查报告](root-cause.md)，该文件包含事实来源、假设和本轮对照证据；实际运行结果只写入 [validation](validation.md)。
 
-正式证据将存于 `evidence/PROD-INPUT-RELIABILITY/<run-id>/`：保留原始轨迹、派生夹具、统计、设备结果、Headless结果、Replay、构建日志及 manifest。manifest 记录规格/设计/实现/验证器版本和产物哈希，使用稳定 Git 引用；当前不创建空 manifest 或虚构运行号。
+正式证据存于 `evidence/PROD-INPUT-RELIABILITY/<run-id>/`：保留原始轨迹、派生夹具、统计、设备结果、Headless结果、Replay、构建日志及 manifest。manifest 记录规格/设计/实现/验证器版本和产物哈希，使用稳定 Git 引用。本轮总清单见 [TASK-008 manifest](../../../evidence/PROD-INPUT-RELIABILITY/2026-12-27-task008/manifest.json)。
 
 ## 8. 审查与未决项
 

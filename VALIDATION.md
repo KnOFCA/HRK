@@ -1,5 +1,7 @@
 # HRK v0.1.0 验证记录
 
+2026-12-27 [v0.1.1 TASK-008](specs/product/input-reliability/validation.md) S6 PASS，用户已明确签收。LI-001～004 全部关闭。[总清单](evidence/PROD-INPUT-RELIABILITY/2026-12-27-task008/manifest.json) 关联验证标签、六份历史清单和签收依据。
+
 2026-12-27 [v0.1.1 TASK-007](specs/product/input-reliability/validation.md) AC-005/006 PASS。三轮真人和四轮注入分别核验，Windows、Linux sanitizer 各 7/7。60 Hz 采集开关均达标，120 Hz 经双指触摸实测，未持续锁定。
 
 2026-12-27 [v0.1.1 TASK-006](specs/product/input-reliability/validation.md) AC-004 PASS，归档密集滑动轨迹的新策略重放接受 1175/1175，判定和分数不变。AC-005/006 全矩阵待执行。
@@ -8,7 +10,7 @@
 
 2026-12-27 [v0.1.1 TASK-004](specs/product/input-reliability/validation.md) 主机 5/5 PASS，签名包构建通过，5 轮真机原调度与 Replay 核验通过，S3 PASS。
 
-后续 v0.1.1 已完成 TASK-001～007 的调查、工具及修复实现；AC-001～006 与工具验证 PASS，实现 Complete，验证 PASS，尚未签收；独立状态见 [v0.1.1 验证记录](specs/product/input-reliability/validation.md)。下文所有历史 PASS 均不作为 v0.1.1 的验证结论。
+后续 v0.1.1 已完成 TASK-001～008 的调查、工具及修复实现；AC-001～006 与工具验证 PASS，实现 Complete，验证 PASS，已签收 Accepted；独立状态见 [v0.1.1 验证记录](specs/product/input-reliability/validation.md)。下文所有历史 PASS 均不作为 v0.1.1 的验证结论。
 
 2026-09-20 结果：**PASS**。实现 Complete，验收 Accepted，未对外发布。用户于 2026-09-19 授权完成迭代，2026-09-20 明确要求移除真机后使用 DevEco Studio 模拟器继续。
 

@@ -4,7 +4,7 @@
 
 ## v0.1.1 本轮规划范围
 
-本轮以 [输入可靠性规格](../specs/product/input-reliability/spec.md) 规划 LI-001～LI-004：原始输入轨迹、根因与事件分类、判定/pointer影响、证据驱动修复及真机/Headless回归。TASK-001～007 的调查契约、采集及原始调度工具已完成，AC-001～006 与工具主机验证 PASS；主机与真机回归通过，下一步为 TASK-008 归档与签收。
+本轮以 [输入可靠性规格](../specs/product/input-reliability/spec.md) 规划 LI-001～LI-004：原始输入轨迹、根因与事件分类、判定/pointer影响、证据驱动修复及真机/Headless回归。TASK-001～008 的调查契约、采集及原始调度工具已完成，AC-001～006 与工具主机验证 PASS；主机与真机回归通过，TASK-008 已完成归档与签收。
 
 下方原始愿景中的完整 AudioClock、Calibration 等不自动纳入本次整改；后续另行规格化。
 

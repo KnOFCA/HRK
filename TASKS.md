@@ -17,9 +17,9 @@
 
 本轮七项功能任务均 DONE；验收结果和剩余环境限制见 [验证记录](VALIDATION.md)。
 
-## 后续优先整改：LateInput（P1，下一迭代优先）
+## v0.1.1 LateInput 整改（已签收）
 
-v0.1.1 配套文档已建立：[规格](specs/product/input-reliability/spec.md)、[设计](specs/product/input-reliability/design.md)、[任务](specs/product/input-reliability/tasks.md)、[测试计划](specs/product/input-reliability/test-plan.md)、[验证记录](specs/product/input-reliability/validation.md)、[根因调查报告](specs/product/input-reliability/root-cause.md)。2026-09-21 用户先后授权完成 TASK-001～003 并提交已完成工作；调查契约、全链路采集、原始调度/最小化工具与对应主机验证完成，LI-002 采集能力关闭，2026-12-27 TASK-004 通过 AC-002/003，LI-001/003 关闭。用户要求完成 TASK-005，S4 规格与设计评审通过。用户继续授权 TASK-006，输入修复通过 AC-004。用户授权 TASK-007，主机与真机回归通过 AC-005/006。LI-004 仍待 TASK-008 归档关闭。
+v0.1.1 配套文档已建立：[规格](specs/product/input-reliability/spec.md)、[设计](specs/product/input-reliability/design.md)、[任务](specs/product/input-reliability/tasks.md)、[测试计划](specs/product/input-reliability/test-plan.md)、[验证记录](specs/product/input-reliability/validation.md)、[根因调查报告](specs/product/input-reliability/root-cause.md)。2026-09-21 用户先后授权完成 TASK-001～003 并提交已完成工作；调查契约、全链路采集、原始调度/最小化工具与对应主机验证完成，LI-002 采集能力关闭，2026-12-27 TASK-004 通过 AC-002/003，LI-001/003 关闭。用户要求完成 TASK-005，S4 规格与设计评审通过。用户继续授权 TASK-006，输入修复通过 AC-004。用户授权 TASK-007，主机与真机回归通过 AC-005/006。2026-12-27 用户确认签收，TASK-008 完成证据归档，LI-001～004 全部关闭。
 
 用户本轮明确要求登记；不计入 v0.1.0 新增功能实现。
 
@@ -28,6 +28,6 @@ v0.1.1 配套文档已建立：[规格](specs/product/input-reliability/spec.md)
 | LI-001 原因定位 | 区分平台分发延迟、事件乱序、重复事件、音频/输入时钟映射及水位推进；保留可复现输入与时间线，给出有证据的根因 | DONE |
 | LI-002 事件类型 | 对被拒绝的 DOWN/MOVE/UP/CANCEL 分别计数，记录 pointer、原始时间、映射时间、接收时间和拒绝原因；采集方式不得破坏实时路径约束 | DONE（AC-001；设备性能回归另属 AC-006） |
 | LI-003 判定影响 | 对比接收前原始输入、接受输入和判定结果，确认是否改变 PERFECT/MISS、分数或 pointer 生命周期；不能仅凭已接受 Replay 一致认定无影响 | DONE |
-| LI-004 修复及回归 | 先完成规格与设计评审，再实施修复；覆盖双指、密集 MOVE、暂停恢复、EOF 和不同刷新率；重跑真机与 Headless 并记录残余拒绝的边界 | InProgress |
+| LI-004 修复及回归 | 先完成规格与设计评审，再实施修复；覆盖双指、密集 MOVE、暂停恢复、EOF 和不同刷新率；重跑真机与 Headless 并记录残余拒绝的边界 | DONE |
 
 基线：两轮真人测试 LateInput=17/3、overflow=0，用户感知正常、已记录 Replay 与 Headless 一致。历史两轮未采集拒绝明细，后续真人样本结论见[调查报告](specs/product/input-reliability/root-cause.md)；如调查确认核心正确性缺陷，应升级为 P0 并按门禁处理。详见 [验证记录](VALIDATION.md)。
