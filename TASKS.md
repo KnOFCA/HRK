@@ -1,8 +1,8 @@
 # HRK 任务索引
 
-## v0.1.3 时钟精度、校准与低延迟反馈（S4 已完成）
+## v0.1.3 时钟精度、校准与低延迟反馈（S5 已完成，已签收）
 
-2026-12-28 用户授权分阶段推进。[规格](specs/product/timing-calibration/spec.md)及[设计](specs/product/timing-calibration/design.md)已评审。[TASK-001～007](specs/product/timing-calibration/tasks.md)已完成评审、实现与主机、真机验证，等待 S5，TASK-008 未开始。关联[测试计划](specs/product/timing-calibration/test-plan.md)及[验证记录](specs/product/timing-calibration/validation.md)。
+2026-12-28 用户授权分阶段推进。[规格](specs/product/timing-calibration/spec.md)及[设计](specs/product/timing-calibration/design.md)已评审。[TASK-001～008](specs/product/timing-calibration/tasks.md)已完成评审、实现与主机、真机验证，用户已签收，TASK-008 已归档，未发布。关联[测试计划](specs/product/timing-calibration/test-plan.md)及[验证记录](specs/product/timing-calibration/validation.md)。
 
 ## v0.1.2 运行时可靠性与异常恢复（S5 已完成，已签收）
 

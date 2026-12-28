@@ -1,5 +1,15 @@
 # v0.1.3 验证记录
 
+## 2026-12-28 S5 / TASK-008 签收归档
+
+签收人为当前会话用户，原文为“已确认上条消息中提到的开场节拍无对应音符，后续对应关系正常。确认签收并登记我为签收人”。范围为 v0.1.3 AC-001～006。状态为 Approved / Approved / Complete / PASS / Accepted。未发布。
+
+本地验证标签 `refs/tags/validation/PROD-TIMING-CALIBRATION/2026-12-28` 指向 `bbfd36fa7e5615fd7be9b4c767c6ad6e45c053a2`，保留 S1～S4 的实现、规格、测试和证据。S5 未修改运行逻辑、音频或谱面，沿用 S4 真机结果。见[归档清单](../../../evidence/PROD-TIMING-CALIBRATION/2026-12-28-task008/manifest.json)及[治理检查](../../../evidence/PROD-TIMING-CALIBRATION/2026-12-28-task008/sdd.txt)。
+
+复核了 S4 清单中 127 个文件的大小、SHA-256 和压缩轨迹的解压摘要。inputs.zip 中 140 个输入均匹配原始摘要。首次用 Git 导出比对时发现换行转换，改用 git cat-file --batch 读取标签对象，44 个输入仅行尾不同，其余逐字节相同。复现构建时原始字节以 inputs.zip 为准。HDC 日志保留原有行尾空格。
+
+用户在外放、触摸偏移 −34 ms 时反馈开场声早于首个音符。按 packages.json 核对普通签名包摘要后，以 1 ms 窗口检查 short_test.wav，0～7500 ms 每 500 ms 一声。simple_sequence.json 为 120 BPM，四个目标在 500、1000、1500、2000 ms，对应第 2～5 声。首声和余下节拍无对应音符。触摸补偿仅改变输入判定时间。用户确认后续对应正常，尚无物理音画同步测量。静态高刷新率和其他测量限制见 S4。
+
 ## 2026-12-28 S4 / TASK-007
 
 用户要求“继续完成v0.1.3 S4，完成后等待”。本阶段仅执行验证。**AC-001～006 PASS**，未签收、未发布。历史阶段的 NotRun 保留为当时状态。基线 f5a3dff 加工作区，见[证据清单](../../../evidence/PROD-TIMING-CALIBRATION/2026-12-28-task007/manifest.json)。清单同目录含输入快照、包哈希、构建时规格与日志。真人包来自 S3，轨迹头规格摘要为 58b09f84…，自动包为 9040946a…，保留不同来源。所有采集的实现摘要均为 5f486a02…，策略均为 v0.1.3-timing。

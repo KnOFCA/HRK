@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2026-12-28 v0.1.3 S5 签收归档
+
+- 用户确认开场第一声无对应音符，后续对应正常，明确签收 AC-001～006。TASK-008 已归档，未发布。见[签收记录](../../specs/product/timing-calibration/validation.md)。
+
 ## 2026-12-28 v0.1.3 S4 验证
 
 - TASK-007 主机与真机验证通过。补充试校与触摸操作脚本、分段复算、提示首帧核查和按校正时间校验 Replay。见[验证记录](../../specs/product/timing-calibration/validation.md)。

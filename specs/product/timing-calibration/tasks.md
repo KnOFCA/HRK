@@ -1,6 +1,6 @@
 # v0.1.3 任务计划
 
-S1～S4 / TASK-001～007 已完成，主机与真机验证通过。等待 S5，TASK-008 未开始。本文编号缩写以 PROD-TIMING-CALIBRATION 为前缀。依据[规格](spec.md)、[设计](design.md)和[测试计划](test-plan.md)。每个阶段结束后等待用户指令。
+S1～S5 / TASK-001～008 已完成。主机与真机验证通过，用户已签收并完成[归档](validation.md)，未发布。本文编号缩写以 PROD-TIMING-CALIBRATION 为前缀。依据[规格](spec.md)、[设计](design.md)和[测试计划](test-plan.md)。每个阶段结束后等待用户指令。
 
 | 任务编号 | 阶段 / 需求 | 依赖 | 计划改动与交付 | 完成依据 |
 |---|---|---|---|---|

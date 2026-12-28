@@ -1,6 +1,6 @@
 # HRK 后续路线
 
-更新于 2026-12-28。v0.1.2 已签收，未发布。v0.1.3 通过 S4 验证，等待 S5。v0.1.4 及以后为候选，需分别规格化和审批。
+更新于 2026-12-28。v0.1.2 已签收，未发布。v0.1.3 已签收归档，未发布。v0.1.4 及以后为候选，需分别规格化和审批。
 
 ## 已签收基线
 
@@ -9,6 +9,7 @@
 | v0.1.0 | C++17 内核、ReferenceGame、Headless 与 Harmony 组合运行、确定性 Replay | [签收记录](acceptance/v0.1.0.md) |
 | v0.1.1 | 输入追踪、LateInput 原因调查、跨帧重排、原调度与设备回归 | [验证记录](../specs/product/input-reliability/validation.md) |
 | v0.1.2 | 播放异常恢复、控制与生命周期、时钟监测及故障轨迹重放 | [签收记录](../specs/product/runtime-reliability/validation.md) |
+| v0.1.3 | 时钟与时延统计、节拍试校、时间补偿及触摸提示 | [签收记录](../specs/product/timing-calibration/validation.md) |
 
 ## v0.1.3 时钟精度、校准与低延迟反馈
 
@@ -20,7 +21,7 @@
 | S2 已通过 | 建立时钟观测和零偏移对照 | [任务计划](../specs/product/timing-calibration/tasks.md) |
 | S3 已实现 | 开发试校、时间补偿、触摸提示及轨迹工具 | [任务计划](../specs/product/timing-calibration/tasks.md) |
 | S4 验证通过 | 核对延迟分布、判定及历史重放，执行真机验证 | [测试计划](../specs/product/timing-calibration/test-plan.md) |
-| S5 | 验收通过且明确签收后归档 | [验证记录](../specs/product/timing-calibration/validation.md) |
+| S5 已归档 | 用户签收，保留测试谱面与物理测量限制 | [验证记录](../specs/product/timing-calibration/validation.md) |
 
 每阶段结束后等待用户指令。后续实测触摸补偿增加的等待及暂存压力。软件绘制提交数据不能证明屏幕实际显示延迟。自动时钟纠偏与按音频设备保存配置留待取得测量证据后再决定。
 

@@ -20,13 +20,13 @@ HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceG
 | PROD-HRK | product | [rhythm-kernel](specs/product/rhythm-kernel/spec.md) | P0 | 规格 front matter |
 | PROD-INPUT-RELIABILITY | product | [v0.1.1 输入可靠性](specs/product/input-reliability/spec.md) | P1，确认核心正确性缺陷后升级 P0 | TASK-001～008 完成，AC-001～006 及工具验证 PASS；整体状态以 front matter 为准 |
 | PROD-RUNTIME-RELIABILITY | product | [v0.1.2 运行时可靠性与异常恢复](specs/product/runtime-reliability/spec.md) | P0/P1，TASK-001～008 完成，验收 PASS，已签收，未发布 |
-| PROD-TIMING-CALIBRATION | product | [v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md) | P0/P1，S4 验证 PASS，未签收 |
+| PROD-TIMING-CALIBRATION | product | [v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md) | P0/P1，S4 验证 PASS，S5 已签收归档，未发布 |
 
 v0.1.1 S4 已定稿，Play 行为差异和旧版兼容范围见功能规格 §4.9～4.10。TASK-008 已归档并签收，v0.1.0 签收基线保留。
 
 ## 4. 系统接口与验收
 
-v0.1.3 已通过 S4 主机与真机验证。时间偏移、提示与轨迹策略见[功能规格](specs/product/timing-calibration/spec.md)，默认判定沿用已签收版本。
+v0.1.3 已签收归档。时间偏移、提示与轨迹策略见[功能规格](specs/product/timing-calibration/spec.md)，默认判定沿用已签收版本。
 
 v0.1.2 的故障状态、健康阈值、命令清理和轨迹兼容契约见[功能规格 §2～5](specs/product/runtime-reliability/spec.md)。定位恢复、时钟监测、命令输入清理与生命周期控制、故障报告和轨迹重放按该规格 §2～5 执行。后续版本规划见[路线图](docs/ROADMAP.md)。
 

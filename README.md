@@ -6,7 +6,7 @@ v0.1.0 已完成实现与本轮验收（Accepted，未对外发布）：主机 9
 
 [v0.1.2 运行时可靠性与异常恢复](specs/product/runtime-reliability/spec.md)。已完成 TASK-001～008，主机与真机验收通过，已[签收归档](specs/product/runtime-reliability/validation.md)，未对外发布。覆盖主机故障注入、定位失败恢复、时钟健康监测、命令清理、生命周期错误传递和故障轨迹重放。见[任务计划](specs/product/runtime-reliability/tasks.md)与[后续路线](docs/ROADMAP.md)。
 
-当前迭代 [v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md)已通过 [S4 主机与真机验证](specs/product/timing-calibration/validation.md)，尚未签收。见[任务计划](specs/product/timing-calibration/tasks.md)和[路线图](docs/ROADMAP.md)。
+当前迭代 [v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md)已通过 [S4 主机与真机验证](specs/product/timing-calibration/validation.md)，已签收归档，未发布。见[任务计划](specs/product/timing-calibration/tasks.md)和[路线图](docs/ROADMAP.md)。
 
 ## 构建与测试
 

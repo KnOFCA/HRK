@@ -1,6 +1,6 @@
 # HRK 验证记录
 
-2026-12-28 [v0.1.3 验证记录](specs/product/timing-calibration/validation.md)记录 S1 评审、S2 零配置对照、S3 实现及 S4 主机与真机验证。AC-001～006 PASS，未签收。历史签收结果仅用于对应版本。
+2026-12-28 [v0.1.3 验证记录](specs/product/timing-calibration/validation.md)记录 S1 评审、S2 零配置对照、S3 实现及 S4 主机与真机验证。AC-001～006 PASS，用户已签收，S5 归档完成，未发布。历史签收结果仅用于对应版本。
 
 2026-12-27 [v0.1.2 运行时可靠性](specs/product/runtime-reliability/validation.md)TASK-001 / TEST-001 静态评审与 TASK-002 / TEST-002 主机旧行为对照 PASS。TASK-003 / TEST-003 定位恢复和 AC-001 PASS。TASK-004 / TEST-004 时钟健康监测及 AC-002 PASS。TASK-005 / TEST-005、AC-003 及 TEST-006 生命周期分支 PASS。2026-12-28 TASK-006 / TEST-006～007、AC-004～005 PASS。TASK-007 完成 Windows、Linux sanitizer、真机与诊断开关性能回归。修正测前帧时间戳计入首秒的问题后，AC-001～006 PASS。2026-12-28 用户确认签收 v0.1.2，TASK-008 完成[归档](evidence/PROD-RUNTIME-RELIABILITY/2026-12-28-task008/manifest.json)，验收提交 `75d364801cd2`，未对外发布。下列历史证据仅适用于对应版本。
 

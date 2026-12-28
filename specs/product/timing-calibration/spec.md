@@ -10,7 +10,7 @@ approval_date: 2026-12-28
 approval_evidence: 用户明确回复“批准 S2 规格并登记我为批准人”，随后回复“批准 S3 规格并登记我为批准人”，含 TASK-003～006，不含 S4 或签收
 implementation_status: Complete
 validation_status: PASS
-release_status: NotAccepted
+release_status: Accepted
 canonical_spec: specs/product/timing-calibration/spec.md
 requirements_version: 3
 ---
@@ -19,7 +19,7 @@ requirements_version: 3
 
 ## 1. 范围与授权
 
-2026-12-28 用户要求编写配套文档并更新路线图，暂不编码和测试。随后用户要求“按项目驱动分阶段完成v0.1.3迭代，每阶段后等待”。首次授权覆盖 S1 评审与定稿。后续用户明确批准 S2 规格及只读 hit 标记，登记依据见页首。用户随后批准 S3。TASK-003～006 实现完成。用户随后要求“继续完成v0.1.3 S4，完成后等待”，TASK-007 已执行并通过，未签收。以[系统规格](../../../SPEC.md)、[内核](../rhythm-kernel/spec.md)、[输入可靠性 §4.9](../input-reliability/spec.md)和[运行时可靠性 §2～5](../runtime-reliability/spec.md)为基线，未明确变更的契约继续适用。
+2026-12-28 用户要求编写配套文档并更新路线图，暂不编码和测试。随后用户要求“按项目驱动分阶段完成v0.1.3迭代，每阶段后等待”。首次授权覆盖 S1 评审与定稿。后续用户明确批准 S2 规格及只读 hit 标记，登记依据见页首。用户随后批准 S3。TASK-003～006 实现完成。用户随后要求“继续完成v0.1.3 S4，完成后等待”，TASK-007 已执行并通过。2026-12-28 当前会话用户明确签收 v0.1.3，见[签收记录](validation.md)。TASK-008 已归档，未发布。以[系统规格](../../../SPEC.md)、[内核](../rhythm-kernel/spec.md)、[输入可靠性 §4.9](../input-reliability/spec.md)和[运行时可靠性 §2～5](../runtime-reliability/spec.md)为基线，未明确变更的契约继续适用。
 
 玩家在开局前根据听到的节拍调整触摸时间或画面位置，试用并可一键归零。开发者能区分设备时间戳漂移、输入等待与画面提交耗时。触摸提示不承诺命中。首版不改音频播放速率、PCM、规则窗口、计分或故障恢复，不引入自动时钟纠偏、设备画像、跨进程配置同步、Hold 或外部仪器测量要求。
 
