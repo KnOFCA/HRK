@@ -1,0 +1,115 @@
+wsl: Failed to mount G:\, see dmesg for more details.
+/tmp/tmp.4TRlgScE3Z
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Configuring done (2.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/tmp.4TRlgScE3Z/build/ci
+[  1%] Building CXX object CMakeFiles/hrk_base.dir/src/kernel/base/base.cpp.o
+[  3%] Linking CXX static library libhrk_base.a
+[  3%] Built target hrk_base
+[  5%] Building CXX object CMakeFiles/hrk_time.dir/src/kernel/time/time.cpp.o
+[  7%] Building CXX object CMakeFiles/hrk_audio.dir/src/kernel/audio/audio.cpp.o
+[  9%] Building CXX object CMakeFiles/hrk_diagnostics.dir/src/kernel/diagnostics/input_trace.cpp.o
+[ 11%] Building CXX object CMakeFiles/hrk_timeline.dir/src/kernel/timeline/timeline.cpp.o
+[ 13%] Linking CXX static library libhrk_time.a
+[ 15%] Linking CXX static library libhrk_timeline.a
+[ 15%] Built target hrk_time
+[ 17%] Building CXX object CMakeFiles/hrk_render.dir/src/kernel/render/render.cpp.o
+[ 17%] Built target hrk_timeline
+[ 19%] Building CXX object CMakeFiles/hrk_replay.dir/src/kernel/replay/replay.cpp.o
+[ 21%] Linking CXX static library libhrk_audio.a
+[ 21%] Built target hrk_audio
+[ 23%] Linking CXX static library libhrk_render.a
+[ 23%] Built target hrk_render
+[ 25%] Building CXX object CMakeFiles/hrk_resource.dir/src/kernel/resource/resource.cpp.o
+[ 27%] Building CXX object CMakeFiles/hrk_game_reference.dir/src/games/reference/reference.cpp.o
+[ 29%] Linking CXX static library libhrk_replay.a
+[ 29%] Built target hrk_replay
+[ 31%] Building CXX object CMakeFiles/hrk_platform_headless.dir/src/platform/headless/headless.cpp.o
+[ 33%] Linking CXX static library libhrk_diagnostics.a
+[ 35%] Linking CXX static library libhrk_resource.a
+[ 35%] Built target hrk_diagnostics
+[ 37%] Building CXX object CMakeFiles/hrk_input.dir/src/kernel/input/input.cpp.o
+[ 37%] Built target hrk_resource
+[ 39%] Linking CXX static library libhrk_platform_headless.a
+[ 39%] Built target hrk_platform_headless
+[ 41%] Linking CXX static library libhrk_input.a
+[ 41%] Built target hrk_input
+[ 43%] Building CXX object CMakeFiles/hrk_runtime.dir/src/kernel/gameplay/session.cpp.o
+[ 45%] Linking CXX static library libhrk_game_reference.a
+[ 45%] Built target hrk_game_reference
+[ 47%] Linking CXX static library libhrk_runtime.a
+[ 47%] Built target hrk_runtime
+[ 49%] Building CXX object CMakeFiles/hrk_trace.dir/tools/input-trace/main.cpp.o
+[ 50%] Building CXX object CMakeFiles/hrk_tests.dir/tests/hrk_tests.cpp.o
+[ 52%] Building CXX object CMakeFiles/hrk_runtime_faults.dir/tests/runtime_faults.cpp.o
+[ 54%] Building CXX object CMakeFiles/hrk_input_trace_tests.dir/tests/input_trace_tests.cpp.o
+[ 56%] Linking CXX executable hrk_runtime_faults
+[ 56%] Built target hrk_runtime_faults
+[ 58%] Building CXX object CMakeFiles/hrk_input_trace_tests.dir/src/app/composition.cpp.o
+[ 60%] Building CXX object CMakeFiles/hrk_headless.dir/src/app/headless.cpp.o
+[ 62%] Linking CXX executable hrk_input_trace_tests
+[ 64%] Linking CXX executable hrk_headless
+[ 64%] Built target hrk_input_trace_tests
+[ 66%] Building CXX object CMakeFiles/hrk_calibration_tests.dir/tests/calibration_tests.cpp.o
+[ 66%] Built target hrk_headless
+[ 68%] Building CXX object CMakeFiles/hrk_timing_trace.dir/tests/timing_trace.cpp.o
+[ 70%] Linking CXX executable hrk_tests
+[ 70%] Built target hrk_tests
+[ 72%] Building CXX object CMakeFiles/hrk_calibration_tests.dir/src/app/composition.cpp.o
+[ 74%] Building CXX object CMakeFiles/hrk_runtime_trace.dir/tests/runtime_trace.cpp.o
+[ 76%] Building CXX object CMakeFiles/hrk_timing_trace.dir/src/app/composition.cpp.o
+[ 78%] Linking CXX executable hrk_timing_trace
+[ 78%] Built target hrk_timing_trace
+[ 80%] Building CXX object CMakeFiles/hrk_replay_matrix.dir/tests/replay_matrix.cpp.o
+[ 82%] Building CXX object CMakeFiles/hrk_runtime_trace.dir/src/app/composition.cpp.o
+[ 84%] Linking CXX executable hrk_runtime_trace
+[ 86%] Building CXX object CMakeFiles/hrk_trace.dir/src/platform/headless/recorded_audio.cpp.o
+[ 86%] Built target hrk_runtime_trace
+[ 88%] Building CXX object CMakeFiles/hrk_policy_test.dir/tests/policy_test.cpp.o
+[ 90%] Linking CXX executable hrk_trace
+[ 92%] Linking CXX executable hrk_replay_matrix
+[ 92%] Built target hrk_trace
+[ 94%] Building CXX object CMakeFiles/hrk_policy_test.dir/src/platform/headless/recorded_audio.cpp.o
+[ 94%] Built target hrk_replay_matrix
+[ 96%] Building CXX object CMakeFiles/hrk_calibration_tests.dir/src/platform/headless/recorded_audio.cpp.o
+[ 98%] Linking CXX executable hrk_calibration_tests
+[ 98%] Built target hrk_calibration_tests
+[100%] Linking CXX executable hrk_policy_test
+[100%] Built target hrk_policy_test
+Internal ctest changing into directory: /tmp/tmp.4TRlgScE3Z/build/ci
+Test project /tmp/tmp.4TRlgScE3Z/build/ci
+      Start  1: hrk_runtime_faults
+      Start  2: hrk_tests
+ 1/11 Test  #1: hrk_runtime_faults ...............   Passed    0.30 sec
+      Start  3: hrk_calibration_tests
+ 2/11 Test  #2: hrk_tests ........................   Passed    0.96 sec
+      Start  4: hrk_timing_trace
+ 3/11 Test  #4: hrk_timing_trace .................   Passed    0.58 sec
+      Start  5: hrk_input_trace_tests
+ 4/11 Test  #3: hrk_calibration_tests ............   Passed    6.83 sec
+      Start  6: hrk_runtime_trace
+ 5/11 Test  #6: hrk_runtime_trace ................   Passed    7.13 sec
+      Start  7: hrk_replay_matrix
+ 6/11 Test  #7: hrk_replay_matrix ................   Passed    0.60 sec
+      Start  8: hrk_policy_test
+ 7/11 Test  #5: hrk_input_trace_tests ............   Passed   17.83 sec
+      Start  9: hrk_trace_cli
+ 8/11 Test  #8: hrk_policy_test ..................   Passed   23.43 sec
+      Start 10: hrk_architecture
+ 9/11 Test #10: hrk_architecture .................   Passed    0.08 sec
+      Start 11: hrk_headless_fixture
+10/11 Test #11: hrk_headless_fixture .............   Passed    0.10 sec
+11/11 Test  #9: hrk_trace_cli ....................   Passed   52.05 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =  71.41 sec

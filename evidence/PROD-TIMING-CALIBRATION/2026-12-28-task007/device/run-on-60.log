@@ -1,0 +1,14 @@
+79894e825a73aac6827fec5e12ebf5725cccd89ac0a1c7ad956e2e663202c7d0 sha256:5f486a0212f196a4abf309543dadda5377ea0467147bed74483a3cc110eb6fda
+[Info]App install path:.\build\capture-1b2ai42i\entry\build\default\outputs\default\entry-default-signed.hap msg:install bundle successfully. 
+AppMod finish
+start ability successfully.
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['Harmony Rhythm Kernel', '校准', 'v0.1.3-timing · synthetic', '64.000 s', 'PERFECT 124', 'MISS 0', 'Score 12400', 'FPS 60 · 输入 248 · 迟到 0 · 溢出 0', 'Play', 'Replay', 'AutoPlay', '开始', '暂停', '恢复', 'Seek 50%', '停止', '保存 Replay', '120 Hz', '60s 基线', '重建画面', '调整尺寸', '已保存 baseline-on-60-1798456160818 · 请冷启动下一轮', 'Native: Ok']
+FileTransfer finish, Size:9700, File count = 1, time:20ms rate:485.00kB/s
+FileTransfer finish, Size:5984, File count = 1, time:21ms rate:284.95kB/s
+FileTransfer finish, Size:446, File count = 1, time:22ms rate:20.27kB/s
+FileTransfer finish, Size:10975852, File count = 1, time:382ms rate:28732.60kB/s
+baseline-on-60-1798456160818

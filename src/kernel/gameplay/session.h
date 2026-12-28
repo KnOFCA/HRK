@@ -5,7 +5,7 @@
 namespace hrk {
 enum class ControlPolicy { Runtime, LegacyTrace };
 
-struct Diagnostics { uint64_t frames=0, inputs=0, judgments=0, rejectedInputs=0, reorderDropped=0; double fps=0; TimeNs maxInputDelay=0; };
+struct Diagnostics { uint64_t frames=0, inputs=0, judgments=0, rejectedInputs=0, reorderDropped=0, previewDropped=0, pendingPeak=0; double fps=0; TimeNs maxInputDelay=0; };
 class GameplaySession : public IJudgmentSink {
   IGameModule& game_; TraceAudioBackend audio_;
   std::shared_ptr<const IRuntimeChart> chart_;
@@ -20,6 +20,13 @@ class GameplaySession : public IJudgmentSink {
   Diagnostics diagnostics_; TimeNs watermark_=0, previousFrame_=0;
   InputEvent pending_{}; bool hasPending_=false;
   InputTrace* trace_=nullptr;TraceInput pendingTrace_{};uint64_t mappingSample_=0;TimeNs epochHost_=0;
+  TimingSettings settings_{};
+  TimeNs duration_=0;
+  struct Hint {uint64_t event; Vec2 position;};
+  std::unique_ptr<Hint[]> hints_;
+  size_t hintCount_=0;
+  uint64_t nextHint_=0, frame_=0;
+  void cancelHint(const TraceInput&);
   struct Observation;
   Error advance(Observation&);
   struct BufferedInput { TraceInput input; size_t ordinal; };
@@ -40,14 +47,14 @@ public:
   GameplaySession(IGameModule& game,IAudioBackend& audio, ControlPolicy policy = ControlPolicy::Runtime,
                   const MonotonicClock* progressClock = nullptr);
   ~GameplaySession() override;
-  Error load(std::shared_ptr<const IRuntimeChart> chart,const Pcm& pcm,RuntimeMode mode,const Replay* replay=nullptr);
+  Error load(std::shared_ptr<const IRuntimeChart> chart,const Pcm& pcm,RuntimeMode mode,const Replay* replay=nullptr,TimingSettings settings={});
   Error start(TimeNs host); Error pause(); Error resume(TimeNs host); Error seek(TimeNs time,TimeNs host); void stop();
   Error push(const RawInputEvent& event);
   Error pushTraced(const InputEnvelope& event);
   void setTrace(InputTrace* trace){trace_=trace;audio_.trace(trace);}
   InputTrace* trace() const{return trace_;}
   void finishTrace(InputTrace::Scope&,Error result=Error::Ok) const;
-  Error update(TracedPlatformQueue* platform = nullptr); void render(IRenderBackend& output,TimeNs host);
+  Error update(TracedPlatformQueue* platform = nullptr); void render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission=nullptr);
   void emit(const JudgmentResult& judgment) override;
   SessionState state() const { return state_; } TimeNs time() const;
   FaultCause faultCause() const { return fault_; }

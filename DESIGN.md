@@ -2,6 +2,8 @@
 
 需求来源：[系统规格](SPEC.md) 与 [产品规格](specs/product/rhythm-kernel/spec.md)。
 
+v0.1.3 [设计（含 S3 试校与重现）](specs/product/timing-calibration/design.md)讨论音频采样、局前试校、判定与绘制时间分离、触摸提示及历史轨迹重现。现有架构未改变。
+
 v0.1.2 [运行时可靠性设计（S1 已评审）](specs/product/runtime-reliability/design.md)涵盖音频资源、时钟监测、Session 收尾、Harmony 控制与诊断。TASK-003～006 已实现定位故障收尾、旧轨迹隔离、播放进度监测、命令与生命周期控制、故障状态和运行轨迹重放，见功能设计 §5～8。TASK-007 的帧采样边界见 §9。
 
 ## 架构

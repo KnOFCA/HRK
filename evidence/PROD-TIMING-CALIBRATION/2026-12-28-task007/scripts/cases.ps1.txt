@@ -1,0 +1,26 @@
+$ErrorActionPreference='Stop'; $hd='D:/ophm/DevEco Studio/sdk/default/openharmony/toolchains/hdc.exe'; $ide='D:/ophm/DevEco Studio'; $hap='src/app/harmony/entry/build/default/outputs/default/entry-default-signed.hap'; $env:PYTHONUTF8='1'; $out='build/s4/device'
+function Invoke-TimingDeviceCase([string]$case){
+  $log="$out/$case.log"
+  $pkg=if($case -eq 'timer-switch'){'life'}elseif($case.StartsWith('off-') -or $case -eq 'standard'){'standard'}else{'play'}
+  python -u build/s4/device.py $hd install $pkg > $log 2>&1
+  if($LASTEXITCODE){Get-Content $log -Tail 8; throw $case}
+  if($case -eq 'standard'){python -u build/s4/reload.py $hd >> $log 2>&1}
+  else{
+    $switches=@()
+    if($pkg -eq 'standard'){$switches+='--standard'}
+    if($case -eq 'off-plain'){$switches+='--controls'}
+    if($case -notin 'on-plain','off-plain'){$switches+='--preview'}
+    if($case -in 'positive','negative'){$switches+=@('--bias',$case)}
+    $scenario=@{'timer-switch'='switch';'after-life'='life';'rate'='rate';'cancel'='cancel'}[$case]
+    if($scenario){$switches+='--configure-only'}
+    python -u tools/test-timing-device.py --hdc $hd --output $out @switches >> $log 2>&1
+    if($LASTEXITCODE){Get-Content $log -Tail 10;throw $case}
+    if($scenario){
+      python -u tools/test-device-reliability.py --hdc $hd --scenario $scenario >> $log 2>&1
+      if($LASTEXITCODE){Get-Content $log -Tail 10;throw $case}
+      python -u build/s4/device.py $hd fetch $case >> $log 2>&1
+    }
+  }
+  if($LASTEXITCODE){Get-Content $log -Tail 10;throw $case}
+  Write-Output $case; Get-Content $log -Tail 1
+}

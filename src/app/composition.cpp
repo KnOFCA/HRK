@@ -11,9 +11,15 @@ Composition::Composition(IAudioBackend &audio,
   session_->setTrace(&trace_);
 }
 CaptureError Composition::beginCapture(TraceHeader header) {
-  header.policyVersion = monitor_                 ? "v0.1.2-runtime"
-                         : audio_.reorderInputs() ? "v0.1.1-reorder"
-                                                  : "v0.1.0-observe";
+  if (header.policyVersion == "v0.1.3-timing") {
+    if (!monitor_ || !audio_.reorderInputs())
+      return CaptureError::CaptureInvalidState;
+  } else {
+    header.policyVersion = monitor_               ? "v0.1.2-runtime"
+                           : audio_.reorderInputs() ? "v0.1.1-reorder"
+                                                    : "v0.1.0-observe";
+  }
+  if (header.policyVersion == "v0.1.3-timing") header.settings = settings_;
   header.inputDeliveryGrace = audio_.inputDeliveryGrace();
   const auto state = session_->state();
   return trace_.beginCapture(header, monitor_
@@ -40,7 +46,7 @@ Error Composition::load(const std::string &chart,
     if (mode == RuntimeMode::Replay)
       r = deserializeReplay(replay);
     auto result = session_->load(c, pcm, mode,
-                                 mode == RuntimeMode::Replay ? &r : nullptr);
+                                 mode == RuntimeMode::Replay ? &r : nullptr, settings_);
     session_->finishTrace(scope, result);
     return result;
   } catch (const Failure &e) {

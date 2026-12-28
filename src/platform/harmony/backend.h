@@ -13,11 +13,13 @@ class OHAudioBackend : public IAudioBackend {
   std::atomic<uint64_t> cursor_{0}; AudioSignals signals_;
   TimeNs offset_=0; mutable TimeNs lastPosition_=0; bool running_=false;
   AudioFailureStage stage_ = AudioFailureStage::Other;
+  bool watchRoute_=false;
   Error create(); void release();
   static int32_t write(OH_AudioRenderer*,void*,void*,int32_t);
   static int32_t interrupt(OH_AudioRenderer*,void*,OH_AudioInterrupt_ForceType,OH_AudioInterrupt_Hint);
   static int32_t error(OH_AudioRenderer*,void*,OH_AudioStream_Result);
 public:
+  void watchRoute(){watchRoute_=true;}
   ~OHAudioBackend() override { release(); }
   Error load(const Pcm&) override; Error start() override; Error pause() override; Error resume() override;
   Error seek(TimeNs) override; void stop() override; TimeNs position() const override; TimeNs duration() const override {return pcm_.duration();}
@@ -39,11 +41,14 @@ public:
   uint64_t dropped() const{return queue_.dropped();}
 };
 class GlesRenderBackend : public IRenderBackend, public IRenderSurface {
+  InputTrace* trace_=nullptr;
   EGLDisplay display_=EGL_NO_DISPLAY; EGLContext context_=EGL_NO_CONTEXT; EGLSurface surface_=EGL_NO_SURFACE;
   GLuint program_=0,buffer_=0,vao_=0,texture_=0;GLint color_=-1;
   uint32_t width_=0,height_=0;
 public:
+  FrameSubmission submission{};
   ~GlesRenderBackend() override{destroy();}
+  void setTrace(InputTrace* trace){trace_=trace;}
   bool create(void*,uint32_t,uint32_t);void destroy();void resize(uint32_t,uint32_t);
   bool begin() override;void end() override;void clear(Color) override;void sprite(const SpriteDrawCommand&) override;
   uint32_t width() const override{return width_;}uint32_t height() const override{return height_;}

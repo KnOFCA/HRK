@@ -1,5 +1,27 @@
 # 变更记录
 
+## 2026-12-28 v0.1.3 S4 验证
+
+- TASK-007 主机与真机验证通过。补充试校与触摸操作脚本、分段复算、提示首帧核查和按校正时间校验 Replay。见[验证记录](../../specs/product/timing-calibration/validation.md)。
+- 已恢复普通签名包。等待 S5，未签收或发布。
+
+## 2026-12-28 v0.1.3 S3 试校与低延迟反馈
+
+- Harmony 局前增加节拍试校、输入和画面调整、可选中性触摸提示。默认偏移为零，提示关闭。
+- 新策略保存设置快照、校正时间和绘制观测。离线重放独立核对输入决策，旧策略和 Replay 格式保持兼容。[阶段验证](../../specs/product/timing-calibration/validation.md)未包含真机验收。
+## 2026-12-28 v0.1.3 S2 观测与零配置对照
+
+- 显式选择 timing 采集可导出接受时刻、命中标志、默认设置与交换失败次数。新增[统计工具](../../tools/input-trace/timing.mjs)和[主机对照](../../specs/product/timing-calibration/validation.md)。
+
+## 2026-12-28 v0.1.3 S1 规格评审
+
+- [规格](../../specs/product/timing-calibration/spec.md)定稿设置、时间边界、提示、轨迹和预算。[静态评审](../../specs/product/timing-calibration/validation.md)通过，等待 S2。未修改运行代码。
+
+## 2026-12-28 v0.1.3 文档规划
+
+- 新增[时钟精度、校准与低延迟反馈](../../specs/product/timing-calibration/spec.md)规格草案、设计、任务、测试计划和验证记录，同步系统索引。
+- [路线图](../ROADMAP.md)将 v0.1.3 列为当前规划，保留 v0.1.4 多轨与长按等后续候选。本次仅更新文档，未编码或测试。
+
 ## 2026-12-28 v0.1.2 TASK-008
 
 - 用户确认签收，AC-001～006 PASS。验证标签 `validation/PROD-RUNTIME-RELIABILITY/2026-12-28` 指向 `75d364801cd2`。见[签收记录](../../specs/product/runtime-reliability/validation.md)和[证据清单](../../evidence/PROD-RUNTIME-RELIABILITY/2026-12-28-task008/manifest.json)。未对外发布。

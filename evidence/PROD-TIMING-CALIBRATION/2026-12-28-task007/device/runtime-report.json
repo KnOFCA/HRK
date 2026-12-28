@@ -1,0 +1,1692 @@
+{
+  "baseline-off-120-1798456377013": {
+    "activeHz": [
+      60,
+      60,
+      60,
+      60
+    ],
+    "replaySha256": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "perfect": 124,
+    "miss": 0,
+    "score": 12400,
+    "metrics": {
+      "complete": true,
+      "durationSeconds": 60.0095,
+      "preStartFrames": 1,
+      "maxLeadMs": 124.142,
+      "intervals": 3608,
+      "p95Ms": 16.6376,
+      "lowestFps": 59,
+      "skippedFrames": 0,
+      "surfaceCreates": 1,
+      "surfaceDestroys": 0,
+      "surfaceResizes": 0,
+      "width": 2954,
+      "height": 766,
+      "maxGapMs": 25.5236,
+      "fpsBuckets": [
+        59,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60
+      ]
+    },
+    "meets60": true,
+    "callbackFps": 60.124
+  },
+  "baseline-off-30-1798456521299": {
+    "activeHz": [
+      60,
+      60,
+      60,
+      60
+    ],
+    "replaySha256": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "perfect": 124,
+    "miss": 0,
+    "score": 12400,
+    "metrics": {
+      "complete": true,
+      "durationSeconds": 60.0171,
+      "preStartFrames": 1,
+      "maxLeadMs": 115.686,
+      "intervals": 1804,
+      "p95Ms": 33.2606,
+      "lowestFps": 29,
+      "skippedFrames": 0,
+      "surfaceCreates": 1,
+      "surfaceDestroys": 0,
+      "surfaceResizes": 0,
+      "width": 2954,
+      "height": 766,
+      "maxGapMs": 50.5922,
+      "fpsBuckets": [
+        29,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "meets60": false,
+    "callbackFps": 30.058
+  },
+  "baseline-off-60-1798456233022": {
+    "activeHz": [
+      60,
+      60,
+      60,
+      60
+    ],
+    "replaySha256": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "perfect": 124,
+    "miss": 0,
+    "score": 12400,
+    "metrics": {
+      "complete": true,
+      "durationSeconds": 60.0115,
+      "preStartFrames": 1,
+      "maxLeadMs": 121.756,
+      "intervals": 3608,
+      "p95Ms": 16.6376,
+      "lowestFps": 59,
+      "skippedFrames": 0,
+      "surfaceCreates": 1,
+      "surfaceDestroys": 0,
+      "surfaceResizes": 0,
+      "width": 2954,
+      "height": 766,
+      "maxGapMs": 27.9201,
+      "fpsBuckets": [
+        59,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60
+      ]
+    },
+    "meets60": true,
+    "callbackFps": 60.122
+  },
+  "baseline-off-90-1798456665407": {
+    "activeHz": [
+      60,
+      60,
+      60,
+      60
+    ],
+    "replaySha256": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "perfect": 124,
+    "miss": 0,
+    "score": 12400,
+    "metrics": {
+      "complete": true,
+      "durationSeconds": 60.0119,
+      "preStartFrames": 1,
+      "maxLeadMs": 104.537,
+      "intervals": 3608,
+      "p95Ms": 16.6333,
+      "lowestFps": 59,
+      "skippedFrames": 0,
+      "surfaceCreates": 1,
+      "surfaceDestroys": 0,
+      "surfaceResizes": 0,
+      "width": 2954,
+      "height": 766,
+      "maxGapMs": 28.5178,
+      "fpsBuckets": [
+        59,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60
+      ]
+    },
+    "meets60": true,
+    "callbackFps": 60.121
+  },
+  "baseline-on-120-1798456304687": {
+    "activeHz": [
+      60,
+      60,
+      60,
+      60
+    ],
+    "replaySha256": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "perfect": 124,
+    "miss": 0,
+    "score": 12400,
+    "metrics": {
+      "complete": true,
+      "durationSeconds": 60.0054,
+      "preStartFrames": 1,
+      "maxLeadMs": 94.8987,
+      "intervals": 3608,
+      "p95Ms": 16.6361,
+      "lowestFps": 59,
+      "skippedFrames": 0,
+      "surfaceCreates": 1,
+      "surfaceDestroys": 0,
+      "surfaceResizes": 0,
+      "width": 2954,
+      "height": 766,
+      "maxGapMs": 21.5257,
+      "fpsBuckets": [
+        59,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60
+      ]
+    },
+    "meets60": true,
+    "callbackFps": 60.128,
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 97.77625,
+        "checks": 3852,
+        "waits": 2,
+        "maxWaitMs": 25.644062,
+        "firstAdvanceMs": 13.951563
+      }
+    ],
+    "requests": [
+      {
+        "timeNs": 130449982045534,
+        "held": 0,
+        "result": "Ok"
+      }
+    ],
+    "window": {
+      "commandNs": 130450080069909,
+      "firstVsyncNs": 130449985173276,
+      "nextVsyncNs": 130450101597596,
+      "firstLeadMs": 94.896633,
+      "maxBetweenFramesMs": 17.315985
+    },
+    "captureDropped": 0
+  },
+  "baseline-on-30-1798456448902": {
+    "activeHz": [
+      60,
+      60,
+      60,
+      60
+    ],
+    "replaySha256": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "perfect": 124,
+    "miss": 0,
+    "score": 12400,
+    "metrics": {
+      "complete": true,
+      "durationSeconds": 60.0181,
+      "preStartFrames": 1,
+      "maxLeadMs": 115.787,
+      "intervals": 1804,
+      "p95Ms": 33.2751,
+      "lowestFps": 29,
+      "skippedFrames": 0,
+      "surfaceCreates": 1,
+      "surfaceDestroys": 0,
+      "surfaceResizes": 0,
+      "width": 2954,
+      "height": 766,
+      "maxGapMs": 50.4774,
+      "fpsBuckets": [
+        29,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        31,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30,
+        30
+      ]
+    },
+    "meets60": false,
+    "callbackFps": 30.058,
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 116.165,
+        "checks": 1926,
+        "waits": 0,
+        "maxWaitMs": 0,
+        "firstAdvanceMs": 18.365157
+      }
+    ],
+    "requests": [
+      {
+        "timeNs": 130594197906003,
+        "held": 0,
+        "result": "Ok"
+      }
+    ],
+    "window": {
+      "commandNs": 130594314535690,
+      "firstVsyncNs": 130594198750657,
+      "nextVsyncNs": 130594365014769,
+      "firstLeadMs": 115.785033,
+      "maxBetweenFramesMs": 33.911241
+    },
+    "captureDropped": 0
+  },
+  "baseline-on-60-1798456160818": {
+    "activeHz": [
+      60,
+      60,
+      60,
+      60
+    ],
+    "replaySha256": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "perfect": 124,
+    "miss": 0,
+    "score": 12400,
+    "metrics": {
+      "complete": true,
+      "durationSeconds": 60.0079,
+      "preStartFrames": 1,
+      "maxLeadMs": 108.528,
+      "intervals": 3608,
+      "p95Ms": 16.6351,
+      "lowestFps": 59,
+      "skippedFrames": 0,
+      "surfaceCreates": 1,
+      "surfaceDestroys": 0,
+      "surfaceResizes": 0,
+      "width": 2954,
+      "height": 766,
+      "maxGapMs": 24.4792,
+      "fpsBuckets": [
+        59,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60
+      ]
+    },
+    "meets60": true,
+    "callbackFps": 60.125,
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 120.063594,
+        "checks": 3852,
+        "waits": 2,
+        "maxWaitMs": 22.886406,
+        "firstAdvanceMs": 20.328594
+      }
+    ],
+    "requests": [],
+    "window": {
+      "commandNs": 130306237879440,
+      "firstVsyncNs": 130306129354379,
+      "nextVsyncNs": 130306262362078,
+      "firstLeadMs": 108.525061,
+      "maxBetweenFramesMs": 17.245378
+    },
+    "captureDropped": 0
+  },
+  "baseline-on-90-1798456593119": {
+    "activeHz": [
+      60,
+      60,
+      60,
+      60
+    ],
+    "replaySha256": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "perfect": 124,
+    "miss": 0,
+    "score": 12400,
+    "metrics": {
+      "complete": true,
+      "durationSeconds": 60.007,
+      "preStartFrames": 1,
+      "maxLeadMs": 109.408,
+      "intervals": 3608,
+      "p95Ms": 16.6377,
+      "lowestFps": 59,
+      "skippedFrames": 0,
+      "surfaceCreates": 1,
+      "surfaceDestroys": 0,
+      "surfaceResizes": 0,
+      "width": 2954,
+      "height": 766,
+      "maxGapMs": 23.6241,
+      "fpsBuckets": [
+        59,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60,
+        60,
+        60,
+        61,
+        60,
+        60,
+        60,
+        60
+      ]
+    },
+    "meets60": true,
+    "callbackFps": 60.126,
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 118.849531,
+        "checks": 3852,
+        "waits": 1,
+        "maxWaitMs": 11.104062,
+        "firstAdvanceMs": 17.517344
+      }
+    ],
+    "requests": [
+      {
+        "timeNs": 130738418303190,
+        "held": 0,
+        "result": "Ok"
+      }
+    ],
+    "window": {
+      "commandNs": 130738537614753,
+      "firstVsyncNs": 130738428209636,
+      "nextVsyncNs": 130738561242110,
+      "firstLeadMs": 109.405117,
+      "maxBetweenFramesMs": 17.35665
+    },
+    "captureDropped": 0
+  },
+  "injected-1798456752413": {
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 110.835,
+        "checks": 485,
+        "waits": 1,
+        "maxWaitMs": 17.536406,
+        "firstAdvanceMs": 15.538281
+      }
+    ],
+    "requests": [],
+    "controls": [
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130894188164753"
+      },
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130894243899128"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130894243897253"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130894188267253"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130894188161159"
+      },
+      {
+        "operation": "surface_resize",
+        "result": "Ok",
+        "hostTime": "130894378988034"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "130898081060847"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "130898081060847"
+      }
+    ],
+    "summary": {
+      "kind": "summary",
+      "recordSequence": "10381",
+      "countsByPhaseAndReason": [
+        {
+          "phase": "DOWN",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        },
+        {
+          "phase": "MOVE",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "622"
+        },
+        {
+          "phase": "UP",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        }
+      ],
+      "captureDropped": "0",
+      "captureDroppedBySource": {
+        "platform": "0",
+        "session": "0"
+      },
+      "platformQueueDropped": "0",
+      "sessionQueueDropped": "0",
+      "ingressCount": "626",
+      "acceptedCount": "626",
+      "rejectedCount": "0",
+      "clearedCount": "0",
+      "pendingAtEnd": "0",
+      "pendingEventSequences": [],
+      "previewDropped": "0",
+      "failedFrames": "0",
+      "complete": true,
+      "incompleteReasons": []
+    }
+  },
+  "injected-1798456775763": {
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 111.3075,
+        "checks": 485,
+        "waits": 0,
+        "maxWaitMs": 0,
+        "firstAdvanceMs": 14.397969
+      }
+    ],
+    "requests": [],
+    "controls": [
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130917535204128"
+      },
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130917590920534"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130917590917253"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130917535306628"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130917535199909"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "130921389943659"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "130921389943659"
+      }
+    ],
+    "summary": {
+      "kind": "summary",
+      "recordSequence": "10342",
+      "countsByPhaseAndReason": [
+        {
+          "phase": "DOWN",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        },
+        {
+          "phase": "MOVE",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "620"
+        },
+        {
+          "phase": "UP",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        }
+      ],
+      "captureDropped": "0",
+      "captureDroppedBySource": {
+        "platform": "0",
+        "session": "0"
+      },
+      "platformQueueDropped": "0",
+      "sessionQueueDropped": "0",
+      "ingressCount": "624",
+      "acceptedCount": "624",
+      "rejectedCount": "0",
+      "clearedCount": "0",
+      "pendingAtEnd": "0",
+      "pendingEventSequences": [],
+      "previewDropped": "0",
+      "failedFrames": "0",
+      "complete": true,
+      "incompleteReasons": []
+    }
+  },
+  "injected-1798456801709": {
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 107.84875,
+        "checks": 485,
+        "waits": 1,
+        "maxWaitMs": 15.977969,
+        "firstAdvanceMs": 16.593594
+      }
+    ],
+    "requests": [],
+    "controls": [
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130943481592878"
+      },
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130943537077097"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130943537075065"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130943481699284"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130943481588972"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "130947214046628"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "130947214046628"
+      }
+    ],
+    "summary": {
+      "kind": "summary",
+      "recordSequence": "10302",
+      "countsByPhaseAndReason": [
+        {
+          "phase": "DOWN",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        },
+        {
+          "phase": "MOVE",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "616"
+        },
+        {
+          "phase": "UP",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        }
+      ],
+      "captureDropped": "0",
+      "captureDroppedBySource": {
+        "platform": "0",
+        "session": "0"
+      },
+      "platformQueueDropped": "0",
+      "sessionQueueDropped": "0",
+      "ingressCount": "620",
+      "acceptedCount": "620",
+      "rejectedCount": "0",
+      "clearedCount": "0",
+      "pendingAtEnd": "0",
+      "pendingEventSequences": [],
+      "previewDropped": "0",
+      "failedFrames": "0",
+      "complete": true,
+      "incompleteReasons": []
+    }
+  },
+  "injected-1798456827774": {
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 106.256875,
+        "checks": 485,
+        "waits": 0,
+        "maxWaitMs": 0,
+        "firstAdvanceMs": 13.081563
+      }
+    ],
+    "requests": [],
+    "controls": [
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130969547528972"
+      },
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130969603149753"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130969603147097"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130969547633659"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130969547524597"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "130973316824909"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "130973316824909"
+      }
+    ],
+    "summary": {
+      "kind": "summary",
+      "recordSequence": "10353",
+      "countsByPhaseAndReason": [
+        {
+          "phase": "DOWN",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        },
+        {
+          "phase": "MOVE",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "622"
+        },
+        {
+          "phase": "UP",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        }
+      ],
+      "captureDropped": "0",
+      "captureDroppedBySource": {
+        "platform": "0",
+        "session": "0"
+      },
+      "platformQueueDropped": "0",
+      "sessionQueueDropped": "0",
+      "ingressCount": "626",
+      "acceptedCount": "626",
+      "rejectedCount": "0",
+      "clearedCount": "0",
+      "pendingAtEnd": "0",
+      "pendingEventSequences": [],
+      "previewDropped": "0",
+      "failedFrames": "0",
+      "complete": true,
+      "incompleteReasons": []
+    }
+  },
+  "injected-1798456852035": {
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 111.299218,
+        "checks": 786,
+        "waits": 1,
+        "maxWaitMs": 15.951407,
+        "firstAdvanceMs": 18.530469
+      }
+    ],
+    "requests": [
+      {
+        "timeNs": 131001426702565,
+        "held": 2,
+        "result": "Ok"
+      }
+    ],
+    "controls": [
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130993809649753"
+      },
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "130993865448972"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130993865446159"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130993809755534"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "130993809645534"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "131000013547722"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "131000013547722"
+      },
+      {
+        "operation": "request_120hz",
+        "result": "Ok",
+        "hostTime": "131001426702565"
+      }
+    ],
+    "summary": {
+      "kind": "summary",
+      "recordSequence": "16846",
+      "countsByPhaseAndReason": [
+        {
+          "phase": "DOWN",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        },
+        {
+          "phase": "MOVE",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "1048"
+        },
+        {
+          "phase": "UP",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        }
+      ],
+      "captureDropped": "0",
+      "captureDroppedBySource": {
+        "platform": "0",
+        "session": "0"
+      },
+      "platformQueueDropped": "0",
+      "sessionQueueDropped": "0",
+      "ingressCount": "1052",
+      "acceptedCount": "1052",
+      "rejectedCount": "0",
+      "clearedCount": "0",
+      "pendingAtEnd": "0",
+      "pendingEventSequences": [],
+      "previewDropped": "0",
+      "failedFrames": "0",
+      "complete": true,
+      "incompleteReasons": []
+    }
+  },
+  "injected-1798456881513": {
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 108.617657,
+        "checks": 170,
+        "waits": 1,
+        "maxWaitMs": 11.595625,
+        "firstAdvanceMs": 16.809687
+      },
+      {
+        "operation": "resume",
+        "controlMs": 7.776875,
+        "checks": 93,
+        "waits": 0,
+        "maxWaitMs": 0,
+        "firstAdvanceMs": 0.997187
+      },
+      {
+        "operation": "seek",
+        "controlMs": 32.175469,
+        "checks": 20,
+        "waits": 0,
+        "maxWaitMs": 0,
+        "firstAdvanceMs": 1.514375
+      },
+      {
+        "operation": "resume",
+        "controlMs": 8.350468,
+        "checks": 225,
+        "waits": 1,
+        "maxWaitMs": 16.426875,
+        "firstAdvanceMs": 114.105469
+      }
+    ],
+    "requests": [],
+    "controls": [
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "131023285978190"
+      },
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "131023341899753"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131023341897565"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131023286086628"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131023285973815"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "131029517857565"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "131029517857565"
+      },
+      {
+        "operation": "pause",
+        "result": "Ok",
+        "hostTime": "131032466278972"
+      },
+      {
+        "operation": "pause",
+        "result": "Ok",
+        "hostTime": "131032466272409"
+      },
+      {
+        "operation": "resume",
+        "result": "Ok",
+        "hostTime": "131035180644753"
+      },
+      {
+        "operation": "resume",
+        "result": "Ok",
+        "hostTime": "131035180644753"
+      },
+      {
+        "operation": "seek",
+        "result": "Ok",
+        "hostTime": "131036720364909"
+      },
+      {
+        "operation": "seek",
+        "result": "Ok",
+        "hostTime": "131036720364909"
+      },
+      {
+        "operation": "pause",
+        "result": "Ok",
+        "hostTime": "131037084529753"
+      },
+      {
+        "operation": "background",
+        "result": "Ok",
+        "hostTime": "131037084522565"
+      },
+      {
+        "operation": "surface_destroy",
+        "result": "Ok",
+        "hostTime": "131042345852722"
+      },
+      {
+        "operation": "surface_create",
+        "result": "Ok",
+        "hostTime": "131042656175065"
+      },
+      {
+        "operation": "surface_resize",
+        "result": "Ok",
+        "hostTime": "131044803431003"
+      },
+      {
+        "operation": "resume",
+        "result": "Ok",
+        "hostTime": "131047427867097"
+      },
+      {
+        "operation": "resume",
+        "result": "Ok",
+        "hostTime": "131047427867097"
+      }
+    ],
+    "summary": {
+      "kind": "summary",
+      "recordSequence": "9241",
+      "countsByPhaseAndReason": [
+        {
+          "phase": "DOWN",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        },
+        {
+          "phase": "UP",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        }
+      ],
+      "captureDropped": "0",
+      "captureDroppedBySource": {
+        "platform": "0",
+        "session": "0"
+      },
+      "platformQueueDropped": "0",
+      "sessionQueueDropped": "0",
+      "ingressCount": "4",
+      "acceptedCount": "4",
+      "rejectedCount": "0",
+      "clearedCount": "0",
+      "pendingAtEnd": "0",
+      "pendingEventSequences": [],
+      "previewDropped": "0",
+      "failedFrames": "0",
+      "complete": true,
+      "incompleteReasons": []
+    }
+  },
+  "injected-1798456924093": {
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 111.277032,
+        "checks": 813,
+        "waits": 3,
+        "maxWaitMs": 16.694531,
+        "firstAdvanceMs": 16.847656
+      }
+    ],
+    "requests": [
+      {
+        "timeNs": 131072218169597,
+        "held": 0,
+        "result": "Ok"
+      }
+    ],
+    "controls": [
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "131065866120378"
+      },
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "131065922002253"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131065921999753"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131065866224440"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131065866116472"
+      },
+      {
+        "operation": "request_120hz",
+        "result": "Ok",
+        "hostTime": "131072218169597"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "131073945112565"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "131073945112565"
+      }
+    ],
+    "summary": {
+      "kind": "summary",
+      "recordSequence": "14856",
+      "countsByPhaseAndReason": [
+        {
+          "phase": "DOWN",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        },
+        {
+          "phase": "MOVE",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "624"
+        },
+        {
+          "phase": "UP",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "2"
+        }
+      ],
+      "captureDropped": "0",
+      "captureDroppedBySource": {
+        "platform": "0",
+        "session": "0"
+      },
+      "platformQueueDropped": "0",
+      "sessionQueueDropped": "0",
+      "ingressCount": "628",
+      "acceptedCount": "628",
+      "rejectedCount": "0",
+      "clearedCount": "0",
+      "pendingAtEnd": "0",
+      "pendingEventSequences": [],
+      "previewDropped": "0",
+      "failedFrames": "0",
+      "complete": true,
+      "incompleteReasons": []
+    }
+  },
+  "injected-1798456954651": {
+    "segments": [
+      {
+        "operation": "start",
+        "controlMs": 116.892031,
+        "checks": 95,
+        "waits": 1,
+        "maxWaitMs": 16.650313,
+        "firstAdvanceMs": 16.962344
+      },
+      {
+        "operation": "resume",
+        "controlMs": 7.509843,
+        "checks": 391,
+        "waits": 0,
+        "maxWaitMs": 0,
+        "firstAdvanceMs": 104.270782
+      }
+    ],
+    "requests": [],
+    "controls": [
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "131096424438347"
+      },
+      {
+        "operation": "stop",
+        "result": "Ok",
+        "hostTime": "131096480323972"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131096480321628"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131096424498659"
+      },
+      {
+        "operation": "load",
+        "result": "Ok",
+        "hostTime": "131096424433815"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "131102757621472"
+      },
+      {
+        "operation": "start",
+        "result": "Ok",
+        "hostTime": "131102757621472"
+      },
+      {
+        "operation": "pause",
+        "result": "Ok",
+        "hostTime": "131104460940534"
+      },
+      {
+        "operation": "background",
+        "result": "Ok",
+        "hostTime": "131104460930690"
+      },
+      {
+        "operation": "resume",
+        "result": "Ok",
+        "hostTime": "131109741026472"
+      },
+      {
+        "operation": "resume",
+        "result": "Ok",
+        "hostTime": "131109741026472"
+      }
+    ],
+    "summary": {
+      "kind": "summary",
+      "recordSequence": "7389",
+      "countsByPhaseAndReason": [
+        {
+          "phase": "DOWN",
+          "disposition": "accepted",
+          "reason": null,
+          "count": "1"
+        },
+        {
+          "phase": "CANCEL",
+          "disposition": "cleared",
+          "reason": "inactive_drain",
+          "count": "1"
+        }
+      ],
+      "captureDropped": "0",
+      "captureDroppedBySource": {
+        "platform": "0",
+        "session": "0"
+      },
+      "platformQueueDropped": "0",
+      "sessionQueueDropped": "0",
+      "ingressCount": "2",
+      "acceptedCount": "1",
+      "rejectedCount": "0",
+      "clearedCount": "1",
+      "pendingAtEnd": "0",
+      "pendingEventSequences": [],
+      "previewDropped": "0",
+      "failedFrames": "0",
+      "complete": true,
+      "incompleteReasons": []
+    }
+  }
+}

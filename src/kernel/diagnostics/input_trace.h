@@ -11,11 +11,11 @@ enum class CaptureError { Ok, CaptureInvalidState, CaptureAllocationFailed, Capt
   TraceIncomplete, TraceMissingReference };
 const char* captureErrorName(CaptureError);
 enum class TraceSource { Platform, Session };
-enum class TraceKind { Input, Clock, Control, Update, Runtime };
+enum class TraceKind { Input, Clock, Control, Update, Runtime, Timing };
 enum class TraceStage { Receive, PlatformEnqueue, PlatformPoll, SessionEnqueue, Map, Pending, Terminal };
 enum class TraceDisposition { Observed, Queued, Pending, Accepted, Rejected, Cleared };
 enum class TraceReason { None, BeforeEpoch, MappedOutOfRange, BeforeWatermark, PlatformQueueFull,
-  SessionQueueFull, InvalidInput, InvalidState, ReplayFull, LifecycleClear, InactiveDrain, ReorderFull, Count };
+  SessionQueueFull, InvalidInput, InvalidState, ReplayFull, LifecycleClear, InactiveDrain, ReorderFull, CalibrationRange, Count };
 enum class TraceOperation { Load, Start, Pause, Resume, Seek, Stop, Background, Foreground,
   SurfaceCreate, SurfaceResize, SurfaceDestroy, Render, Status, Update, Measure, Request120Hz, UnknownCommand, AudioInterrupt, AudioError };
 enum class TraceQuery { Position, ClockSample, Anchor };
@@ -34,6 +34,8 @@ struct TraceInput {
   TraceDisposition disposition=TraceDisposition::Observed;
   TraceReason reason=TraceReason::None;
   Error error=Error::Ok;
+  TimeNs acceptedHost=0, corrected=0;
+  bool hit=false;
 };
 enum TraceValue : uint32_t { ConsumeValue=1, MappedValue=2, WatermarkValue=4, SongValue=8 };
 struct TraceClock {
@@ -69,15 +71,21 @@ struct TraceBoundary {
   Error result;
   bool end, outer;
 };
+struct TimingRecord {
+  uint64_t event, frame;
+  TimeNs host;
+  bool success;
+};
 struct TraceRecord {
   uint64_t epoch=0, action=0, control=0, update=0;
   TraceKind kind=TraceKind::Input;
-  union Payload { TraceInput input; TraceClock clock; TraceBoundary boundary; RuntimeRecord runtime; Payload():input{}{} } data;
+  union Payload { TraceInput input; TraceClock clock; TraceBoundary boundary; RuntimeRecord runtime; TimingRecord timing; Payload():input{}{} } data;
 };
 static_assert(std::is_trivially_copyable_v<TraceRecord>);
 struct TraceSlot { TraceRecord record; std::atomic<bool> ready{false}; };
 static_assert(sizeof(TraceSlot)<=256, "S1 record budget");
 struct TraceHeader {
+  TimingSettings settings{};
   std::string runId, sourceRevision, specRevision, policyVersion="v0.1.0-observe", buildMode;
   std::string deviceModel, osVersion, chartSha256, audioSha256, origin;
   double actualRefreshHz=0; // zero means unknown, exported as null
@@ -112,6 +120,9 @@ private:
   std::unique_ptr<uint8_t[]> eventStates_;
   TraceHeader header_;
   bool runtime_ = false, haveMode_ = false;
+  bool timing_ = false;
+  uint64_t failedFrames_ = 0, previewDropped_ = 0;
+  bool settingsBound_ = false;
   RuntimeMode mode_ = RuntimeMode::Play;
   std::string replayHash_;
   std::atomic<bool> open_{false};
@@ -150,6 +161,10 @@ public:
   void cleared(const InputEnvelope&,TraceReason=TraceReason::LifecycleClear);
   void issue(CaptureError);
   bool runtime() const { return runtime_ && active(); }
+  bool timing() const { return timing_ && active(); }
+  void bindSettings(TimingSettings);
+  void preview(uint64_t event, uint64_t frame, FrameSubmission);
+  void failedFrame() { if (timing()) next(failedFrames_); }
   void runtimeRecord(RuntimeRecord record);
   void platformResult(Error result);
   void loadMode(RuntimeMode mode, const std::string& replayHash);
@@ -174,7 +189,9 @@ public:
   };
 };
 static_assert(2*InputTrace::capacity*sizeof(TraceSlot)<=32*1024*1024);
-static_assert(sizeof(InputTrace)+InputTrace::capacity+4098*sizeof(TraceContext)<1024*1024);
+// Include timing fields of retained and incoming candidates outside the slots.
+constexpr size_t traceAssociationBudget = 4098*(sizeof(TraceContext)+3*sizeof(TimeNs));
+static_assert(sizeof(InputTrace)+InputTrace::capacity+traceAssociationBudget<1024*1024);
 
 // Shared by the native backend and host tests. The original SPSC contract remains.
 class TracedPlatformQueue {

@@ -390,6 +390,25 @@ int main(int argc,char** argv){
       if(mode==2)save(f.trace,"reorder-eof.jsonl");
     }
   });
+  test("TIMING-REPLAY-FULL-AND-NO-HOT-ALLOCATION",[]{
+    Fixture f(false);
+    f.audio.reorder=true;
+    auto chart=f.game.createChartLoader()->load(R"({"bpm":120,"notes":[]})");
+    Pcm pcm;pcm.samples.resize(48000*2);
+    check(f.session.load(chart,pcm,RuntimeMode::Play,nullptr,{150,150,true})==Error::Ok);
+    check(f.session.start(10*second)==Error::Ok);
+    NullRenderBackend render;
+    const auto before=allocations.load();
+    for(size_t n=0;n<maxEvents;++n){
+      check(f.session.push({1,n?InputPhase::Move:InputPhase::Down,{},10*second+150*ms})==Error::Ok);
+      check(f.session.update()==Error::Ok);
+      if(!n)f.session.render(render,10*second);
+    }
+    check(f.session.push({1,InputPhase::Down,{},10*second+150*ms})==Error::Ok);
+    check(f.session.update()==Error::ReplayFull);
+    check(f.session.state()==SessionState::Paused && f.session.replay().events.size()==maxEvents);
+    check(allocations.load()==before,"timing hot path allocated");
+  });
   test("REORDER-REPLAY-FULL",[]{
     BufferedFixture f(false);
     for(size_t n=0;n<maxEvents;++n){

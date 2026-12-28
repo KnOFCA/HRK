@@ -12,6 +12,7 @@ app = root / 'src/app/harmony'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--deveco', type=Path, required=True)
 parser.add_argument('--injected', action='store_true', help='label automated runs separately')
+parser.add_argument('--timing', action='store_true', help='capture v0.1.3 timing observations with confirmed settings')
 parser.add_argument('--switch-during-touch', action='store_true', help='schedule a rate command during injected Play')
 parser.add_argument('--baseline', choices=['on','off'], help='AutoPlay with trace enabled or disabled')
 parser.add_argument('--hz', type=int, choices=[30,60,90,120], default=60)
@@ -49,6 +50,8 @@ def source_revision():
     return 'sha256:' + checksum.hexdigest()
 
 revision = source_revision()
+policy = 'v0.1.3-timing' if args.timing else 'v0.1.2-runtime'
+spec_file = 'timing-calibration' if args.timing else 'runtime-reliability'
 origin = 'synthetic' if args.baseline else ('injected' if args.injected else 'human')
 source = page.read_text(encoding='utf-8')
 def insert(marker, replacement):
@@ -66,8 +69,8 @@ insert('  aboutToAppear()', f"""  private run: string = '';
     this.run = '{origin}-' + Date.now().toString();
     const metadata: InputCaptureMetadata = {{
       runId: this.run, origin: '{origin}', buildMode: 'Debug', actualRefreshHz: null,
-      sourceRevision: '{revision}', specRevision: 'sha256:{digest(root / "specs/product/runtime-reliability/spec.md")}',
-      policyVersion: 'v0.1.2-runtime', deviceModel: deviceInfo.productModel,
+      sourceRevision: '{revision}', specRevision: 'sha256:{digest(root / "specs/product" / spec_file / "spec.md")}',
+      policyVersion: '{policy}', deviceModel: deviceInfo.productModel,
       osVersion: deviceInfo.osFullName, chartSha256: '{digest(raw / "simple_sequence.json")}',
       audioSha256: '{digest(raw / "short_test.wav")}'
     }};
@@ -79,9 +82,9 @@ insert('  aboutToAppear()', f"""  private run: string = '';
 insert('this.info = JSON.parse(hrk.status()) as RuntimeStatus;', """
       this.info = JSON.parse(hrk.status()) as RuntimeStatus;
       if (this.info.state === 5 && this.run && this.ready) { this.save(); }""")
-insert('    clearTimeout(this.baselineTimer);', """
+insert('    const generation = ++this.loadGeneration;', """
     if (this.run || Number(mode) !== 0 || performance) { return; }
-    clearTimeout(this.baselineTimer);""")
+    const generation = ++this.loadGeneration;""")
 insert('      this.message = hrk.initialize', """      if (this.run || !this.capture()) { return; }
       this.message = hrk.initialize""")
 insert('      this.saved = hrk.exportReplay();', """
@@ -102,7 +105,10 @@ source = source[:source.index('      const metrics =')] + """
       this.run = '';
       this.frozen = false;
 """ + source[source.index('    } catch (error) { this.message = \'保存失败'):]
-insert('v0.1.0 · ReferenceGame', 'TASK-007 · ' + origin)
+insert('v0.1.3 · ReferenceGame', policy + ' · ' + origin)
+if args.timing and not args.baseline:
+    # Configure before capture so the trial never appears in the formal trace.
+    insert('this.load(0);\n    this.timer', 'this.openTiming();\n    this.timer')
 if args.switch_during_touch:
     # A second system pointer injector cancels the active gesture. Schedule
     # the same ArkTS command from the test page instead.

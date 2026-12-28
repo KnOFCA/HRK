@@ -19,7 +19,8 @@ def layout():
     nodes = m['snapshot'](args.hdc,'task007-'+args.scenario)
     text = [n.get('text','') for n in nodes if n.get('type')=='Text']
     print(text, flush=True)
-    assert 'TASK-007 · injected' in text
+    assert any(label in text for label in ('TASK-007 · injected', 'v0.1.2-runtime · injected',
+                                           'v0.1.3-timing · injected'))
     return nodes
 
 def button(label):

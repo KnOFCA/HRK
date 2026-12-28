@@ -12,7 +12,16 @@ struct GameplaySession::Observation {
 };
 void GameplaySession::finishTrace(InputTrace::Scope& scope,Error result) const{if(scope.trace){std::array<uint32_t,32> ids{};auto n=pointers_.snapshot(ids);scope.finish(result,ids,n,0,0,0,false,snapshot());}}
 TimeNs GameplaySession::time() const{InputTrace::Scope scope(trace_,TraceOperation::Status,trace_ && trace_->active()?monotonicNow():0);auto t=clock_.now();finishTrace(scope);return t;}
+void GameplaySession::cancelHint(const TraceInput& i){
+  if(i.event.raw.phase!=InputPhase::Down)return;
+  for(size_t n=0;n<hintCount_;++n)if(hints_[n].event==i.event.trace.event){
+    for(size_t j=n+1;j<hintCount_;++j)hints_[j-1]=hints_[j];
+    --hintCount_;
+    break;
+  }
+}
 void GameplaySession::clearInputs(){
+  hintCount_=0;
   if(trace_ && trace_->active()){
     queue_.clearObserved([&](const InputEnvelope& e){trace_->cleared(e);});
     if(hasPending_){auto i=pendingTrace_;i.before=i.after=watermark_;i.valid&=~SongValue;i.stage=TraceStage::Terminal;i.disposition=TraceDisposition::Cleared;i.reason=TraceReason::LifecycleClear;trace_->input(TraceSource::Session,i);}
@@ -29,7 +38,7 @@ GameplaySession::GameplaySession(IGameModule& g, IAudioBackend& a, ControlPolicy
       progress_(policy == ControlPolicy::Runtime ? progressClock : nullptr), clock_(audio_) {}
 GameplaySession::~GameplaySession(){audio_.stop();}
 void GameplaySession::resetResults(){rules_->reset(*chart_);score_->reset();judgments_.clear();pointers_.clear();replayCursor_=0;watermark_=0;diagnostics_.inputs=diagnostics_.judgments=0;}
-Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pcm,RuntimeMode mode,const Replay* replay){
+Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pcm,RuntimeMode mode,const Replay* replay,TimingSettings settings){
   Observation observe(*this,TraceOperation::Load,trace_ && trace_->active()?monotonicNow():0,0,false);
   if (trace_ && trace_->runtime()) {
     try {
@@ -44,6 +53,7 @@ Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pc
     } catch (...) { trace_->issue(CaptureError::TraceIncomplete); }
   }
   if(state_==SessionState::Playing || state_==SessionState::Paused) return observe.result(Error::InvalidState);
+  if(!settings.valid())return observe.result(Error::InvalidArgument);
   stop(); state_=SessionState::Loading;
   try {
     require(c!=nullptr && pcm.frames()>0 && pcm.duration()>=c->endTime(),Error::InvalidArgument);
@@ -54,12 +64,21 @@ Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pc
       if(!buffered_)buffered_.reset(new(std::nothrow) BufferedInput[2*pendingLimit]);
       if(!buffered_){state_=SessionState::Created;return observe.result(Error::BackendFailure);}
     }else buffered_.reset();
+    static_assert(sizeof(Hint)*pendingLimit<=65536);
+    if(settings.preview && buffered_ && !hints_){
+      hints_.reset(new(std::nothrow) Hint[pendingLimit]);
+      require(hints_!=nullptr,Error::BackendFailure);
+    }
     Replay candidate; const auto descriptor=game_.descriptor(); candidate.header.gameId=descriptor.id; candidate.header.ruleVersion=descriptor.ruleVersion; candidate.header.chartHash=c->hash();
     if(mode==RuntimeMode::Replay){require(replay!=nullptr,Error::ReplayInvalid);validateReplay(*replay,c->hash(),descriptor.id,descriptor.ruleVersion);candidate=*replay;}
     else if(mode==RuntimeMode::AutoPlay) candidate.events=game_.createInput()->autoPlay(*c);
     require(candidate.events.empty() || candidate.events.back().songTime<=pcm.duration(),Error::ReplayInvalid);
     auto result=audio_.load(pcm);require(result==Error::Ok,result);
     chart_=std::move(c);mode_=mode;replay_=std::move(candidate);replay_.events.reserve(maxEvents);judgments_.reserve(chart_->size());
+    settings_=settings;
+    duration_=pcm.duration();
+    nextHint_=frame_=0;
+    if(trace_)trace_->bindSettings(settings);
     fault_=FaultCause::None;pauseFailed_=false;clock_.stop();
     diagnostics_={};previousFrame_=0;resetResults();state_=SessionState::Ready;return observe.result(Error::Ok);
   }catch(const Failure& e){audio_.stop();state_=SessionState::Created;return observe.result(e.error);}
@@ -143,12 +162,21 @@ Error GameplaySession::push(const RawInputEvent& event){
 }
 Error GameplaySession::pushTraced(const InputEnvelope& event){
   InputTrace::Transfer action(trace_);TraceInput i{};i.event=event;
-  Error e=(state_!=SessionState::Playing || mode_!=RuntimeMode::Play)?Error::InvalidState:queue_.pushTraced(event);
+  const bool preview=settings_.preview && buffered_ && event.raw.phase==InputPhase::Down;
+  if(preview && !i.event.trace.event)i.event.trace.event=++nextHint_;
+  Error e=(state_!=SessionState::Playing || mode_!=RuntimeMode::Play)?Error::InvalidState:queue_.pushTraced(i.event);
   if(trace_ && trace_->active()){
     i.stage=e==Error::Ok?TraceStage::SessionEnqueue:TraceStage::Terminal;i.disposition=e==Error::Ok?TraceDisposition::Queued:TraceDisposition::Rejected;i.error=e;
     if(e!=Error::Ok)i.reason=e==Error::InvalidState?TraceReason::InvalidState:e==Error::QueueFull?TraceReason::SessionQueueFull:TraceReason::InvalidInput;
     trace_->input(TraceSource::Session,i);
-  }return e;
+  }
+  if(e==Error::Ok && preview){
+    if(hintCount_==pendingLimit){
+      ++diagnostics_.previewDropped;
+      if(trace_)trace_->preview(i.event.trace.event,0,{});
+    }else hints_[hintCount_++]={i.event.trace.event,event.raw.position};
+  }
+  return e;
 }
 void GameplaySession::emit(const JudgmentResult& j){judgments_.push_back(j);score_->add(j);++diagnostics_.judgments;}
 void GameplaySession::feed(const InputEvent& e){pointers_.apply(e);rules_->input(e,*this);++diagnostics_.inputs;}
@@ -201,7 +229,8 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
   const bool ready=now>=duration && sampled && sampleSong>=duration+grace;
   const bool timedOut=now>=duration && !ready && ++eofUpdates_>=8;
   const bool finished=ready || timedOut;
-  const auto horizon=finished?duration:std::max(watermark_,now-grace);
+  const TimeNs bias=settings_.inputMs*ms;
+  const auto horizon=finished?duration:std::max(watermark_,now-grace-std::max(TimeNs{0},bias));
   Error result=Error::Ok;
   auto record=[&](TraceInput& i,TraceStage stage,TraceDisposition disposition){
     i.stage=stage;
@@ -209,6 +238,7 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
     if(trace_)trace_->input(TraceSource::Session,i);
   };
   auto reject=[&](TraceInput& i,Error error,TraceReason reason){
+    cancelHint(i);
     ++diagnostics_.rejectedInputs;
     result=i.error=error;
     i.reason=reason;
@@ -232,9 +262,14 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
       return;
     }
     i.valid|=MappedValue;
+    i.corrected=i.mapped-bias;
     record(i,TraceStage::Map,TraceDisposition::Observed);
     diagnostics_.maxInputDelay=std::max(diagnostics_.maxInputDelay,now-i.mapped);
-    if(i.mapped<watermark_){
+    if(!validTime(i.corrected)){
+      reject(i,Error::InvalidArgument,TraceReason::CalibrationRange);
+      return;
+    }
+    if(i.corrected<watermark_){
       reject(i,Error::LateInput,TraceReason::BeforeWatermark);
       return;
     }
@@ -242,9 +277,10 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
     ++count;
   });
 
+  // One immutable bias preserves the ordering of all mapped times.
   // Retained entries already have FIFO ranks within each equal-time group.
   auto less=[](const BufferedInput& a,const BufferedInput& b){
-    if(a.input.mapped!=b.input.mapped)return a.input.mapped<b.input.mapped;
+    if(a.input.corrected!=b.input.corrected)return a.input.corrected<b.input.corrected;
     return a.ordinal<b.ordinal;
   };
   auto first=buffered_.get();
@@ -258,7 +294,8 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
     auto& i=first[n].input;
     i.before=i.after=watermark_;
     i.now=now;
-    if(i.mapped>horizon){
+    const auto corrected=i.corrected;
+    if(corrected>horizon){
       if(finished){clearBuffered(n,count);break;}
       if(retained_==pendingLimit){
         ++diagnostics_.reorderDropped;
@@ -269,6 +306,7 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
       if(n!=retained_)first[retained_]={i,retained_};
       else first[n].ordinal=retained_;
       ++retained_;
+      diagnostics_.pendingPeak=std::max<uint64_t>(diagnostics_.pendingPeak,retained_);
       continue;
     }
     if(replay_.events.size()==maxEvents){
@@ -279,15 +317,23 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
       return result;
     }
     const auto& raw=i.event.raw;
-    const InputEvent event{raw.pointerId,raw.phase,raw.position,i.mapped};
+    const InputEvent event{raw.pointerId,raw.phase,raw.position,corrected};
     replay_.events.push_back(event);
+    const bool timing = trace_ && trace_->timing();
+    const bool down = timing && raw.phase == InputPhase::Down;
+    const auto prior = down ? score().perfect : 0;
     feed(event);
-    committed=i.mapped;
+    if (timing) {
+      i.acceptedHost = monotonicNow();
+      i.hit = down && score().perfect > prior;
+    }
+    committed=corrected;
     record(i,TraceStage::Terminal,TraceDisposition::Accepted);
   }
   rules_->advance(horizon,*this);
   watermark_=horizon;
   if(finished){
+    hintCount_=0;
     pointers_.clear();
     return finishEof(result, timedOut);
   }
@@ -353,10 +399,25 @@ Error GameplaySession::advance(Observation& observe){
   rules_->advance(horizon,*this);watermark_=std::max(watermark_,horizon);
   return observe.result(finished ? finishEof(result, false) : result);
 }
-void GameplaySession::render(IRenderBackend& output,TimeNs host){
+void GameplaySession::render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission){
   Observation observe(*this,TraceOperation::Render,host);
   if(!chart_ || !output.begin())return;
-  renderer_->render(*chart_,clock_.now(),output);output.end();++diagnostics_.frames;
+  const auto display=std::clamp(clock_.now()+settings_.visualMs*ms,TimeNs{0},duration_);
+  renderer_->render(*chart_,display,output);
+  ++frame_;
+  for(size_t n=0;n<hintCount_;++n){
+    const auto p=hints_[n].position;
+    output.sprite({p,{.046f,.006f},{.83f,.94f,1.f,1.f}});
+    output.sprite({p,{.006f,.046f},{.83f,.94f,1.f,1.f}});
+  }
+  output.end();
+  if(hintCount_){
+    const auto result=submission?*submission:FrameSubmission{true,monotonicNow()};
+    if(trace_ && trace_->timing())
+      for(size_t n=0;n<hintCount_;++n)trace_->preview(hints_[n].event,frame_,result);
+    if(result.success)hintCount_=0;
+  }
+  ++diagnostics_.frames;
   if(previousFrame_ && host>previousFrame_)diagnostics_.fps=static_cast<double>(second)/static_cast<double>(host-previousFrame_);
   previousFrame_=host;
 }

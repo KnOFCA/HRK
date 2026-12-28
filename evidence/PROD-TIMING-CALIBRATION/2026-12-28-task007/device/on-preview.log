@@ -1,0 +1,11 @@
+aef653e6baf914e1939331595322eed99437aac955b8200a1072d7533777b1b6 sha256:5f486a0212f196a4abf309543dadda5377ea0467147bed74483a3cc110eb6fda
+[Info]App install path:.\build\capture-e07bx3gi\entry\build\default\outputs\default\entry-default-signed.hap msg:install bundle successfully. 
+AppMod finish
+start ability successfully.
+['节拍校准', 'v0.1.3-timing · injected', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', '先听 4 拍，再跟随声音点按上方区域 16 次', '触摸偏移 0 ms · 晚按调正', '画面提前 0 ms', '触摸提示 · 不代表命中', '节拍试校', '采纳 建议', '有效 0  重复 0  窗外 0', '建议包含个人反应偏差。曲首尾可能无法补偿，更换音频输出后请重试。', '取消', '归零', '确认']
+["节拍校准", "v0.1.3-timing · injected", "0.000 s", "PERFECT 0", "MISS 0", "Score 0", "先听 4 拍，再跟随声音点按上方区域 16 次", "触摸偏移 0 ms · 晚按调正", "画面提前 0 ms", "触摸提示 · 不代表命中", "节拍试校", "采纳 建议", "有效 0  重复 0  窗外 0", "建议包含个人反应偏差。曲首尾可能无法补偿，更换音频输出后请重试。", "取消", "归零", "确认"]
+["节拍校准", "v0.1.3-timing · injected", "0.000 s", "PERFECT 0", "MISS 0", "Score 0", "先听 4 拍，再跟随声音点按上方区域 16 次", "触摸偏移 0 ms · 晚按调正", "画面提前 0 ms", "触摸提示 · 不代表命中", "节拍试校", "采纳 建议", "有效 0  重复 0  窗外 0", "建议包含个人反应偏差。曲首尾可能无法补偿，更换音频输出后请重试。", "取消", "归零", "确认"]
+["Harmony Rhythm Kernel", "校准", "v0.1.3-timing · injected", "0.000 s", "PERFECT 0", "MISS 0", "Score 0", "FPS 60 · 输入 0 · 迟到 0 · 溢出 0", "Play", "Replay", "AutoPlay", "开始", "暂停", "恢复", "Seek 50%", "停止", "保存 Replay", "120 Hz", "60s 基线", "重建画面", "调整尺寸", "就绪 · 音符到达横线时点击对应位置", "Native: Ok"]
+['activeMode: 3036x1952, refreshRate=120']
+["Harmony Rhythm Kernel", "校准", "v0.1.3-timing · injected", "8.000 s", "PERFECT 0", "MISS 4", "Score 0", "FPS 60 · 输入 626 · 迟到 0 · 溢出 0", "Play", "Replay", "AutoPlay", "开始", "暂停", "恢复", "Seek 50%", "停止", "保存 Replay", "120 Hz", "60s 基线", "重建画面", "调整尺寸", "已保存 injected-1798456752413 · 请冷启动下一轮", "Native: Ok"]
+injected-1798456752413

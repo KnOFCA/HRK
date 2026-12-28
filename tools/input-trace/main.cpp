@@ -111,7 +111,7 @@ Records subset(const Records &source, const std::string &event,
                std::map<std::string, std::string> &actionMap) {
   Records out;
   for (const auto &r : source) {
-    if (!event.empty() && r.at("kind").value == "input" &&
+    if (!event.empty() && oneOf(r.at("kind"),"input timing") &&
         r.at("eventSequence").value == event)
       continue;
     if (!action.empty() && r.object.count("actionSequence") &&
@@ -152,6 +152,10 @@ Records subset(const Records &source, const std::string &event,
     }
   }
   actionMap = acts;
+  if(out.back().object.count("previewDropped"))
+    out.back().at("previewDropped")=std::to_string(std::count_if(out.begin(),out.end(),[](const auto& r){
+      return r.at("kind").value=="timing" && r.at("metric").value=="overflow";
+    }));
   recount(out);
   return out;
 }
@@ -169,7 +173,7 @@ void resultSchema(const Json &r) {
     insist(uintValue(d.at("eventSequence")) > 0, "TraceInvalidValue",
            "Zero event");
     enumeration(d, "disposition", "accepted rejected cleared");
-    enumeration(d, "reason", reasons, true);
+    enumeration(d, "reason", reasons+" calibration_out_of_range", true);
     enumeration(d, "error", errors);
   }
   for (const auto &j : r.at("judgments").array) {
@@ -381,8 +385,8 @@ int main(int argc, char **argv) {
     else {
       std::string replay;
       if (args.count("--replay")) {
-        insist(records.front().at("captureConfig").at("policy").value ==
-                       "v0.1.2-runtime" &&
+        insist(oneOf(records.front().at("captureConfig").at("policy"),
+                       "v0.1.2-runtime v0.1.3-timing") &&
                    std::any_of(records.begin(), records.end(),
                                [](const auto &r) {
                                  return r.object.count("mode") &&

@@ -186,7 +186,7 @@ int main(int argc, char **argv) {
                     .string()) == CaptureError::Ok);
       check(app.beginCapture(h) == CaptureError::CaptureInvalidState);
       if (mode == RuntimeMode::Play) {
-        for (bool overflow : {false, true}) {
+        auto verifyCapacity = [&](bool overflow) {
           Composition bounded(audio, &clock);
           auto &capture = bounded.inputTrace();
           check(bounded.beginCapture(h) == CaptureError::Ok);
@@ -206,7 +206,12 @@ int main(int argc, char **argv) {
           check(bounded.endCapture() == CaptureError::Ok);
           check(capture.summary().complete == !overflow);
           check(capture.summary().sessionDropped == (overflow ? 1u : 0u));
-          check(capture.allocatedBytes() < InputTrace::memoryBudget);
+          check(capture.allocatedBytes() + traceAssociationBudget <= InputTrace::memoryBudget);
+        };
+        for (const auto* policy : {"v0.1.2-runtime", "v0.1.3-timing"}) {
+          h.policyVersion = policy;
+          verifyCapacity(false);
+          verifyCapacity(true);
         }
       }
       std::cout << h.runId << " PASS\n";

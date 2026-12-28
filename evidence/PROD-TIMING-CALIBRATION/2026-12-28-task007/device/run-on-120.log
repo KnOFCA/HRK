@@ -1,0 +1,14 @@
+85a17fa584067e38994b6f06935cf4db9a094dbf57115502ed5e9150a6faffcf sha256:5f486a0212f196a4abf309543dadda5377ea0467147bed74483a3cc110eb6fda
+[Info]App install path:.\build\capture-mykodm__\entry\build\default\outputs\default\entry-default-signed.hap msg:install bundle successfully. 
+AppMod finish
+start ability successfully.
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['Harmony Rhythm Kernel', '校准', 'v0.1.3-timing · synthetic', '64.000 s', 'PERFECT 124', 'MISS 0', 'Score 12400', 'FPS 60 · 输入 248 · 迟到 0 · 溢出 0', 'Play', 'Replay', 'AutoPlay', '开始', '暂停', '恢复', 'Seek 50%', '停止', '保存 Replay', '120 Hz', '60s 基线', '重建画面', '调整尺寸', '已保存 baseline-on-120-1798456304687 · 请冷启动下一轮', 'Native: Ok']
+FileTransfer finish, Size:9700, File count = 1, time:22ms rate:440.91kB/s
+FileTransfer finish, Size:5984, File count = 1, time:22ms rate:272.00kB/s
+FileTransfer finish, Size:446, File count = 1, time:22ms rate:20.27kB/s
+FileTransfer finish, Size:10976011, File count = 1, time:330ms rate:33260.64kB/s
+baseline-on-120-1798456304687

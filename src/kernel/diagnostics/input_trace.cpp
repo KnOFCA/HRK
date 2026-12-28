@@ -13,7 +13,7 @@ namespace {
 constexpr const char* errors[]={"Ok","CaptureInvalidState","CaptureAllocationFailed","CaptureFull","CaptureCounterOverflow","CaptureConcurrencyUnsupported","CaptureBusy","CaptureExportFailed","TraceIncomplete","TraceMissingReference"};
 constexpr const char* stages[]={"receive","platform_enqueue","platform_poll","session_enqueue","map","pending","terminal"};
 constexpr const char* dispositions[]={"observed","queued","pending","accepted","rejected","cleared"};
-constexpr const char* reasons[]={nullptr,"before_epoch","mapped_out_of_range","before_watermark","platform_queue_full","session_queue_full","invalid_input","invalid_state","replay_full","lifecycle_clear","inactive_drain","reorder_full"};
+constexpr const char* reasons[]={nullptr,"before_epoch","mapped_out_of_range","before_watermark","platform_queue_full","session_queue_full","invalid_input","invalid_state","replay_full","lifecycle_clear","inactive_drain","reorder_full","calibration_out_of_range"};
 constexpr const char* phases[]={"DOWN","MOVE","UP","CANCEL","UNKNOWN"};
 constexpr const char* operations[]={"load","start","pause","resume","seek","stop","background","foreground","surface_create","surface_resize","surface_destroy","render","status","update","measure","request_120hz","unknown_command",
   "audio_interrupt","audio_error"};
@@ -57,7 +57,8 @@ InputTrace::Writer::~Writer(){if(trace_)trace_->writers_.fetch_sub(1,std::memory
 InputTrace::~InputTrace(){open_.store(false,std::memory_order_release);while(writers_.load(std::memory_order_acquire))std::this_thread::yield();}
 CaptureError InputTrace::beginCapture(const TraceHeader& h,bool busy){
   if(busy || active() || writers_.load(std::memory_order_acquire) || (platform_ && !frozen_))return CaptureError::CaptureInvalidState;
-  if((h.policyVersion=="v0.1.1-reorder" || h.policyVersion=="v0.1.2-runtime") && h.inputDeliveryGrace!=40*ms)return CaptureError::CaptureInvalidState;
+  const bool timing = h.policyVersion=="v0.1.3-timing";
+  if((timing || h.policyVersion=="v0.1.1-reorder" || h.policyVersion=="v0.1.2-runtime") && h.inputDeliveryGrace!=40*ms)return CaptureError::CaptureInvalidState;
   if(!validHeader(h))return CaptureError::CaptureInvalidState;
   if(generation_==std::numeric_limits<uint64_t>::max())return CaptureError::CaptureCounterOverflow;
   try{
@@ -65,7 +66,10 @@ CaptureError InputTrace::beginCapture(const TraceHeader& h,bool busy){
     platform_.reset();session_.reset();eventStates_.reset();header_=h;
     platform_=std::make_unique<TraceSlot[]>(capacity);session_=std::make_unique<TraceSlot[]>(capacity);eventStates_=std::make_unique<uint8_t[]>(capacity);
   }catch(const std::bad_alloc&){platform_.reset();session_.reset();eventStates_.reset();frozen_=false;return CaptureError::CaptureAllocationFailed;}
-  runtime_ = h.policyVersion == "v0.1.2-runtime"; haveMode_=false; replayHash_.clear();
+  timing_ = timing;
+  failedFrames_ = previewDropped_ = 0;
+  settingsBound_ = false;
+  runtime_ = timing || h.policyVersion == "v0.1.2-runtime"; haveMode_=false; replayHash_.clear();
   ++generation_;epoch_=0;events_=0;batches_=0;issues_=0;
   for(auto& v:used_)v=0;
   for(auto& v:dropped_)v=0;
@@ -127,6 +131,24 @@ void InputTrace::platformResult(Error result) {
   r.phase = RuntimePhase::Platform;
   r.result = result;
   runtimeRecord(r);
+}
+void InputTrace::bindSettings(TimingSettings settings) {
+  if(!active())return;
+  if(!timing_){
+    if(!(settings==TimingSettings{}))issue(CaptureError::TraceIncomplete);
+    return;
+  }
+  if(settingsBound_ && !(header_.settings==settings))issue(CaptureError::TraceIncomplete);
+  else header_.settings=settings;
+  settingsBound_=true;
+}
+void InputTrace::preview(uint64_t event,uint64_t frame,FrameSubmission outcome) {
+  if(!timing())return;
+  if(!frame)next(previewDropped_);
+  TraceRecord r;
+  r.epoch=epoch();r.action=action_;r.kind=TraceKind::Timing;
+  r.data.timing={event,frame,outcome.host,outcome.success};
+  append(TraceSource::Session,r);
 }
 void InputTrace::loadMode(RuntimeMode mode, const std::string& hash) {
   if (!runtime()) return;
@@ -267,11 +289,34 @@ void InputTrace::writeJson(std::ostream& o) const{
   bool comma=false;auto textField=[&](const char* key,const std::string& value){if(comma)o<<',';comma=true;quoted(o,key);o<<':';quoted(o,value);};
   textField("sourceRevision",header_.sourceRevision);textField("specRevision",header_.specRevision);textField("policyVersion",header_.policyVersion);textField("buildMode",header_.buildMode);textField("deviceModel",header_.deviceModel);textField("osVersion",header_.osVersion);textField("chartSha256",header_.chartSha256);textField("audioSha256",header_.audioSha256);textField("origin",header_.origin);
   o<<",\"actualRefreshHz\":";if(header_.actualRefreshHz>0)o<<std::setprecision(17)<<header_.actualRefreshHz;else o<<"null";
-  o<<"},\"captureConfig\":{\"enabled\":true,\"platformCapacity\":"<<capacity<<",\"sessionCapacity\":"<<capacity<<",\"slotBytes\":"<<sizeof(TraceSlot)<<",\"memoryBudgetBytes\":"<<memoryBudget<<",\"hostClock\":\"CLOCK_MONOTONIC\",\"timeUnit\":\"ns\",\"inputDeliveryGrace\":";number(o,header_.inputDeliveryGrace);o<<",\"policy\":";if(runtime_){quoted(o,header_.policyVersion);o<<",\"stallTimeoutNs\":\"500000000\"";}else quoted(o,header_.policyVersion=="v0.1.1-reorder"?"v0.1.1-reorder":"v0.1.0-observe");o<<"}}\n";
+  o<<"},\"captureConfig\":{\"enabled\":true,\"platformCapacity\":"<<capacity<<",\"sessionCapacity\":"<<capacity<<",\"slotBytes\":"<<sizeof(TraceSlot)<<",\"memoryBudgetBytes\":"<<memoryBudget<<",\"hostClock\":\"CLOCK_MONOTONIC\",\"timeUnit\":\"ns\",\"inputDeliveryGrace\":";number(o,header_.inputDeliveryGrace);
+  o<<",\"policy\":";
+  if(runtime_){
+    quoted(o,header_.policyVersion);
+    o<<",\"stallTimeoutNs\":\"500000000\"";
+    if(timing_) o<<",\"inputOffsetMs\":"<<header_.settings.inputMs
+                 <<",\"visualOffsetMs\":"<<header_.settings.visualMs
+                 <<",\"previewEnabled\":"<<(header_.settings.preview?"true":"false");
+  }else quoted(o,header_.policyVersion=="v0.1.1-reorder"?"v0.1.1-reorder":"v0.1.0-observe");
+  o<<"}}\n";
   uint64_t seq=1;
   for(auto source:{TraceSource::Platform,TraceSource::Session})for(size_t j=0;j<recordCount(source);++j){
-    const auto& r=record(source,j);o<<"{\"kind\":";quoted(o,r.kind==TraceKind::Input?"input":r.kind==TraceKind::Clock?"clock":r.kind==TraceKind::Control?"control":r.kind==TraceKind::Runtime?"runtime":"update");o<<",\"recordSequence\":";number(o,++seq);o<<",\"source\":";quoted(o,source==TraceSource::Platform?"platform":"session");o<<",\"sourceSequence\":";number(o,j+1);o<<",\"epoch\":";number(o,r.epoch);
-    if(r.kind==TraceKind::Input){const auto& i=r.data.input;const auto& e=i.event;
+    const auto& r=record(source,j);o<<"{\"kind\":";quoted(o,r.kind==TraceKind::Input?"input":r.kind==TraceKind::Clock?"clock":r.kind==TraceKind::Control?"control":r.kind==TraceKind::Runtime?"runtime":r.kind==TraceKind::Timing?"timing":"update");o<<",\"recordSequence\":";number(o,++seq);o<<",\"source\":";quoted(o,source==TraceSource::Platform?"platform":"session");o<<",\"sourceSequence\":";number(o,j+1);o<<",\"epoch\":";number(o,r.epoch);
+    if(r.kind==TraceKind::Timing){
+      const auto& t=r.data.timing;
+      o<<",\"metric\":";quoted(o,!t.frame?"overflow":t.success?"preview":"previewFailed");
+      o<<",\"eventSequence\":";number(o,t.event);
+      o<<",\"frameSequence\":";nullable(o,t.frame,t.frame!=0);
+      o<<",\"submitHostTime\":";nullable(o,t.host,t.success);
+    }else if(r.kind==TraceKind::Input){const auto& i=r.data.input;const auto& e=i.event;
+      if(timing_){
+        const bool accepted=i.disposition==TraceDisposition::Accepted;
+        o<<",\"correctedSongTime\":";nullable(o,i.corrected,i.valid&MappedValue);
+        o<<",\"acceptedHostTime\":";nullable(o,i.acceptedHost,accepted);
+        o<<",\"hit\":";
+        if(accepted && e.raw.phase==InputPhase::Down)o<<(i.hit?"true":"false");
+        else o<<"null";
+      }
       o<<",\"eventSequence\":";number(o,e.trace.event);o<<",\"batchSequence\":";nullable(o,e.trace.batch,e.trace.batch!=0);o<<",\"pointIndex\":";if(e.trace.batch)o<<e.trace.point;else o<<"null";
       o<<",\"pointerId\":"<<e.raw.pointerId<<",\"phase\":";quoted(o,phases[phaseIndex(e.raw.phase)]);o<<",\"rawPhase\":"<<static_cast<uint32_t>(e.raw.phase)<<",\"position\":{\"x\":";floating(o,e.raw.position.x);o<<",\"y\":";floating(o,e.raw.position.y);o<<"},\"rawHostTime\":";number(o,e.raw.hostTime);o<<",\"receiveHostTime\":";number(o,e.trace.received);
       o<<",\"consumeHostTime\":";nullable(o,i.consumed,i.valid&ConsumeValue);o<<",\"mappedSongTime\":";nullable(o,i.mapped,i.valid&MappedValue);o<<",\"mappingSampleSequence\":";nullable(o,sequence(i.sample),i.sample!=0);
@@ -299,7 +344,13 @@ void InputTrace::writeJson(std::ostream& o) const{
   o<<"],\"captureDropped\":";number(o,summary_.platformDropped+summary_.sessionDropped);o<<",\"captureDroppedBySource\":{\"platform\":";number(o,summary_.platformDropped);o<<",\"session\":";number(o,summary_.sessionDropped);o<<"},\"platformQueueDropped\":";number(o,summary_.platformQueueDropped);o<<",\"sessionQueueDropped\":";number(o,summary_.sessionQueueDropped);
   o<<",\"ingressCount\":";number(o,summary_.ingress);o<<",\"acceptedCount\":";number(o,summary_.accepted);o<<",\"rejectedCount\":";number(o,summary_.rejected);o<<",\"clearedCount\":";number(o,summary_.cleared);o<<",\"pendingAtEnd\":";number(o,summary_.pending);o<<",\"pendingEventSequences\":[";comma=false;
   for(size_t id=0;id<capacity;++id)if((eventStates_[id]&3)==1){if(comma)o<<',';comma=true;number(o,id+1);}
-  o<<"],\"complete\":"<<(summary_.complete?"true":"false")<<",\"incompleteReasons\":[";comma=false;
+  o<<"]";
+  if(timing_){
+    o<<",\"previewDropped\":";number(o,previewDropped_);
+    o<<",\"failedFrames\":";
+    number(o,failedFrames_);
+  }
+  o<<",\"complete\":"<<(summary_.complete?"true":"false")<<",\"incompleteReasons\":[";comma=false;
   const auto flags=issues_.load();for(unsigned i=1;i<sizeof(errors)/sizeof(*errors);++i)if(flags&(uint32_t{1}<<i)){if(comma)o<<',';comma=true;quoted(o,errors[i]);}o<<"]}\n";
 }
 CaptureError InputTrace::exportCapture(const std::string& path) const{

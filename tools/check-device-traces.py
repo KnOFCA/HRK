@@ -23,7 +23,9 @@ def verify(trace):
     summary = rows[-1]
     assert rows[0]['runId'] == run and summary['complete'] and summary['captureDropped']=='0'
     accepted = [r for r in rows if r.get('disposition')=='accepted']
-    assert replay.read_bytes()[32:] == b''.join(struct.pack('<qIIff', int(e['mappedSongTime']),
+    time_key = ('correctedSongTime' if rows[0]['captureConfig']['policy'] == 'v0.1.3-timing'
+                else 'mappedSongTime')
+    assert replay.read_bytes()[32:] == b''.join(struct.pack('<qIIff', int(e[time_key]),
         e['pointerId'], e['rawPhase'], e['position']['x'], e['position']['y']) for e in accepted)
     head = subprocess.check_output([args.bin/'hrk_headless',chart,audio,replay])
     assert json.loads(head)==device

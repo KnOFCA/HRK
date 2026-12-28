@@ -1,6 +1,10 @@
 # HRK 测试策略
 
-## v0.1.2 规划
+## v0.1.3 S4
+
+[时钟与校准测试计划](specs/product/timing-calibration/test-plan.md)覆盖漂移及延迟复算、试校、时间补偿、提示隔离、跨版本回放与真机性能。验收见[规格 §6](specs/product/timing-calibration/spec.md)。TEST-001～008 PASS，见[验证记录](specs/product/timing-calibration/validation.md)。
+
+## v0.1.2 已签收
 
 [运行时可靠性测试计划](specs/product/runtime-reliability/test-plan.md)覆盖故障注入、时钟边界、控制命令交错、生命周期及兼容性回归。验收见[规格 §6](specs/product/runtime-reliability/spec.md)。TEST-001～008 已通过，实测与限制见[验证记录](specs/product/runtime-reliability/validation.md)。
 

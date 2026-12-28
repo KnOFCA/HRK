@@ -1,0 +1,96 @@
+{
+  "runId": "injected-1798456852035",
+  "output": "unknown",
+  "pendingPeak": 16,
+  "inputOffsetMs": 0,
+  "visualOffsetMs": 0,
+  "previewEnabled": true,
+  "watermarkDelayMs": 40,
+  "nominalWaitFromMappingMs": 40,
+  "actualRefreshHz": "unknown",
+  "complete": true,
+  "captureDropped": "0",
+  "failedFrames": "0",
+  "previewDropped": "0",
+  "segments": [
+    {
+      "epoch": "1",
+      "total": 786,
+      "valid": 785,
+      "failed": 0,
+      "duplicate": 1,
+      "hostNonIncreasing": 0,
+      "songRegression": 0,
+      "stalled": 0,
+      "residualMs": -37.85,
+      "ppm": -4685.6527417567795,
+      "jitter": {
+        "valid": 784,
+        "p50Ms": 1.704844,
+        "p95Ms": 3.371875,
+        "p99Ms": 3.753125,
+        "maxMs": 35.520469
+      },
+      "firstDeltaMs": -35.520469
+    }
+  ],
+  "rawToReceive": {
+    "total": 2,
+    "valid": 0,
+    "p50Ms": null,
+    "p95Ms": null,
+    "p99Ms": null,
+    "maxMs": null,
+    "negative": 0,
+    "missing": {
+      "unknownClock": 2
+    }
+  },
+  "receiveToConsume": {
+    "total": 2,
+    "valid": 2,
+    "p50Ms": 1.532032,
+    "p95Ms": 12.551719,
+    "p99Ms": 12.551719,
+    "maxMs": 12.551719,
+    "negative": 0,
+    "missing": {}
+  },
+  "consumeToAccept": {
+    "total": 2,
+    "valid": 2,
+    "p50Ms": 29.827656,
+    "p95Ms": 29.833125,
+    "p99Ms": 29.833125,
+    "maxMs": 29.833125,
+    "negative": 0,
+    "missing": {}
+  },
+  "receiveToPreview": {
+    "total": 2,
+    "valid": 2,
+    "p50Ms": 2.481563,
+    "p95Ms": 13.502344,
+    "p99Ms": 13.502344,
+    "maxMs": 13.502344,
+    "negative": 0,
+    "missing": {}
+  },
+  "acceptToResult": {
+    "total": 2,
+    "valid": 0,
+    "p50Ms": null,
+    "p95Ms": null,
+    "p99Ms": null,
+    "maxMs": null,
+    "negative": 0,
+    "missing": {
+      "noHit": 1,
+      "noVisual": 1
+    }
+  },
+  "previewBeforeAccept": 2,
+  "firstFrame": 2,
+  "eligible": 2,
+  "sameSchedule": true
+}

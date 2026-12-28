@@ -1,0 +1,14 @@
+from device import click, snap, time
+for mode,perfect,miss in [('AutoPlay',4,0),('Replay',3,1),('Play',0,4)]:
+    click(mode)
+    time.sleep(.6)
+    def check(when,t,p,m):
+        ui=snap('standard-'+mode+'-'+when)
+        texts=[n.get('text') for n in ui]
+        for text in [t+' s','PERFECT '+str(p),'MISS '+str(m),'Score '+str(100*p),'Native: Ok']:
+            assert text in texts, (text,texts)
+    check('ready','0.000',0,0)
+    click('开始')
+    time.sleep(8.7)
+    check('done','8.000',perfect,miss)
+print('Reload PASS')

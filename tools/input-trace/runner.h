@@ -88,11 +88,43 @@ struct RecordedClock final : hrk::MonotonicClock {
     return index < samples.size() ? samples[index] : 0;
   }
 };
-inline Run runTrace(const Records &input, const std::string &chartBytes,
+// Drawing does not participate in the audio schedule. Keep the original
+// trace intact and translate record references in the decision-only view.
+inline Records decisionView(const Records& source) {
+  Records out;
+  std::map<std::string,std::string> refs;
+  size_t sessionSeq=0;
+  for(const auto& row:source){
+    if(row.at("kind").value=="timing")continue;
+    out.push_back(row);
+    auto& r=out.back();
+    refs.emplace(r.at("recordSequence").value,std::to_string(out.size()));
+    r.at("recordSequence")=std::to_string(out.size());
+    if(r.object.count("source") && r.at("source").value=="session")
+      r.at("sourceSequence")=std::to_string(++sessionSeq);
+    for(const auto* key:{"mappingSampleSequence","controlSequence"})
+      if(r.object.count(key) && !r.at(key).null())
+        r.at(key)=refs.at(r.at(key).value);
+  }
+  out.back().at("failedFrames")="0";
+  out.back().at("previewDropped")="0";
+  return out;
+}
+inline Run runTrace(const Records &source, const std::string &chartBytes,
                     const std::string &audioBytes, bool verify = true,
                     const std::string &replayBytes = {}) {
   using namespace hrk;
-  validateTrace(input);
+  validateTrace(source);
+  const auto& config=source.front().at("captureConfig");
+  const bool timing=config.at("policy").value=="v0.1.3-timing";
+  Records decisions;
+  TimingSettings settings;
+  if(timing){
+    decisions=decisionView(source);
+    settings.inputMs=timingOffset(config.at("inputOffsetMs"));
+    settings.visualMs=timingOffset(config.at("visualOffsetMs"));
+  }
+  const auto& input=timing?decisions:source;
   // Raw event timestamps may be invalid evidence. Injected successful audio
   // values, however, must stay in the platform contract to avoid arithmetic UB.
   for (const auto &r : input) {
@@ -114,7 +146,7 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
   insist(sha256(chartBytes) == provenance.at("chartSha256").value &&
              sha256(audioBytes) == provenance.at("audioSha256").value,
          "TraceAssetMismatch", "Chart/audio hash mismatch");
-  const bool extended =
+  const bool extended = timing ||
       input.front().at("captureConfig").at("policy").value == "v0.1.2-runtime";
   RuntimeMode mode = RuntimeMode::Play;
   Replay replay;
@@ -393,7 +425,7 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
         } else
           loadResult =
               session.load(chart, pcm, mode,
-                           mode == RuntimeMode::Replay ? &replay : nullptr);
+                           mode == RuntimeMode::Replay ? &replay : nullptr,settings);
       } else if (extended &&
                  (name == "surface_create" || name == "surface_resize")) {
         InputTrace::Scope scope(&trace, operation(name), host);
@@ -500,6 +532,7 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
   insist(trace.exportCapture(file.string()) == CaptureError::Ok, "TraceIoError",
          "Cannot export replay trace");
   auto actual = readTrace(file);
+  if(timing)actual.front().at("captureConfig").at("previewEnabled")=config.at("previewEnabled");
   validateTrace(actual);
   for (auto &r : actual)
     if (r.at("kind").value == "input")
@@ -520,7 +553,7 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
             observed.at("position").at(axis) = expected.at("position").at(axis);
         }
       }
-      for (const auto &k : {"hostTime", "consumeHostTime"})
+      for (const auto &k : {"hostTime", "consumeHostTime", "acceptedHostTime"})
         if (expected.object.count(k) && expected.at("kind").value != "runtime")
           observed.at(k) = expected.at(k);
       auto diff = compareResults(expected, observed);

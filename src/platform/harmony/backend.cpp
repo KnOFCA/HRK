@@ -16,6 +16,10 @@ Error OHAudioBackend::create(){
   ok=ok && OH_AudioStreamBuilder_SetLatencyMode(builder,AUDIOSTREAM_LATENCY_MODE_FAST)==AUDIOSTREAM_SUCCESS;
   ok=ok && OH_AudioStreamBuilder_SetRendererInfo(builder,AUDIOSTREAM_USAGE_GAME)==AUDIOSTREAM_SUCCESS;
   ok=ok && OH_AudioStreamBuilder_SetRendererCallback(builder,callbacks,this)==AUDIOSTREAM_SUCCESS;
+  if(watchRoute_)ok=ok && OH_AudioStreamBuilder_SetRendererOutputDeviceChangeCallback(builder,
+    [](OH_AudioRenderer*,void* context,OH_AudioStream_DeviceChangeReason){
+      static_cast<OHAudioBackend*>(context)->signals_.error();
+    },this)==AUDIOSTREAM_SUCCESS;
   ok=ok && OH_AudioStreamBuilder_GenerateRenderer(builder,&renderer_)==AUDIOSTREAM_SUCCESS;
   OH_AudioStreamBuilder_Destroy(builder);return ok?Error::Ok:Error::BackendFailure;
 }
@@ -105,7 +109,12 @@ void GlesRenderBackend::destroy(){
 }
 void GlesRenderBackend::resize(uint32_t w,uint32_t h){width_=w;height_=h;if(begin()){glViewport(0,0,static_cast<GLsizei>(w),static_cast<GLsizei>(h));eglMakeCurrent(display_,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);}}
 bool GlesRenderBackend::begin(){return display_!=EGL_NO_DISPLAY && surface_!=EGL_NO_SURFACE && eglMakeCurrent(display_,surface_,surface_,context_);}
-void GlesRenderBackend::end(){eglSwapBuffers(display_,surface_);eglMakeCurrent(display_,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);}
+void GlesRenderBackend::end(){
+  const auto swapped = eglSwapBuffers(display_,surface_);
+  submission={swapped==EGL_TRUE,swapped==EGL_TRUE && trace_ && trace_->timing()?monotonicNow():0};
+  if (swapped != EGL_TRUE && trace_) trace_->failedFrame();
+  eglMakeCurrent(display_,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);
+}
 void GlesRenderBackend::clear(Color c){glClearColor(c.r,c.g,c.b,c.a);glClear(GL_COLOR_BUFFER_BIT);}
 void GlesRenderBackend::sprite(const SpriteDrawCommand& c){
   float left=2*c.position.x-1-c.size.x,right=left+2*c.size.x,top=1-2*c.position.y+c.size.y,bottom=top-2*c.size.y;

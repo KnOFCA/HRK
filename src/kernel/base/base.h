@@ -33,6 +33,15 @@ struct Failure : std::runtime_error {
 };
 inline void require(bool condition, Error error) { if (!condition) throw Failure(error); }
 inline bool validTime(TimeNs t) { return t >= 0 && t <= maxTime; }
+struct TimingSettings {
+  int inputMs=0, visualMs=0;
+  bool preview=false;
+  bool valid() const { return inputMs>=-150 && inputMs<=150 && visualMs>=-150 && visualMs<=150; }
+  bool operator==(const TimingSettings& other) const {
+    return inputMs==other.inputMs && visualMs==other.visualMs && preview==other.preview;
+  }
+};
+struct FrameSubmission { bool success=false; TimeNs host=0; };
 struct Vec2 { float x = 0; float y = 0; };
 inline bool validPosition(Vec2 p) {
   return std::isfinite(p.x) && std::isfinite(p.y) && p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1;

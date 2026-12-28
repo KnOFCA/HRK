@@ -1,0 +1,28 @@
+Internal ctest changing into directory: D:/Source/harmonyOSAPP/HRK/build/host
+Test project D:/Source/harmonyOSAPP/HRK/build/host
+      Start  9: hrk_trace_cli
+      Start  8: hrk_policy_test
+      Start  3: hrk_calibration_tests
+ 1/11 Test  #3: hrk_calibration_tests ............   Passed    6.76 sec
+      Start  5: hrk_input_trace_tests
+ 2/11 Test  #5: hrk_input_trace_tests ............   Passed   10.71 sec
+      Start  6: hrk_runtime_trace
+ 3/11 Test  #6: hrk_runtime_trace ................   Passed    5.17 sec
+      Start  7: hrk_replay_matrix
+ 4/11 Test  #7: hrk_replay_matrix ................   Passed    1.42 sec
+      Start  2: hrk_tests
+ 5/11 Test  #2: hrk_tests ........................   Passed    1.49 sec
+      Start  4: hrk_timing_trace
+ 6/11 Test  #4: hrk_timing_trace .................   Passed    0.28 sec
+      Start  1: hrk_runtime_faults
+ 7/11 Test  #1: hrk_runtime_faults ...............   Passed    0.58 sec
+      Start 11: hrk_headless_fixture
+ 8/11 Test #11: hrk_headless_fixture .............   Passed    0.07 sec
+      Start 10: hrk_architecture
+ 9/11 Test #10: hrk_architecture .................   Passed    0.07 sec
+10/11 Test  #8: hrk_policy_test ..................   Passed   44.79 sec
+11/11 Test  #9: hrk_trace_cli ....................   Passed   82.14 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =  82.14 sec

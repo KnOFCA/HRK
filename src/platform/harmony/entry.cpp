@@ -1,5 +1,6 @@
 #include "platform/harmony/backend.h"
 #include "app/composition.h"
+#include "app/calibration.h"
 #include "app/runtime_control.h"
 #include "kernel/diagnostics/frames.h"
 #include <napi/native_api.h>
@@ -20,12 +21,67 @@ struct ControlObservation {
 };
 struct State {
  std::mutex control;OHAudioBackend audio;HarmonyInputBackend input;GlesRenderBackend render;
+ HarmonyInputBackend trialInput;
+ std::unique_ptr<OHAudioBackend> trialAudio;
+ Calibration calibration;
+ std::atomic<bool> trying{false};
+ int visual=0;
+ bool complete=false, interrupted=false;
+ void endTrial(bool success){
+   trying=false;
+   trialAudio.reset();
+   complete=success;
+   interrupted=!success;
+ }
+ Error startTrial(int offset){
+   if(!app.idle() || trying || !component || app.inputTrace().active())return Error::InvalidState;
+   complete=interrupted=false;
+   calibration={};
+   visual=offset;
+   audio.stop();
+   trialInput.clear();
+   try {
+     trialAudio=std::make_unique<OHAudioBackend>();
+     trialAudio->watchRoute();
+     if(trialAudio->load(Calibration::clicks())!=Error::Ok || trialAudio->start()!=Error::Ok){
+       endTrial(false);return Error::BackendFailure;
+     }
+   } catch(...) {endTrial(false);return Error::BackendFailure;}
+   calibration.begin(monotonicNow());
+   trying=true;
+   return Error::Ok;
+ }
+ void trialFrame(){
+   TimeNs host=0,song=0;
+   if(trialAudio->takeSignal()!=AudioSignal::None || !trialAudio->clockSample(host,song) ||
+      !calibration.synchronize(host,song,monotonicNow())){endTrial(false);return;}
+   RawInputEvent raw;
+   while(trialInput.poll(raw)){
+     if(!calibration.consume(raw)){endTrial(false);return;}
+   }
+   if(song>=Calibration::duration){endTrial(true);return;}
+   if(render.begin()){
+     const auto t=std::clamp(song+visual*ms,TimeNs{0},Calibration::duration);
+     const auto beat=(t+Calibration::period/2)/Calibration::period;
+     const bool pulse=beat>=1 && beat<=20 && std::abs(t-beat*Calibration::period)<55*ms;
+     render.clear({.04f,.09f,.15f,1});
+     const float size=pulse?.28f:.17f;
+     render.sprite({{.5f,.5f},{size,size},beat<=4?Color{1,.72f,.25f,1}:Color{.2f,.88f,.76f,1}});
+     render.sprite({{.5f,.88f},{static_cast<float>(song)/Calibration::duration,.012f},{.6f,.9f,1,1}});
+     render.end();
+   }
+ }
  FrameCapture capture;HarmonyFrameScheduler scheduler;
  MonotonicClock progressClock;Composition app{audio, &progressClock};
  uint64_t surfaceCreates=0,surfaceDestroys=0,surfaceResizes=0;OH_NativeXComponent* component=nullptr;Error lastError=Error::Ok;std::atomic<uint64_t> skippedFrames{0};
- State(){input.setTrace(&app.inputTrace());}
+ State(){input.setTrace(&app.inputTrace());render.setTrace(&app.inputTrace());}
 
  Error dispatch(TraceOperation op, std::optional<TimeNs> target = std::nullopt) {
+   if(trying){
+     if(op==TraceOperation::Background || op==TraceOperation::Stop || op==TraceOperation::SurfaceDestroy)
+       endTrial(false);
+     else return Error::InvalidState;
+   }
    lastError = runControl(app.session(), input, op, monotonicNow(), target, [&] {
      if (op == TraceOperation::SurfaceDestroy) {
        render.destroy();
@@ -48,6 +104,7 @@ struct State {
 State& state(){static State value;return value;}
 void frame(OH_NativeXComponent*,uint64_t timestamp,uint64_t){
  auto& v=state();std::unique_lock<std::mutex> guard(v.control,std::try_to_lock);if(!guard.owns_lock()){++v.skippedFrames;return;}
+ if(v.trying){v.trialFrame();return;}
  auto& s=v.app.session();v.capture.observe(static_cast<TimeNs>(timestamp));
  const auto signal = v.audio.takeSignal();
  if (signal != AudioSignal::None)
@@ -57,7 +114,7 @@ void frame(OH_NativeXComponent*,uint64_t timestamp,uint64_t){
    const auto error=s.update(&v.input.queue());
    if(error!=Error::Ok)v.lastError=error;
  }
- s.render(v.render,static_cast<TimeNs>(timestamp));
+ s.render(v.render,static_cast<TimeNs>(timestamp),&v.render.submission);
 }
 void created(OH_NativeXComponent* component,void* window){
  auto& v=state();std::lock_guard<std::mutex> guard(v.control);uint64_t w=0,h=0;
@@ -74,14 +131,54 @@ void destroyed(OH_NativeXComponent* component,void*) {
  std::lock_guard<std::mutex> guard(v.control);
  v.dispatch(TraceOperation::SurfaceDestroy);
 }
-void touched(OH_NativeXComponent* c,void* w){state().input.touch(c,w);}
+void touched(OH_NativeXComponent* c,void* w){
+ auto& v=state();
+ (v.trying.load()?v.trialInput:v.input).touch(c,w);
+}
 napi_value string(napi_env env,const std::string& text){napi_value v=nullptr;napi_create_string_utf8(env,text.c_str(),text.size(),&v);return v;}
 std::string readString(napi_env env,napi_value v,size_t limit=16*1024*1024){size_t n=0;require(napi_get_value_string_utf8(env,v,nullptr,0,&n)==napi_ok && n<=limit,Error::InvalidArgument);std::string s(n+1,'\0');require(napi_get_value_string_utf8(env,v,s.data(),s.size(),&n)==napi_ok,Error::InvalidArgument);s.resize(n);return s;}
 std::vector<uint8_t> readBuffer(napi_env env,napi_value v){void* p=nullptr;size_t n=0;require(napi_get_arraybuffer_info(env,v,&p,&n)==napi_ok && n<=128*1024*1024,Error::InvalidArgument);if(!n)return {};return {static_cast<uint8_t*>(p),static_cast<uint8_t*>(p)+n};}
+napi_value setTiming(napi_env env,napi_callback_info info){
+ size_t count=4;napi_value args[4];double b=0,d=0;bool preview=false;
+ if(napi_get_cb_info(env,info,&count,args,nullptr,nullptr)!=napi_ok || count!=3 ||
+    napi_get_value_double(env,args[0],&b)!=napi_ok || napi_get_value_double(env,args[1],&d)!=napi_ok ||
+    napi_get_value_bool(env,args[2],&preview)!=napi_ok)return string(env,"InvalidArgument");
+ auto& v=state();std::lock_guard<std::mutex> guard(v.control);
+ return string(env,errorName(v.app.setTiming(b,d,preview,v.trying)));
+}
+napi_value trial(napi_env env,napi_callback_info info){
+ size_t count=2;napi_value args[2];double visual=0;
+ if(napi_get_cb_info(env,info,&count,args,nullptr,nullptr)!=napi_ok || count>1)
+   return string(env,"InvalidArgument");
+ auto& v=state();std::lock_guard<std::mutex> guard(v.control);
+ if(!count){
+   if(v.trying)v.endTrial(false);
+   v.complete=v.interrupted=false;
+   return string(env,"Ok");
+ }
+ if(napi_get_value_double(env,args[0],&visual)!=napi_ok || !std::isfinite(visual) ||
+    std::trunc(visual)!=visual || std::abs(visual)>150)return string(env,"InvalidArgument");
+ return string(env,errorName(v.startTrial(static_cast<int>(visual))));
+}
+napi_value timingStatus(napi_env env,napi_callback_info){
+ auto& v=state();std::lock_guard<std::mutex> guard(v.control);
+ const auto settings=v.app.settings();
+ const auto& c=v.calibration;
+ const auto result=c.result();
+ std::ostringstream out;out.imbue(std::locale::classic());out<<std::boolalpha
+   <<"{\"input\":"<<settings.inputMs<<",\"visual\":"<<settings.visualMs<<",\"preview\":"<<settings.preview
+   <<",\"running\":"<<v.trying.load()<<",\"complete\":"<<v.complete<<",\"interrupted\":"<<v.interrupted
+   <<",\"valid\":"<<c.valid<<",\"duplicates\":"<<c.duplicates<<",\"outside\":"<<c.outside
+   <<",\"mad\":"<<result.mad<<",\"suggestion\":"<<result.suggestion
+   <<",\"usable\":"<<(v.complete && result.usable)<<"}";
+ return string(env,out.str());
+}
 napi_value initialize(napi_env env,napi_callback_info info){
  try{size_t count=4;napi_value args[4];require(napi_get_cb_info(env,info,&count,args,nullptr,nullptr)==napi_ok && count==4,Error::InvalidArgument);
   auto chart=readString(env,args[0]);auto bytes=readBuffer(env,args[1]);auto replay=readBuffer(env,args[3]);int32_t mode=0;require(napi_get_value_int32(env,args[2],&mode)==napi_ok && mode>=0 && mode<=2,Error::InvalidArgument);
-  auto& v=state();std::lock_guard<std::mutex> guard(v.control);ControlObservation observe(v.app.session(),TraceOperation::Load);v.app.session().stop();v.input.clear();v.lastError=v.app.load(chart,bytes,static_cast<RuntimeMode>(mode),replay);observe.result=v.lastError;return string(env,errorName(v.lastError));
+  auto& v=state();std::lock_guard<std::mutex> guard(v.control);
+  if(v.trying)return string(env,"InvalidState");
+  ControlObservation observe(v.app.session(),TraceOperation::Load);v.app.session().stop();v.input.clear();v.lastError=v.app.load(chart,bytes,static_cast<RuntimeMode>(mode),replay);observe.result=v.lastError;return string(env,errorName(v.lastError));
  }catch(const std::exception& e){return string(env,e.what());}
 }
 napi_value command(napi_env env,napi_callback_info info){
@@ -101,7 +198,7 @@ napi_value command(napi_env env,napi_callback_info info){
 }
 napi_value status(napi_env env,napi_callback_info){
  auto& v=state();std::lock_guard<std::mutex> guard(v.control);auto& s=v.app.session();auto score=s.score();auto d=s.diagnostics();
- std::ostringstream out;out.imbue(std::locale::classic());out<<"{\"time\":"<<seconds(s.time())<<",\"state\":"<<static_cast<int>(s.state())<<",\"score\":"<<score.value<<",\"perfect\":"<<score.perfect<<",\"miss\":"<<score.miss<<",\"fps\":"<<d.fps<<",\"frames\":"<<d.frames<<",\"inputs\":"<<d.inputs<<",\"rejected\":"<<d.rejectedInputs<<",\"maxInputDelayMs\":"<<milliseconds(d.maxInputDelay)<<",\"overflow\":"<<v.input.dropped()+s.overflowCount()<<",\"error\":\""<<errorName(v.lastError)<<"\""
+ std::ostringstream out;out.imbue(std::locale::classic());out<<"{\"time\":"<<seconds(s.time())<<",\"state\":"<<static_cast<int>(s.state())<<",\"score\":"<<score.value<<",\"perfect\":"<<score.perfect<<",\"miss\":"<<score.miss<<",\"fps\":"<<d.fps<<",\"frames\":"<<d.frames<<",\"inputs\":"<<d.inputs<<",\"rejected\":"<<d.rejectedInputs<<",\"pendingPeak\":"<<d.pendingPeak<<",\"previewDropped\":"<<d.previewDropped<<",\"maxInputDelayMs\":"<<milliseconds(d.maxInputDelay)<<",\"overflow\":"<<v.input.dropped()+s.overflowCount()<<",\"error\":\""<<errorName(v.lastError)<<"\""
    <<",\"faultCause\":\""<<faultName(s.faultCause())<<"\""
    <<",\"pauseFailed\":"<<(s.pauseFailed()?"true":"false")<<"}";
  return string(env,out.str());
@@ -128,7 +225,7 @@ napi_value beginCapture(napi_env env,napi_callback_info info){
   TraceHeader h;h.runId=field("runId");h.sourceRevision=field("sourceRevision");h.specRevision=field("specRevision");h.policyVersion=field("policyVersion");h.buildMode=field("buildMode");h.deviceModel=field("deviceModel");h.osVersion=field("osVersion");h.chartSha256=field("chartSha256");h.audioSha256=field("audioSha256");h.origin=field("origin");
   napi_value refresh=nullptr;napi_valuetype type=napi_undefined;require(napi_get_named_property(env,args[0],"actualRefreshHz",&refresh)==napi_ok && napi_typeof(env,refresh,&type)==napi_ok,Error::InvalidArgument);
   if(type!=napi_null)require(napi_get_value_double(env,refresh,&h.actualRefreshHz)==napi_ok && h.actualRefreshHz>0,Error::InvalidArgument);
-  auto& v=state();std::lock_guard<std::mutex> guard(v.control);h.inputDeliveryGrace=v.audio.inputDeliveryGrace();return string(env,captureErrorName(v.app.beginCapture(h)));
+  auto& v=state();std::lock_guard<std::mutex> guard(v.control);if(v.trying)return string(env,"CaptureInvalidState");h.inputDeliveryGrace=v.audio.inputDeliveryGrace();return string(env,captureErrorName(v.app.beginCapture(h)));
  }catch(const std::exception&){return string(env,captureErrorName(CaptureError::CaptureInvalidState));}
 }
 napi_value endCapture(napi_env env,napi_callback_info){auto& v=state();std::lock_guard<std::mutex> guard(v.control);return string(env,captureErrorName(v.app.endCapture()));}
@@ -137,8 +234,12 @@ napi_value exportCapture(napi_env env,napi_callback_info info){
  catch(const std::exception&){return string(env,captureErrorName(CaptureError::CaptureExportFailed));}
 }
 napi_value init(napi_env env,napi_value exports){
- napi_property_descriptor properties[]={{"initialize",nullptr,initialize,nullptr,nullptr,nullptr,napi_default,nullptr},{"command",nullptr,command,nullptr,nullptr,nullptr,napi_default,nullptr},{"status",nullptr,status,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportReplay",nullptr,exportReplay,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportResult",nullptr,exportResult,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportMetrics",nullptr,exportMetrics,nullptr,nullptr,nullptr,napi_default,nullptr},{"beginCapture",nullptr,beginCapture,nullptr,nullptr,nullptr,napi_default,nullptr},{"endCapture",nullptr,endCapture,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportCapture",nullptr,exportCapture,nullptr,nullptr,nullptr,napi_default,nullptr}};
- napi_define_properties(env,exports,9,properties);
+ napi_property_descriptor properties[]={
+   {"setTiming",nullptr,setTiming,nullptr,nullptr,nullptr,napi_default,nullptr},
+   {"trial",nullptr,trial,nullptr,nullptr,nullptr,napi_default,nullptr},
+   {"timingStatus",nullptr,timingStatus,nullptr,nullptr,nullptr,napi_default,nullptr},
+   {"initialize",nullptr,initialize,nullptr,nullptr,nullptr,napi_default,nullptr},{"command",nullptr,command,nullptr,nullptr,nullptr,napi_default,nullptr},{"status",nullptr,status,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportReplay",nullptr,exportReplay,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportResult",nullptr,exportResult,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportMetrics",nullptr,exportMetrics,nullptr,nullptr,nullptr,napi_default,nullptr},{"beginCapture",nullptr,beginCapture,nullptr,nullptr,nullptr,napi_default,nullptr},{"endCapture",nullptr,endCapture,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportCapture",nullptr,exportCapture,nullptr,nullptr,nullptr,napi_default,nullptr}};
+ napi_define_properties(env,exports,sizeof(properties)/sizeof(properties[0]),properties);
  napi_value object=nullptr;OH_NativeXComponent* component=nullptr;
  if(napi_get_named_property(env,exports,OH_NATIVE_XCOMPONENT_OBJ,&object)==napi_ok && napi_unwrap(env,object,reinterpret_cast<void**>(&component))==napi_ok && component){
   static OH_NativeXComponent_Callback callbacks{created,changed,destroyed,touched};OH_NativeXComponent_RegisterCallback(component,&callbacks);

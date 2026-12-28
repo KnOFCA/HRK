@@ -383,7 +383,14 @@ inline void validateRuntime(const Records &records) {
   insist(loaded, "TraceIncomplete", "Missing runtime load");
 }
 
-inline void schema(const Json &r, bool extended = false) {
+inline int timingOffset(const Json& value) {
+  insist(value.type==Json::Number, "TraceInvalidSchema","Expected integer offset");
+  const auto n=intValue(Json(value.value));
+  insist(n>=-150 && n<=150,"TraceInvalidValue","Offset outside range");
+  return static_cast<int>(n);
+}
+
+inline void schema(const Json &r, bool extended = false, bool timing = false) {
   strings(r);
   const auto kind = r.at("kind").str();
   const std::string common = "kind recordSequence ",
@@ -396,7 +403,21 @@ inline void schema(const Json &r, bool extended = false) {
                 "position rawHostTime receiveHostTime consumeHostTime "
                 "mappedSongTime mappingSampleSequence watermarkBefore "
                 "watermarkAfter songNow stage disposition error reason "
-                "rawPhase actionSequence controlSequence updateSequence");
+                "rawPhase actionSequence controlSequence updateSequence" +
+                (timing ? " correctedSongTime acceptedHostTime hit" : ""));
+  else if (kind=="timing" && timing) {
+    keys(r,common+runtime+"eventSequence metric frameSequence submitHostTime");
+    enumeration(r,"metric","preview previewFailed result resultFailed overflow");
+    insist(r.at("source").str()=="session","TraceInvalidValue","Timing source",r);
+    const auto& metric=r.at("metric").value;
+    insist((metric=="overflow")==r.at("frameSequence").null() &&
+           (metric=="preview" || metric=="result")==!r.at("submitHostTime").null(),
+           "TraceInvalidSchema","Timing null pattern",r);
+    if(!r.at("frameSequence").null())
+      insist(uintValue(r.at("frameSequence"))>0,"TraceInvalidValue","Zero frame",r);
+    if(!r.at("submitHostTime").null())
+      insist(intValue(r.at("submitHostTime"))>=0,"TraceInvalidValue","Negative host",r);
+  }
   else if (kind == "clock")
     keys(r, common + runtime +
                 "sampleHostTime sampleSongTime sampleSuccess query caller "
@@ -418,7 +439,8 @@ inline void schema(const Json &r, bool extended = false) {
                 "countsByPhaseAndReason captureDropped pendingAtEnd complete "
                 "ingressCount acceptedCount rejectedCount clearedCount "
                 "captureDroppedBySource platformQueueDropped "
-                "sessionQueueDropped pendingEventSequences incompleteReasons");
+                "sessionQueueDropped pendingEventSequences incompleteReasons" +
+                (timing ? " previewDropped failedFrames" : ""));
   else
     throw Problem("TraceInvalidSchema", "Unknown record kind", {}, "kind");
   const std::set<std::string> us = {
@@ -487,7 +509,8 @@ inline void schema(const Json &r, bool extended = false) {
     insist(hz.null() || (hz.type == Json::Number && std::stod(hz.value) > 0),
            "TraceInvalidValue", "Invalid refresh rate", r, "actualRefreshHz");
     const auto &c = r.at("captureConfig");
-    insist((p.at("policyVersion").value == "v0.1.2-runtime") == extended,
+    insist((extended ? p.at("policyVersion").str()==c.at("policy").str()
+                     : !oneOf(p.at("policyVersion"),"v0.1.2-runtime v0.1.3-timing")),
            "TraceUnsupportedVersion", "Mixed runtime policies", r);
     insist(extended || c.at("policy").value == "v0.1.0-observe" ||
                c.at("policy").value == "v0.1.1-reorder",
@@ -496,7 +519,13 @@ inline void schema(const Json &r, bool extended = false) {
          std::string(
              "enabled platformCapacity sessionCapacity slotBytes "
              "memoryBudgetBytes hostClock timeUnit inputDeliveryGrace policy") +
-             (extended ? " stallTimeoutNs" : ""));
+             (extended ? " stallTimeoutNs" : "") +
+             (timing ? " inputOffsetMs visualOffsetMs previewEnabled" : ""));
+    if(timing){
+      timingOffset(c.at("inputOffsetMs"));
+      timingOffset(c.at("visualOffsetMs"));
+      c.at("previewEnabled").yes();
+    }
     insist(c.at("enabled").yes() &&
                uintValue(c.at("platformCapacity"), true) == 65536 &&
                uintValue(c.at("sessionCapacity"), true) == 65536 &&
@@ -527,7 +556,7 @@ inline void schema(const Json &r, bool extended = false) {
     enumeration(r, "disposition",
                 "observed queued pending accepted rejected cleared");
     enumeration(r, "error", errors);
-    enumeration(r, "reason", reasons, true);
+    enumeration(r, "reason", timing ? reasons+" calibration_out_of_range" : reasons, true);
     keys(r.at("position"), "x y");
     for (const auto &p : r.at("position").object)
       insist(p.second.type == Json::Number ||
@@ -611,7 +640,7 @@ inline void schema(const Json &r, bool extended = false) {
       keys(p, "phase disposition reason count");
       enumeration(p, "phase", "DOWN MOVE UP CANCEL UNKNOWN");
       enumeration(p, "disposition", "accepted rejected cleared");
-      enumeration(p, "reason", reasons, true);
+      enumeration(p, "reason", timing ? reasons+" calibration_out_of_range" : reasons, true);
       insist(uintValue(p.at("count")) > 0 &&
                  seen.insert(dump(p.at("phase")) + dump(p.at("disposition")) +
                              dump(p.at("reason")))
@@ -641,7 +670,7 @@ inline void schema(const Json &r, bool extended = false) {
             "watermarkBefore", "watermarkAfter", "songNow"})
         insist(r.at(k).null(), "TraceInvalidSchema",
                "Platform value must be null", r, k);
-    } else
+    } else if(kind!="timing")
       insist(!r.at("actionSequence").null(), "TraceMissingReference",
              "Missing action", r, "actionSequence");
   }
@@ -649,12 +678,18 @@ inline void schema(const Json &r, bool extended = false) {
 inline void validateTrace(const Records &records) {
   insist(records.size() >= 2, "TraceIncomplete", "Missing header/summary");
   insist(records.front().at("kind").value=="header","TraceIncomplete","Missing header");
-  const bool extended =
-      records.front().at("captureConfig").at("policy").value ==
-      "v0.1.2-runtime";
+  const auto& config=records.front().at("captureConfig");
+  const bool timing=config.at("policy").str()=="v0.1.3-timing";
+  const bool extended=timing || config.at("policy").value=="v0.1.2-runtime";
+  std::set<std::string> hints, results, dropped, failures;
+  std::set<std::pair<size_t,uint64_t>> failedFrames;
+  std::map<std::pair<size_t,uint64_t>,Json> submissions;
+  size_t loadIndex=0;
+  uint64_t lastFrame=0;
+  const int64_t bias=timing ? timingOffset(config.at("inputOffsetMs"))*1000000LL : 0;
   for (size_t i = 0; i < records.size(); ++i) {
     try {
-      schema(records[i], extended);
+      schema(records[i], extended, timing);
       insist(uintValue(records[i].at("recordSequence")) == i + 1,
              "TraceInvalidValue", "Non-contiguous records", records[i],
              "recordSequence");
@@ -705,6 +740,39 @@ inline void validateTrace(const Records &records) {
     if (extended)
       insist(src[platform ? 0 : 1] <= 65536, "TraceLimitExceeded",
              "Source capacity exceeded", r);
+    if(kind=="control" && r.object.count("mode")){++loadIndex;lastFrame=0;}
+    if(kind=="timing"){
+      const auto id=r.at("eventSequence").value, metric=r.at("metric").value;
+      insist(ingress.count(id) && ingress.at(id)->at("phase").value=="DOWN" &&
+             stages[id].count("session_enqueue") && uintValue(r.at("epoch"))==epoch,
+             "TraceMissingReference","Unlinked feedback",r);
+      const bool result=metric=="result" || metric=="resultFailed";
+      if(result)
+        insist(terminal.count(id) && terminal.at(id)->at("hit").yes(),
+               "TraceMissingReference","Result without hit",r);
+      else
+        insist(config.at("previewEnabled").yes() && !dropped.count(id) &&
+               (!terminal.count(id) || terminal.at(id)->at("disposition").value=="accepted"),
+               "TraceInvalidValue","Ineligible preview",r);
+      auto& submitted=result?results:hints;
+      insist(!submitted.count(id),"TraceInvalidValue","Repeated submission",r);
+      if(metric=="overflow"){dropped.insert(id);continue;}
+      const auto frame=uintValue(r.at("frameSequence"));
+      insist(frame>=lastFrame && !stack.empty() && stack.back()->at("kind").value=="control" &&
+             stack.back()->at("operation").value=="render",
+             "TraceInvalidValue","Timing outside ordered render",r);
+      lastFrame=frame;
+      auto key=std::make_pair(loadIndex,frame);
+      auto stamp=submissions.emplace(key,r.at("submitHostTime"));
+      insist(stamp.second || stamp.first->second==r.at("submitHostTime"),
+             "TraceInvalidValue","Inconsistent frame outcome",r);
+      if(r.at("submitHostTime").null()){
+        insist(failures.insert(id+":"+metric+":"+std::to_string(frame)).second,
+               "TraceInvalidValue","Duplicate failed frame",r);
+        failedFrames.insert(key);
+      }else submitted.insert(id);
+      continue;
+    }
     if (!platform) {
       auto a = uintValue(r.at("actionSequence"));
       insist(a == action || a == action + 1, "TraceIncomplete",
@@ -779,6 +847,28 @@ inline void validateTrace(const Records &records) {
     const bool reorder =
         extended || records.front().at("captureConfig").at("policy").value ==
                         "v0.1.1-reorder";
+    if(timing){
+      const bool accepted=r.at("disposition").value=="accepted";
+      const auto& host=r.at("acceptedHostTime");
+      insist(accepted!=host.null(),"TraceInvalidSchema","Acceptance time",r);
+      if(accepted)insist(intValue(host)>=0,"TraceInvalidValue","Negative acceptance",r);
+      if(accepted && r.at("phase").value=="DOWN")r.at("hit").yes();
+      else insist(r.at("hit").null(),"TraceInvalidSchema","Unexpected hit",r);
+      const auto& mappedTime=r.at("mappedSongTime");
+      const auto& corrected=r.at("correctedSongTime");
+      insist(mappedTime.null()==corrected.null(),"TraceInvalidSchema","Correction null pattern",r);
+      bool outside=false;
+      if(!mappedTime.null()){
+        const auto m=intValue(mappedTime);
+        insist(m>=0 && m<=86400000000000LL && intValue(corrected)==m-bias,
+               "TraceInvalidValue","Correction mismatch",r);
+        outside=m-bias<0 || m-bias>86400000000000LL;
+      }
+      const bool range=r.at("reason").value=="calibration_out_of_range";
+      insist((!outside || stage=="map" || range) &&
+             (!range || (outside && stages[id].count("map") && r.at("error").value=="InvalidArgument")),
+             "TraceInvalidValue","Invalid calibration rejection",r);
+    }
     if (r.at("reason").value == "reorder_full")
       insist(reorder && stages[id].count("map") &&
                  r.at("error").value == "QueueFull" &&
@@ -849,6 +939,10 @@ inline void validateTrace(const Records &records) {
     }
   }
   insist(stack.empty(), "TraceIncomplete", "Missing end boundary");
+  if(timing)
+    insist(uintValue(summary.at("previewDropped"))==dropped.size() &&
+           uintValue(summary.at("failedFrames"))>=failedFrames.size(),
+           "TraceIncomplete","Feedback totals",summary);
   if (extended)
     validateRuntime(records);
   std::set<std::string> pending;

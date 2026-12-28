@@ -34,6 +34,16 @@ build/host/Debug/hrk_headless.exe tests/data/charts/simple_sequence.json tests/d
 3. 启动后等待自动播放结束，在运行中第 7、22、37、54 秒用 `& $hd shell hidumper -s RenderService -a screen` 记录 activeMode。每轮保存包含安装结果、运行名及采样行的 run-on-60.log 等日志和同名基线 .metrics.json、.json、.replay 及开启时的 .jsonl。执行 `python tools/check-runtime-device.py <目录> --gate`。核对 60 个桶、测前时间戳提前量、开启时的健康轨迹、判定和 Replay。听感由现场人员另行确认。
 4. 换回普通签名包，同一进程依次加载 AutoPlay、内置 mixed Replay 和 Play。核对每次就绪归零、结束时间和得分。自动注入与手指输入分开登记。
 
+## v0.1.3 TASK-007
+
+先完成 Windows 和 Linux sanitizer 回归。使用同一实现、设备、谱面、PCM 和默认音量。以下命令使用前文的 $hd 与 $ide。每轮确认安装成功并冷启动，仅操作 HRK 应用。保存测试包哈希与源输入摘要。测试结束恢复普通签名包。
+
+1. 运行 `python tools/harmony/build-input-capture.py --deveco $ide --timing`。真人听 4 拍、跟拍 16 次，记录有效、重复、漏拍、窗外、建议值与 MAD。现场确认听感、输出设备。采纳建议或手动设置后打开提示，确认、开始、点按至保存。保留页面读数和实际生效的轨迹快照，两者分开记录。
+2. 加 --injected 构建自动测试包。在校准页执行 `python tools/test-timing-device.py --hdc $hd --output build/s4/device --preview --bias positive`。分别测 positive、negative、zero，再测零配置关闭提示。普通包执行同一命令加 --standard，零配置对照开关，关闭提示一轮加 --controls 检查试校中断、重置和取消。核对关闭采集时的 Replay 和设备结果，帧统计仅在完整测量窗口内用于性能验收。
+3. 同一自动包用 --configure-only --preview 完成设置，随后按 v0.1.2 流程分别执行 life、rate、cancel、switch。最后一项需在构建时加 --switch-during-touch。收回每轮同名 jsonl、json 与 replay。保留真实 activeMode，区分静态与触摸时的结果。
+4. 基线按 v0.1.2 流程测 8 轮，打包增加 --timing。用 `python tools/check-runtime-device.py build/s4/device --gate` 验证运行时、触摸中切换和性能。用 `python tools/check-device-traces.py <Play轨迹...>` 校验 Replay 字节、判定及 100 次原调度重现。以 `python tools/check-timing-device.py <timing轨迹...>` 独立复算分段和统计分母，检查无交换失败的 Play 轨迹中逐事件首次提示、开关对照和真实提前次数。任一轨迹不完整时不作为通过依据。
+5. 普通包按同进程 AutoPlay、Replay、Play 轮换复核加载与结果。记录版本、场景、时钟域与未测项。未证明原始触摸时钟和接收时钟同域时按 unknownClock 处理。成功提交时刻不代表物理显示时刻。
+
 ## v0.1.1 TASK-007
 
 在仓库根目录设置 PowerShell 变量 `$hd` 为 SDK hdc.exe 路径，`$ide` 为 DevEco Studio 目录。先用 Release 主机构建生成 hrk_trace、hrk_headless 和 hrk_replay_matrix。测试包单独生成到 build，脚本打印签名包路径、包 SHA-256 和工作区摘要。每次安装确认成功，再启动 EntryAbility。

@@ -1,3 +1,6 @@
+export const setTiming: (inputOffsetMs: number, visualOffsetMs: number, previewEnabled: boolean) => string;
+export const trial: (visualOffsetMs?: number) => string;
+export const timingStatus: () => string;
 export const initialize: (chart: string, audio: ArrayBuffer, mode: number, replay: ArrayBuffer) => string;
 export const command: (name: string, value?: number) => string;
 export const status: () => string;

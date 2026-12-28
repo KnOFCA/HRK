@@ -1,0 +1,13 @@
+07de2b32e361cabe8d305462cdc0cd51f80eba6ab85cafa1aee8fe98dacecfc9 sha256:5f486a0212f196a4abf309543dadda5377ea0467147bed74483a3cc110eb6fda
+[Info]App install path:.\build\capture-xzzn0qtj\entry\build\default\outputs\default\entry-default-signed.hap msg:install bundle successfully. 
+AppMod finish
+start ability successfully.
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['activeMode: 3036x1952, refreshRate=60']
+['Harmony Rhythm Kernel', '校准', 'v0.1.3-timing · synthetic', '64.000 s', 'PERFECT 124', 'MISS 0', 'Score 12400', 'FPS 30 · 输入 248 · 迟到 0 · 溢出 0', 'Play', 'Replay', 'AutoPlay', '开始', '暂停', '恢复', 'Seek 50%', '停止', '保存 Replay', '120 Hz', '60s 基线', '重建画面', '调整尺寸', '已保存 baseline-off-30-1798456521299 · 请冷启动下一轮', 'Native: Ok']
+FileTransfer finish, Size:9700, File count = 1, time:18ms rate:538.89kB/s
+FileTransfer finish, Size:5984, File count = 1, time:22ms rate:272.00kB/s
+FileTransfer finish, Size:446, File count = 1, time:19ms rate:23.47kB/s
+baseline-off-30-1798456521299

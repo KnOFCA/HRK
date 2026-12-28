@@ -1,0 +1,200 @@
+wsl: Failed to mount G:\, see dmesg for more details.
+/tmp/tmp.L1RebgXZI8
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- Configuring done (2.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/tmp.L1RebgXZI8/build/ci
+[  1%] Building CXX object CMakeFiles/hrk_base.dir/src/kernel/base/base.cpp.o
+[  3%] Linking CXX static library libhrk_base.a
+[  3%] Built target hrk_base
+[  5%] Building CXX object CMakeFiles/hrk_time.dir/src/kernel/time/time.cpp.o
+[  7%] Building CXX object CMakeFiles/hrk_audio.dir/src/kernel/audio/audio.cpp.o
+[  9%] Building CXX object CMakeFiles/hrk_timeline.dir/src/kernel/timeline/timeline.cpp.o
+[ 11%] Building CXX object CMakeFiles/hrk_diagnostics.dir/src/kernel/diagnostics/input_trace.cpp.o
+[ 13%] Linking CXX static library libhrk_time.a
+[ 13%] Built target hrk_time
+[ 15%] Building CXX object CMakeFiles/hrk_render.dir/src/kernel/render/render.cpp.o
+[ 17%] Linking CXX static library libhrk_timeline.a
+[ 19%] Linking CXX static library libhrk_audio.a
+[ 19%] Built target hrk_timeline
+[ 19%] Built target hrk_audio
+[ 21%] Building CXX object CMakeFiles/hrk_replay.dir/src/kernel/replay/replay.cpp.o
+[ 23%] Building CXX object CMakeFiles/hrk_resource.dir/src/kernel/resource/resource.cpp.o
+[ 25%] Linking CXX static library libhrk_render.a
+[ 25%] Built target hrk_render
+[ 27%] Building CXX object CMakeFiles/hrk_game_reference.dir/src/games/reference/reference.cpp.o
+[ 29%] Linking CXX static library libhrk_replay.a
+[ 31%] Linking CXX static library libhrk_resource.a
+[ 31%] Built target hrk_replay
+[ 33%] Building CXX object CMakeFiles/hrk_platform_headless.dir/src/platform/headless/headless.cpp.o
+[ 33%] Built target hrk_resource
+[ 35%] Linking CXX static library libhrk_platform_headless.a
+[ 37%] Linking CXX static library libhrk_diagnostics.a
+[ 37%] Built target hrk_platform_headless
+[ 37%] Built target hrk_diagnostics
+[ 39%] Building CXX object CMakeFiles/hrk_input.dir/src/kernel/input/input.cpp.o
+[ 41%] Linking CXX static library libhrk_input.a
+[ 41%] Built target hrk_input
+[ 43%] Building CXX object CMakeFiles/hrk_runtime.dir/src/kernel/gameplay/session.cpp.o
+[ 45%] Linking CXX static library libhrk_game_reference.a
+[ 45%] Built target hrk_game_reference
+[ 47%] Linking CXX static library libhrk_runtime.a
+[ 47%] Built target hrk_runtime
+[ 49%] Building CXX object CMakeFiles/hrk_trace.dir/tools/input-trace/main.cpp.o
+[ 52%] Building CXX object CMakeFiles/hrk_tests.dir/tests/hrk_tests.cpp.o
+[ 50%] Building CXX object CMakeFiles/hrk_runtime_faults.dir/tests/runtime_faults.cpp.o
+[ 54%] Building CXX object CMakeFiles/hrk_input_trace_tests.dir/tests/input_trace_tests.cpp.o
+[ 56%] Linking CXX executable hrk_runtime_faults
+[ 56%] Built target hrk_runtime_faults
+[ 58%] Building CXX object CMakeFiles/hrk_headless.dir/src/app/headless.cpp.o
+[ 60%] Building CXX object CMakeFiles/hrk_input_trace_tests.dir/src/app/composition.cpp.o
+[ 62%] Linking CXX executable hrk_headless
+[ 64%] Linking CXX executable hrk_input_trace_tests
+[ 64%] Built target hrk_headless
+[ 66%] Building CXX object CMakeFiles/hrk_calibration_tests.dir/tests/calibration_tests.cpp.o
+[ 66%] Built target hrk_input_trace_tests
+[ 68%] Building CXX object CMakeFiles/hrk_timing_trace.dir/tests/timing_trace.cpp.o
+[ 70%] Linking CXX executable hrk_tests
+[ 70%] Built target hrk_tests
+[ 72%] Building CXX object CMakeFiles/hrk_runtime_trace.dir/tests/runtime_trace.cpp.o
+[ 74%] Building CXX object CMakeFiles/hrk_timing_trace.dir/src/app/composition.cpp.o
+[ 76%] Linking CXX executable hrk_timing_trace
+[ 78%] Building CXX object CMakeFiles/hrk_runtime_trace.dir/src/app/composition.cpp.o
+[ 78%] Built target hrk_timing_trace
+[ 80%] Building CXX object CMakeFiles/hrk_replay_matrix.dir/tests/replay_matrix.cpp.o
+[ 82%] Linking CXX executable hrk_runtime_trace
+[ 82%] Built target hrk_runtime_trace
+[ 84%] Building CXX object CMakeFiles/hrk_calibration_tests.dir/src/app/composition.cpp.o
+[ 86%] Building CXX object CMakeFiles/hrk_trace.dir/src/platform/headless/recorded_audio.cpp.o
+[ 88%] Building CXX object CMakeFiles/hrk_calibration_tests.dir/src/platform/headless/recorded_audio.cpp.o
+[ 90%] Linking CXX executable hrk_trace
+[ 92%] Linking CXX executable hrk_replay_matrix
+[ 92%] Built target hrk_replay_matrix
+[ 94%] Building CXX object CMakeFiles/hrk_policy_test.dir/tests/policy_test.cpp.o
+[ 96%] Building CXX object CMakeFiles/hrk_policy_test.dir/src/platform/headless/recorded_audio.cpp.o
+[ 96%] Built target hrk_trace
+[ 98%] Linking CXX executable hrk_calibration_tests
+[ 98%] Built target hrk_calibration_tests
+[100%] Linking CXX executable hrk_policy_test
+[100%] Built target hrk_policy_test
+Internal ctest changing into directory: /tmp/tmp.L1RebgXZI8/build/ci
+Test project /tmp/tmp.L1RebgXZI8/build/ci
+      Start  1: hrk_runtime_faults
+      Start  2: hrk_tests
+ 1/11 Test  #1: hrk_runtime_faults ...............   Passed    0.36 sec
+      Start  3: hrk_calibration_tests
+ 2/11 Test  #2: hrk_tests ........................   Passed    1.12 sec
+      Start  4: hrk_timing_trace
+ 3/11 Test  #4: hrk_timing_trace .................   Passed    0.61 sec
+      Start  5: hrk_input_trace_tests
+ 4/11 Test  #5: hrk_input_trace_tests ............***Failed    0.09 sec
+node:fs:596
+  handleErrorFromBinding(ctx);
+  ^
+
+Error: ENOENT: no such file or directory, open '/tmp/tmp.L1RebgXZI8/specs/product/input-reliability/spec.md'
+    at Object.openSync (node:fs:596:3)
+    at Object.readFileSync (node:fs:464:35)
+    at file:///tmp/tmp.L1RebgXZI8/tests/check-input-trace.mjs:20:155
+    at ModuleJob.run (node:internal/modules/esm/module_job:195:25)
+    at async ModuleLoader.import (node:internal/modules/esm/loader:336:24)
+    at async loadESM (node:internal/process/esm_loader:34:7)
+    at async handleMainPromise (node:internal/modules/run_main:106:12) {
+  errno: -2,
+  syscall: 'open',
+  code: 'ENOENT',
+  path: '/tmp/tmp.L1RebgXZI8/specs/product/input-reliability/spec.md'
+}
+
+Node.js v18.19.1
+
+      Start  6: hrk_runtime_trace
+ 5/11 Test  #3: hrk_calibration_tests ............   Passed    5.66 sec
+      Start  7: hrk_replay_matrix
+ 6/11 Test  #7: hrk_replay_matrix ................   Passed    0.75 sec
+      Start  8: hrk_policy_test
+ 7/11 Test  #8: hrk_policy_test ..................***Failed    0.09 sec
+node:fs:596
+  handleErrorFromBinding(ctx);
+  ^
+
+Error: ENOENT: no such file or directory, open 'evidence/PROD-INPUT-RELIABILITY/2026-12-27-task004/device/short_test.wav.gz'
+    at Object.openSync (node:fs:596:3)
+    at Object.readFileSync (node:fs:464:35)
+    at unpack (file:///tmp/tmp.L1RebgXZI8/tests/check-policy.mjs:14:39)
+    at file:///tmp/tmp.L1RebgXZI8/tests/check-policy.mjs:17:15
+    at ModuleJob.run (node:internal/modules/esm/module_job:195:25)
+    at async ModuleLoader.import (node:internal/modules/esm/loader:336:24)
+    at async loadESM (node:internal/process/esm_loader:34:7)
+    at async handleMainPromise (node:internal/modules/run_main:106:12) {
+  errno: -2,
+  syscall: 'open',
+  code: 'ENOENT',
+  path: 'evidence/PROD-INPUT-RELIABILITY/2026-12-27-task004/device/short_test.wav.gz'
+}
+
+Node.js v18.19.1
+
+      Start  9: hrk_trace_cli
+ 8/11 Test  #9: hrk_trace_cli ....................***Failed    0.18 sec
+node:internal/process/esm_loader:40
+      internalBinding('errors').triggerUncaughtException(
+                                ^
+
+AssertionError [ERR_ASSERTION]: node:fs:596
+  handleErrorFromBinding(ctx);
+  ^
+
+Error: ENOENT: no such file or directory, open '/tmp/tmp.L1RebgXZI8/specs/product/input-reliability/spec.md'
+    at Object.openSync (node:fs:596:3)
+    at Object.readFileSync (node:fs:464:35)
+    at file:///tmp/tmp.L1RebgXZI8/tests/check-input-trace.mjs:20:155
+    at ModuleJob.run (node:internal/modules/esm/module_job:195:25)
+    at async ModuleLoader.import (node:internal/modules/esm/loader:336:24)
+    at async loadESM (node:internal/process/esm_loader:34:7)
+    at async handleMainPromise (node:internal/modules/run_main:106:12) {
+  errno: -2,
+  syscall: 'open',
+  code: 'ENOENT',
+  path: '/tmp/tmp.L1RebgXZI8/specs/product/input-reliability/spec.md'
+}
+
+Node.js v18.19.1
+
+    at file:///tmp/tmp.L1RebgXZI8/tests/check-trace-cli.mjs:8:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:195:25)
+    at async ModuleLoader.import (node:internal/modules/esm/loader:336:24)
+    at async loadESM (node:internal/process/esm_loader:34:7)
+    at async handleMainPromise (node:internal/modules/run_main:106:12) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual'
+}
+
+Node.js v18.19.1
+
+      Start 10: hrk_architecture
+ 9/11 Test #10: hrk_architecture .................   Passed    0.09 sec
+      Start 11: hrk_headless_fixture
+10/11 Test #11: hrk_headless_fixture .............   Passed    0.11 sec
+11/11 Test  #6: hrk_runtime_trace ................   Passed    7.44 sec
+
+73% tests passed, 3 tests failed out of 11
+
+Total Test time (real) =   9.26 sec
+
+The following tests FAILED:
+	  5 - hrk_input_trace_tests (Failed)
+	  8 - hrk_policy_test (Failed)
+	  9 - hrk_trace_cli (Failed)
+Errors while running CTest
