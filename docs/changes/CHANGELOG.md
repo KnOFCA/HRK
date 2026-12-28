@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2026-12-28 v0.1.2 TASK-008
+
+- 用户确认签收，AC-001～006 PASS。验证标签 `validation/PROD-RUNTIME-RELIABILITY/2026-12-28` 指向 `75d364801cd2`。见[签收记录](../../specs/product/runtime-reliability/validation.md)和[证据清单](../../evidence/PROD-RUNTIME-RELIABILITY/2026-12-28-task008/manifest.json)。未对外发布。
+
 ## 2026-12-28 v0.1.2 TASK-007
 
 - 修正帧率采样起点，测前排队的 VSync 单列统计，窗口内慢帧全部保留。Windows、Linux sanitizer、真机生命周期、输入轨迹和性能回归通过，详见[验证记录](../../specs/product/runtime-reliability/validation.md)。待用户签收。

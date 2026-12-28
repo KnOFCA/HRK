@@ -4,7 +4,7 @@ C++17 音游内核原型：同一 ReferenceGame 通过接口组合 Headless 和 
 
 v0.1.0 已完成实现与本轮验收（Accepted，未对外发布）：主机 92 项自动化测试通过，125 个原验收用例中 124 PASS、1 个条件性 120 Hz 用例记为 UNSUPPORTED_DEVICE。已完成 DevEco 模拟器验收及最终安装包的非人工真机补测，真机 60 秒基线最低 55 FPS；证据及限制见 [验证记录](VALIDATION.md)。
 
-[v0.1.2 运行时可靠性与异常恢复](specs/product/runtime-reliability/spec.md)。已完成 TASK-001～007，主机与真机验收通过，尚未签收。覆盖主机故障注入、定位失败恢复、时钟健康监测、命令清理、生命周期错误传递和故障轨迹重放。见[任务计划](specs/product/runtime-reliability/tasks.md)与[后续路线](docs/ROADMAP.md)。
+[v0.1.2 运行时可靠性与异常恢复](specs/product/runtime-reliability/spec.md)。已完成 TASK-001～008，主机与真机验收通过，已[签收归档](specs/product/runtime-reliability/validation.md)，未对外发布。覆盖主机故障注入、定位失败恢复、时钟健康监测、命令清理、生命周期错误传递和故障轨迹重放。见[任务计划](specs/product/runtime-reliability/tasks.md)与[后续路线](docs/ROADMAP.md)。
 
 ## 构建与测试
 

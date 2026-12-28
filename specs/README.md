@@ -62,6 +62,6 @@ Feature 使用 `PROD-<NAME>` / `ENG-<NAME>` / `PROC-<NAME>`。条款使用 `<Fea
 
 ## 10. 功能索引
 
-[v0.1.2 运行时可靠性与异常恢复](product/runtime-reliability/spec.md)已完成 TASK-001～007，验收 PASS，尚未签收。
+[v0.1.2 运行时可靠性与异常恢复](product/runtime-reliability/spec.md)已完成 TASK-001～008，验收 PASS，签收 Accepted，未发布。
 
-已签收功能为 [HRK v0.1.0](product/rhythm-kernel/spec.md)；[v0.1.1 输入可靠性](product/input-reliability/spec.md) 已完成 TASK-001～008、AC-001～006 和离线工具验证；实现 Complete，验证 PASS，签收 Accepted。系统索引见 [SPEC](../SPEC.md)。
+此前已签收功能包括 [HRK v0.1.0](product/rhythm-kernel/spec.md)；[v0.1.1 输入可靠性](product/input-reliability/spec.md) 已完成 TASK-001～008、AC-001～006 和离线工具验证；实现 Complete，验证 PASS，签收 Accepted。系统索引见 [SPEC](../SPEC.md)。
