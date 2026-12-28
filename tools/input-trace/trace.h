@@ -130,7 +130,260 @@ inline void strings(const Json &j) {
   for (const auto &p : j.object)
     strings(p.second);
 }
-inline void schema(const Json &r) {
+inline void outcomeSchema(const Json &r) {
+  enumeration(r, "state", "Created Loading Ready Playing Paused Finished");
+  enumeration(r, "faultCause",
+              "none seek clock_stall pause eof_timeout eof_pause start resume");
+  const auto cause = r.at("faultCause").value;
+  const bool failed = r.at("pauseFailed").yes();
+  insist(cause == "eof_timeout" ||
+             failed == (cause == "pause" || cause == "eof_pause"),
+         "TraceInvalidValue", "Inconsistent pause failure", r, "pauseFailed");
+  insist(intValue(r.at("songNow")) >= 0, "TraceInvalidValue",
+         "Negative position", r, "songNow");
+}
+
+inline void runtimeSchema(const Json &r) {
+  const std::string prefix =
+      "kind recordSequence source sourceSequence epoch actionSequence phase ";
+  enumeration(r, "phase", "backend platform baseline check outcome");
+  auto phase = r.at("phase").value;
+  if (phase == "backend") {
+    keys(r, prefix + "method result failureStage retrySafe");
+    enumeration(r, "method", "load start resume seek pause stop");
+    enumeration(r, "result", errors);
+    const auto method = r.at("method").value;
+    const auto &stage = r.at("failureStage");
+    const bool ok = r.at("result").value == "Ok";
+    insist(ok == stage.null() && (ok || method != "stop"), "TraceInvalidValue",
+           "Backend result/stage mismatch", r);
+    if (!ok) {
+      std::string choices = "other";
+      if (method == "load")
+        choices += " create";
+      else if (method == "seek")
+        choices += " create restart";
+      else
+        choices += " " + method;
+      enumeration(r, "failureStage", choices);
+    }
+    insist(!r.at("retrySafe").yes() ||
+               (!ok && (method == "start" || method == "resume")),
+           "TraceInvalidValue", "Invalid retry guarantee", r);
+  } else if (phase == "platform") {
+    keys(r, prefix + "result");
+    enumeration(r, "result", "Ok BackendFailure InvalidArgument");
+  } else if (phase == "outcome") {
+    keys(r, prefix + "state songNow faultCause pauseFailed");
+    outcomeSchema(r);
+  } else {
+    keys(r,
+         prefix + "hostTime songNow" +
+             (phase == "check" ? " baseHostTime baseSongTime decision" : ""));
+    if (phase == "check") {
+      enumeration(r, "decision", "eof progress stall wait");
+      insist(intValue(r.at("baseHostTime")) >= 0 &&
+                 intValue(r.at("baseSongTime")) >= 0,
+             "TraceInvalidValue", "Invalid progress baseline", r);
+    }
+    insist(intValue(r.at("hostTime")) >= 0 && intValue(r.at("songNow")) >= 0,
+           "TraceInvalidValue", "Invalid progress sample", r);
+  }
+}
+
+// Validate the separate runtime stream before any asset is loaded.
+inline void validateRuntime(const Records &records) {
+  struct Frame {
+    std::string op;
+    bool nested = false, platform = false, check = false, baseline = false,
+         outcome = false;
+    std::vector<std::string> methods;
+    std::string firstResult, expected;
+    bool retrySafe = false;
+    explicit Frame(std::string name) : op(std::move(name)) {}
+  };
+  std::vector<Frame> stack;
+  std::string mode, hash, action;
+  int64_t host = -1, baseHost = -1, baseSong = -1;
+  bool loaded = false, playing = false;
+  unsigned eofUpdates = 0;
+  for (size_t i = 1; i + 1 < records.size(); ++i) {
+    const auto &r = records[i];
+    const auto kind = r.at("kind").value;
+    if (r.at("source").value == "platform")
+      continue;
+    if (kind == "control" || kind == "update") {
+      const auto op = kind == "control" ? r.at("operation").value : "update";
+      if (r.at("boundary").value == "begin") {
+        const bool outer = stack.empty();
+        if (outer) {
+          insist(action != r.at("actionSequence").value, "TraceIncomplete",
+                 "Multiple root operations", r);
+          action = r.at("actionSequence").value;
+        } else {
+          insist(stack.size() < 16, "TraceLimitExceeded",
+                 "Too many nested controls", r);
+          if (stack.back().op == op)
+            stack.back().nested = true;
+        }
+        if (op == "load" && outer) {
+          insist(r.object.count("mode") && r.object.count("replaySha256"),
+                 "TraceInvalidSchema", "Missing load identity", r);
+          enumeration(r, "mode", "Play Replay AutoPlay");
+          const auto &digest = r.at("replaySha256");
+          const auto &m = r.at("mode").value;
+          insist(m == "Replay"
+                     ? digest.str().size() == 64 &&
+                           digest.value.find_first_not_of("0123456789abcdef") ==
+                               std::string::npos
+                     : digest.null(),
+                 "TraceInvalidValue", "Invalid replay digest", r);
+          insist(!loaded || (mode == m && hash == digest.value),
+                 "TraceAssetMismatch", "Load assets changed", r);
+          mode = m;
+          hash = digest.value;
+          loaded = true;
+        } else
+          insist(!r.object.count("mode"), "TraceInvalidSchema",
+                 "Unexpected load identity", r);
+        stack.emplace_back(op);
+      } else {
+        auto &f = stack.back();
+        const auto result = r.at("result").value;
+        const bool success = result == "Ok";
+        insist(f.outcome == (stack.size() == 1), "TraceIncomplete",
+               "Missing or nested outcome", r);
+        const bool external = op == "surface_create" ||
+                              op == "surface_resize" || op == "request_120hz";
+        insist(f.platform == external, "TraceQueryMismatch",
+               "Missing or extra platform call", r);
+        if (op == "update") {
+          insist(f.check == (result != "InvalidState"), "TraceIncomplete",
+                 "Missing or extra health check", r);
+        }
+        if (op == "update" && result == "ReplayFull")
+          f.expected.clear(); // nested pause
+        if (!f.nested &&
+            (op == "start" || op == "resume" || op == "seek" || op == "pause" ||
+             op == "stop" || op == "load") &&
+            result != "InvalidState" && result != "InvalidArgument") {
+          f.expected = op;
+          if (op == "start" || op == "resume" || op == "seek")
+            insist(f.baseline == (success && (op != "seek" || playing)),
+                   "TraceIncomplete", "Missing or extra progress baseline", r);
+        }
+        std::vector<std::string> required;
+        if (!f.expected.empty()) {
+          required.push_back(f.expected);
+          if (!f.methods.empty() && f.firstResult != "Ok" && !f.retrySafe)
+            required.push_back("stop");
+        }
+        insist(f.methods == required, "TraceQueryMismatch",
+               "Missing or extra backend call", r);
+        if (f.baseline)
+          eofUpdates = 0;
+        if (stack.size() == 1)
+          playing = records[i - 1].at("state").value == "Playing";
+        stack.pop_back();
+      }
+      continue;
+    }
+    if (kind == "clock") {
+      insist(!stack.empty() && r.at("actionSequence").value == action &&
+                 r.at("caller").value == stack.back().op,
+             "TraceQueryMismatch", "Orphan query", r);
+      const auto &f = stack.back();
+      if (f.op == "start" || f.op == "resume" || f.op == "pause" ||
+          f.op == "seek")
+        insist(f.methods.size() == 1 && f.firstResult == "Ok",
+               "TraceQueryMismatch", "Query before control", r);
+    }
+    if (kind != "runtime")
+      continue;
+    insist(!stack.empty() && r.at("actionSequence").value == action,
+           "TraceMissingReference", "Orphan runtime record", r);
+    auto &f = stack.back();
+    const auto phase = r.at("phase").value;
+    if (phase == "outcome") {
+      const auto &next = records[i + 1];
+      insist(!f.outcome && stack.size() == 1 &&
+                 (next.at("kind").value == "control" ||
+                  next.at("kind").value == "update") &&
+                 next.at("boundary").value == "end",
+             "TraceIncomplete", "Misplaced outcome", r);
+      f.outcome = true;
+    } else if (phase == "backend") {
+      const auto method = r.at("method").value;
+      const bool first = f.methods.empty();
+      insist(first
+                 ? (method == f.op || (f.op == "update" &&
+                                       (method == "pause" || method == "stop")))
+                 : (method == "stop" && f.methods.size() == 1 &&
+                    f.firstResult != "Ok"),
+             "TraceQueryMismatch", "Backend call out of order", r);
+      if (first) {
+        f.firstResult = r.at("result").value;
+        f.retrySafe = r.at("retrySafe").yes();
+      }
+      f.methods.push_back(method);
+    } else if (phase == "platform") {
+      insist(!f.platform, "TraceQueryMismatch", "Duplicate platform operation",
+             r);
+      f.platform = true;
+    } else {
+      const auto now = intValue(r.at("hostTime")),
+                 song = intValue(r.at("songNow"));
+      insist(now >= host, "TraceInvalidValue", "Health clock regressed", r);
+      host = now;
+      const auto &prev = records[i - 1];
+      if (phase == "baseline") {
+        insist(!f.baseline &&
+                   (f.op == "start" || f.op == "resume" || f.op == "seek") &&
+                   prev.at("kind").value == "clock" &&
+                   prev.at("query").value == "anchor" &&
+                   intValue(prev.at("sampleSongTime")) == song,
+               "TraceIncomplete", "Invalid baseline", r);
+        f.baseline = true;
+        baseHost = host;
+        baseSong = song;
+      } else {
+        insist(f.op == "update" && !f.check && baseHost >= 0, "TraceIncomplete",
+               "Missing baseline or extra check", r);
+        insist(f.methods.empty(), "TraceQueryMismatch", "Call before check", r);
+        insist(prev.at("kind").value == "clock" &&
+                   prev.at("query").value == "clockSample",
+               "TraceQueryMismatch", "Health check out of order", r);
+        insist(intValue(r.at("baseHostTime")) == baseHost &&
+                   intValue(r.at("baseSongTime")) == baseSong,
+               "TraceMissingReference", "Incorrect baseline", r);
+        const auto decision = r.at("decision").value;
+        if (decision == "eof") {
+          const bool ready =
+              prev.at("sampleSuccess").yes() &&
+              intValue(prev.at("sampleSongTime")) >= song &&
+              intValue(prev.at("sampleSongTime")) - song >= 40000000;
+          if (mode != "Play" || ready || ++eofUpdates >= 8)
+            f.expected = "pause";
+        } else {
+          if (decision == "stall")
+            f.expected = "stop";
+          insist(decision == (song > baseSong                ? "progress"
+                              : host - baseHost >= 500000000 ? "stall"
+                                                             : "wait"),
+                 "TraceInvalidValue", "Incorrect stall decision", r);
+          if (song > baseSong) {
+            baseSong = song;
+            baseHost = host;
+          }
+        }
+        f.check = true;
+      }
+    }
+  }
+  insist(loaded, "TraceIncomplete", "Missing runtime load");
+}
+
+inline void schema(const Json &r, bool extended = false) {
   strings(r);
   const auto kind = r.at("kind").str();
   const std::string common = "kind recordSequence ",
@@ -148,10 +401,14 @@ inline void schema(const Json &r) {
     keys(r, common + runtime +
                 "sampleHostTime sampleSongTime sampleSuccess query caller "
                 "actionSequence queryIndex positionResult");
+  else if (kind == "runtime" && extended)
+    runtimeSchema(r);
   else if (kind == "control")
-    keys(r, common + runtime +
-                "operation hostTime targetSongTime result actionSequence "
-                "boundary activePointers");
+    keys(r,
+         common + runtime +
+             "operation hostTime targetSongTime result actionSequence "
+             "boundary activePointers" +
+             (extended && r.object.count("mode") ? " mode replaySha256" : ""));
   else if (kind == "update")
     keys(r, common + runtime +
                 "updateSequence hostTime watermarkBefore watermarkAfter "
@@ -230,8 +487,16 @@ inline void schema(const Json &r) {
     insist(hz.null() || (hz.type == Json::Number && std::stod(hz.value) > 0),
            "TraceInvalidValue", "Invalid refresh rate", r, "actualRefreshHz");
     const auto &c = r.at("captureConfig");
-    keys(c, "enabled platformCapacity sessionCapacity slotBytes "
-            "memoryBudgetBytes hostClock timeUnit inputDeliveryGrace policy");
+    insist((p.at("policyVersion").value == "v0.1.2-runtime") == extended,
+           "TraceUnsupportedVersion", "Mixed runtime policies", r);
+    insist(extended || c.at("policy").value == "v0.1.0-observe" ||
+               c.at("policy").value == "v0.1.1-reorder",
+           "TraceUnsupportedVersion", "Unknown input policy", r, "policy");
+    keys(c,
+         std::string(
+             "enabled platformCapacity sessionCapacity slotBytes "
+             "memoryBudgetBytes hostClock timeUnit inputDeliveryGrace policy") +
+             (extended ? " stallTimeoutNs" : ""));
     insist(c.at("enabled").yes() &&
                uintValue(c.at("platformCapacity"), true) == 65536 &&
                uintValue(c.at("sessionCapacity"), true) == 65536 &&
@@ -242,10 +507,14 @@ inline void schema(const Json &r) {
     enumeration(c, "hostClock", "CLOCK_MONOTONIC");
     enumeration(c, "timeUnit", "ns");
     const auto policy = c.at("policy").value;
-    insist(policy == "v0.1.0-observe" || policy == "v0.1.1-reorder",
-           "TraceUnsupportedVersion", "Unknown input policy", r, "policy");
-    if (policy == "v0.1.1-reorder" || p.at("policyVersion").value == "v0.1.1-reorder")
-      insist(policy == "v0.1.1-reorder" && p.at("policyVersion").value == policy &&
+    if (extended)
+      insist(intValue(c.at("stallTimeoutNs")) == 500000000 &&
+                 intValue(c.at("inputDeliveryGrace")) == 40000000,
+             "TraceInvalidValue", "Invalid runtime timing", r);
+    if (policy == "v0.1.1-reorder" ||
+        p.at("policyVersion").value == "v0.1.1-reorder")
+      insist(policy == "v0.1.1-reorder" &&
+                 p.at("policyVersion").value == policy &&
                  intValue(c.at("inputDeliveryGrace")) == 40000000,
              "TraceInvalidValue", "Inconsistent reorder policy", r, "policy");
     insist(intValue(c.at("inputDeliveryGrace")) >= 0, "TraceInvalidValue",
@@ -304,7 +573,9 @@ inline void schema(const Json &r) {
     enumeration(r, "boundary", "begin end");
     enumeration(r, "result", errors, true);
     if (kind == "control") {
-      enumeration(r, "operation", operations);
+      enumeration(r, "operation",
+                  extended ? operations + " audio_interrupt audio_error"
+                           : operations);
       insist(r.at("operation").value == "seek" ? !r.at("targetSongTime").null()
                                                : r.at("targetSongTime").null(),
              "TraceInvalidSchema", "Target only for seek", r, "targetSongTime");
@@ -377,9 +648,13 @@ inline void schema(const Json &r) {
 }
 inline void validateTrace(const Records &records) {
   insist(records.size() >= 2, "TraceIncomplete", "Missing header/summary");
+  insist(records.front().at("kind").value=="header","TraceIncomplete","Missing header");
+  const bool extended =
+      records.front().at("captureConfig").at("policy").value ==
+      "v0.1.2-runtime";
   for (size_t i = 0; i < records.size(); ++i) {
     try {
-      schema(records[i]);
+      schema(records[i], extended);
       insist(uintValue(records[i].at("recordSequence")) == i + 1,
              "TraceInvalidValue", "Non-contiguous records", records[i],
              "recordSequence");
@@ -427,6 +702,9 @@ inline void validateTrace(const Records &records) {
              "source");
     insist(uintValue(r.at("sourceSequence")) == ++src[platform ? 0 : 1],
            "TraceIncomplete", "Source gap", r, "sourceSequence");
+    if (extended)
+      insist(src[platform ? 0 : 1] <= 65536, "TraceLimitExceeded",
+             "Source capacity exceeded", r);
     if (!platform) {
       auto a = uintValue(r.at("actionSequence"));
       insist(a == action || a == action + 1, "TraceIncomplete",
@@ -498,9 +776,12 @@ inline void validateTrace(const Records &records) {
     if (stage == "map" || stage == "pending")
       insist(stages[id].count("session_enqueue") != 0, "TraceIncomplete",
              "Missing Session enqueue", r, "stage");
-    const bool reorder = records.front().at("captureConfig").at("policy").value == "v0.1.1-reorder";
+    const bool reorder =
+        extended || records.front().at("captureConfig").at("policy").value ==
+                        "v0.1.1-reorder";
     if (r.at("reason").value == "reorder_full")
-      insist(reorder && stages[id].count("map") && r.at("error").value == "QueueFull" &&
+      insist(reorder && stages[id].count("map") &&
+                 r.at("error").value == "QueueFull" &&
                  r.at("disposition").value == "rejected",
              "TraceInvalidValue", "Invalid reorder overflow", r, "reason");
     if (stage == "pending" && reorder)
@@ -568,6 +849,8 @@ inline void validateTrace(const Records &records) {
     }
   }
   insist(stack.empty(), "TraceIncomplete", "Missing end boundary");
+  if (extended)
+    validateRuntime(records);
   std::set<std::string> pending;
   for (const auto &p : ingress)
     if (!terminal.count(p.first))

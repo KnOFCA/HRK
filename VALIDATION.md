@@ -1,4 +1,6 @@
-# HRK v0.1.0 验证记录
+# HRK 验证记录
+
+2026-12-27 [v0.1.2 运行时可靠性](specs/product/runtime-reliability/validation.md)TASK-001 / TEST-001 静态评审与 TASK-002 / TEST-002 主机旧行为对照 PASS。TASK-003 / TEST-003 定位恢复和 AC-001 PASS。TASK-004 / TEST-004 时钟健康监测及 AC-002 PASS。TASK-005 / TEST-005、AC-003 及 TEST-006 生命周期分支 PASS。2026-12-28 TASK-006 / TEST-006～007、AC-004～005 PASS。TASK-007 完成 Windows、Linux sanitizer、真机与诊断开关性能回归。修正测前帧时间戳计入首秒的问题后，AC-001～006 PASS，未签收。下列历史证据仅适用于对应版本。
 
 2026-12-27 [v0.1.1 TASK-008](specs/product/input-reliability/validation.md) S6 PASS，用户已明确签收。LI-001～004 全部关闭。[总清单](evidence/PROD-INPUT-RELIABILITY/2026-12-27-task008/manifest.json) 关联验证标签、六份历史清单和签收依据。
 

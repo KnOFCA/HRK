@@ -185,8 +185,14 @@ void resultSchema(const Json &r) {
   for (const auto &k : {"perfect", "miss"})
     insist(uintValue(r.at("score").at(k), true) <= UINT32_MAX,
            "TraceInvalidValue", "Score out of range");
-  for (const auto &b : r.at("boundaries").array) {
-    keys(b, "actionSequence recordSequence activePointers");
+  const auto &boundaries = r.at("boundaries").array;
+  const bool extended =
+      !boundaries.empty() && boundaries.front().object.count("state");
+  for (const auto &b : boundaries) {
+    keys(b, std::string("actionSequence recordSequence activePointers") +
+                (extended ? " state songNow faultCause pauseFailed" : ""));
+    if (extended)
+      outcomeSchema(b);
     insist(uintValue(b.at("actionSequence")) > 0 &&
                uintValue(b.at("recordSequence")) > 0,
            "TraceInvalidValue", "Zero boundary sequence");
@@ -209,8 +215,9 @@ void resultSchema(const Json &r) {
 }
 void minimize(const Records &source, const std::string &chart,
               const std::string &audio, const std::string &target,
-              const std::filesystem::path &directory) {
-  auto initial = runTrace(source, chart, audio);
+              const std::filesystem::path &directory,
+              const std::string &replay) {
+  auto initial = runTrace(source, chart, audio, true, replay);
   Json decision;
   for (const auto &d : initial.result.at("decisions").array)
     if (d.at("eventSequence").value == target &&
@@ -244,14 +251,14 @@ void minimize(const Records &source, const std::string &chart,
         std::map<std::string, std::string> mapping;
         auto reduced =
             subset(current, candidate.first, candidate.second, mapping);
-        auto run = runTrace(reduced, chart, audio, false);
+        auto run = runTrace(reduced, chart, audio, false, replay);
         bool kept = false;
         for (const auto &d : run.result.at("decisions").array)
           if (d == decision)
             kept = true;
         if (!kept)
           continue;
-        runTrace(run.trace, chart, audio);
+        runTrace(run.trace, chart, audio, true, replay);
         Json step = Json::obj(
             {{"removedEvent",
               candidate.first.empty() ? Json() : Json(candidate.first)},
@@ -311,6 +318,8 @@ void minimize(const Records &source, const std::string &chart,
     writeNew(staging / "minimization.json", dump(metadata) + "\n");
     writeNew(staging / "chart.json", chart);
     writeNew(staging / "audio.wav", audio);
+    if (!replay.empty())
+      writeNew(staging / "input.replay", replay);
     std::filesystem::rename(staging, directory);
   } catch (...) {
     std::error_code ec;
@@ -342,6 +351,9 @@ int main(int argc, char **argv) {
       required = {"--trace", "--chart", "--audio", "--event", "--out-dir"};
     else
       throw Problem("TraceInvalidSchema", "Unknown command");
+    if ((command == "replay" || command == "minimize") &&
+        args.count("--replay"))
+      required.insert("--replay");
     insist(args.size() == required.size(), "TraceInvalidSchema",
            "Wrong options");
     for (const auto &key : required)
@@ -367,16 +379,31 @@ int main(int argc, char **argv) {
                           {"recordCount", std::to_string(records.size())}})) +
               "\n");
     else {
+      std::string replay;
+      if (args.count("--replay")) {
+        insist(records.front().at("captureConfig").at("policy").value ==
+                       "v0.1.2-runtime" &&
+                   std::any_of(records.begin(), records.end(),
+                               [](const auto &r) {
+                                 return r.object.count("mode") &&
+                                        r.at("mode").value == "Replay";
+                               }),
+               "TraceInvalidSchema", "Unexpected Replay");
+        if (!std::filesystem::exists(args.at("--replay")))
+          throw Problem("TraceAssetMismatch", "Original Replay missing");
+        replay = readFile(args.at("--replay"));
+      }
       auto chart = readFile(args.at("--chart")),
            audio = readFile(args.at("--audio"));
       if (command == "replay")
         writeNew(args.at("--out"),
-                 dump(runTrace(records, chart, audio).result) + "\n");
+                 dump(runTrace(records, chart, audio, true, replay).result) +
+                     "\n");
       else {
         insist(uintValue(Json(args.at("--event"))) > 0, "TraceInvalidValue",
                "Invalid target event");
         minimize(records, chart, audio, args.at("--event"),
-                 args.at("--out-dir"));
+                 args.at("--out-dir"), replay);
       }
     }
     return 0;

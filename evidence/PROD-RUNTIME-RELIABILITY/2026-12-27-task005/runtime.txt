@@ -1,0 +1,18 @@
+clock thresholds (27 cases), lifecycle, progress and EOF boundaries PASS
+lifecycle (10 cases), launch failures (4 cases), signal consumption PASS
+seek boundaries, fault recovery, Replay, AutoPlay and legacy start/pause/seek PASS
+normal calls=10 firstCallDiff=none result=Ok state=Playing live=1 running=1 time=2000000000 gameDiff=0 perfect=1 miss=0
+load-create calls=1 firstCallDiff=1 result=BackendFailure state=Created live=0 running=0 time=0 gameDiff=1 perfect=0 miss=0
+start calls=3 firstCallDiff=2 result=BackendFailure state=Ready live=1 running=0 time=0 gameDiff=1 perfect=0 miss=0
+resume calls=10 firstCallDiff=9 result=BackendFailure state=Paused live=1 running=0 time=1040000000 gameDiff=0 perfect=1 miss=0
+seek-ok calls=11 firstCallDiff=none result=Ok state=Playing live=1 running=1 time=500000000 gameDiff=0 perfect=0 miss=0
+seek-create calls=8 firstCallDiff=8 result=BackendFailure state=Finished live=0 running=0 time=1040000000 gameDiff=1 perfect=1 miss=0
+seek-restart calls=10 firstCallDiff=9 result=BackendFailure state=Finished live=0 running=0 time=1040000000 gameDiff=1 perfect=1 miss=0
+pause calls=8 firstCallDiff=7 result=BackendFailure state=Finished live=0 running=0 time=1040000000 gameDiff=0 perfect=1 miss=0
+progress calls=16 firstCallDiff=none result=Ok state=Playing live=1 running=1 time=2040000000 gameDiff=0 perfect=1 miss=0
+missing calls=11 firstCallDiff=7 result=BackendFailure state=Finished live=0 running=0 time=1040000000 gameDiff=0 perfect=1 miss=0
+frozen calls=11 firstCallDiff=7 result=BackendFailure state=Finished live=0 running=0 time=1040000000 gameDiff=0 perfect=1 miss=0
+eof calls=11 firstCallDiff=none result=Ok state=Finished live=1 running=0 time=4000000000 gameDiff=0 perfect=1 miss=0
+eof-pause calls=10 firstCallDiff=9 result=BackendFailure state=Finished live=0 running=0 time=4000000000 gameDiff=0 perfect=1 miss=0
+timeout-pause calls=24 firstCallDiff=23 result=BackendFailure state=Finished live=0 running=0 time=4000000000 gameDiff=0 perfect=1 miss=0
+platform-measure calls=10 firstCallDiff=none result=Ok state=Playing live=1 running=1 time=2000000000 gameDiff=0 perfect=1 miss=0

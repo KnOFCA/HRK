@@ -1,6 +1,10 @@
 # HRK 测试策略
 
-## v0.1.1 规划
+## v0.1.2 规划
+
+[运行时可靠性测试计划](specs/product/runtime-reliability/test-plan.md)覆盖故障注入、时钟边界、控制命令交错、生命周期及兼容性回归。验收见[规格 §6](specs/product/runtime-reliability/spec.md)。TEST-001～008 已通过，实测与限制见[验证记录](specs/product/runtime-reliability/validation.md)。
+
+## v0.1.1 已签收
 
 输入可靠性与 LI-001～LI-004 的回归范围见 [测试计划](specs/product/input-reliability/test-plan.md)，通过条件见 [规格](specs/product/input-reliability/spec.md)。AC-001～006 PASS。TASK-007 已执行 TEST-006～008，包含 Linux sanitizer、真机与重复回放。见[设备步骤](tests/DEVICE.md)。
 

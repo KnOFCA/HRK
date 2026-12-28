@@ -1,4 +1,5 @@
 #include "app/composition.h"
+#include "app/runtime_control.h"
 #include "games/reference/reference.h"
 #include "platform/headless/headless.h"
 #include <chrono>
@@ -52,7 +53,9 @@ TraceHeader header(){
   h.deviceModel=env("HRK_TRACE_MACHINE");h.osVersion=env("HRK_TRACE_OS");h.origin="synthetic";h.chartSha256=env("HRK_TRACE_CHART");h.audioSha256=env("HRK_TRACE_AUDIO");return h;
 }
 struct Audio:FakeAudioBackend {
-  bool reorder=false;
+  bool reorder=false, rejectSeek=false, rejectPause=false;
+  Error pause() override { return rejectPause ? Error::BackendFailure : FakeAudioBackend::pause(); }
+  Error seek(TimeNs t) override { return rejectSeek ? Error::BackendFailure : FakeAudioBackend::seek(t); }
   bool reorderInputs() const override{return reorder;}
   TimeNs inputDeliveryGrace() const override{return reorder?40*ms:0;}
   bool sampled=false;TimeNs sampleHost=10*second,sampleSong=0;
@@ -103,6 +106,168 @@ void save(InputTrace& trace,const char* name){check(trace.exportCapture((output/
 }
 int main(int argc,char** argv){
   output=argc>1?argv[1]:"trace-test-output";std::filesystem::create_directories(output);
+  test("CONTROL-PRESERVE-INPUT",[]{
+    struct Command { const char* name; Error result; };
+    const Command commands[] = {
+      {"measure",Error::Ok}, {"120hz",Error::Ok}, {"120hz",Error::BackendFailure},
+      {"120hz",Error::InvalidArgument}, {"unknown",Error::InvalidArgument},
+      {"foreground",Error::InvalidArgument}, {"start",Error::InvalidState},
+      {"resume",Error::InvalidState}, {"seek",Error::InvalidArgument}
+    };
+    struct Outcome {
+      std::vector<InputEvent> events;
+      std::vector<JudgmentResult> judgments;
+      Score score;
+      uint32_t pointers;
+    };
+    for (auto phase : {InputPhase::Down, InputPhase::Move, InputPhase::Up, InputPhase::Cancel}) {
+      for (int stage = 0; stage < 3; ++stage) {
+        auto run = [&](const Command* command) {
+          BufferedFixture f;
+          if (phase != InputPhase::Down) {
+            f.submit(InputPhase::Down);
+            f.frame(1040*ms);
+          }
+          const auto time = phase == InputPhase::Down ? second : 1100*ms;
+          f.submit(phase, time);
+          f.submit(InputPhase::Move, time, 2);
+          if (stage == 1) f.poll();
+          if (stage == 2) f.frame(time);
+          if (command) {
+            int platformCalls = 0;
+            const auto op = commandOperation(command->name);
+            const auto result = runControl(f.session, f.platform, op, 12*second, 9*second, [&] {
+              ++platformCalls;
+              return command->result;
+            });
+            check(result == command->result && f.trace.epoch() == 1);
+            check(platformCalls == (op == TraceOperation::Measure || op == TraceOperation::Request120Hz));
+          }
+          f.frame(time+40*ms);
+          Outcome outcome{f.session.replay().events, f.session.judgments(), f.session.score(), f.pointers()};
+          f.session.stop();
+          f.end();
+          check(!f.trace.summary().pending && !f.trace.summary().cleared &&
+                f.trace.summary().accepted == outcome.events.size());
+          return outcome;
+        };
+        const auto expected = run(nullptr);
+        check(expected.score.perfect == 1 && expected.events.size() == (phase == InputPhase::Down ? 2u : 3u));
+        for (const auto& command : commands) {
+          const auto actual = run(&command);
+          check(actual.events == expected.events && actual.judgments == expected.judgments &&
+                actual.score.value == expected.score.value && actual.score.perfect == expected.score.perfect &&
+                actual.score.miss == expected.score.miss && actual.pointers == expected.pointers);
+        }
+      }
+    }
+  });
+  test("CONTROL-CLEAR-INPUT",[]{
+    using Op = TraceOperation;
+    for (auto op : {Op::Pause, Op::Seek, Op::Stop, Op::Background, Op::SurfaceDestroy,
+                    Op::AudioInterrupt, Op::AudioError}) {
+      BufferedFixture f;
+      f.submit(InputPhase::Down);
+      f.submit(InputPhase::Move, 1100*ms);
+      f.frame(1040*ms);
+      check(f.pointers() == 1);
+      f.submit(InputPhase::Up, 1110*ms);
+      f.poll();
+      f.submit(InputPhase::Cancel, 1120*ms);
+      auto dispatch = [&](Op action) {
+        return runControl(f.session, f.platform, action, 12*second, second, [] { return Error::Ok; });
+      };
+      check(dispatch(op) == Error::Ok);
+      const auto& ended = f.trace.record(TraceSource::Session, f.trace.recordCount(TraceSource::Session)-1);
+      check(ended.kind == TraceKind::Control && ended.data.boundary.operation == op &&
+            ended.data.boundary.end && ended.data.boundary.pointerCount == 0);
+      check(reasons(f.trace,TraceReason::LifecycleClear) == 3 && f.session.replay().events.size() == 1);
+      if (op != Op::Stop) {
+        if (op != Op::Seek) check(dispatch(Op::Resume) == Error::Ok);
+        check(f.trace.epoch() == 2);
+        // A new DOWN reuses the ID. A delayed release from the old epoch must not clear it.
+        f.submit(InputPhase::Down, 2*second);
+        f.submit(InputPhase::Up, 2*second-1);
+        f.frame(1100*ms,Error::StaleInput);
+        check(f.pointers() == 1 && f.session.replay().events.size() == 2);
+      }
+      f.session.stop();
+      f.end();
+      const auto& summary = f.trace.summary();
+      check(summary.cleared == 3 && summary.pending == 0 &&
+            summary.ingress == summary.accepted + summary.rejected + summary.cleared);
+    }
+  });
+  test("CONTROL-NESTED-PAUSE-FAILURE",[]{
+    using Op = TraceOperation;
+    for (auto op : {Op::Background, Op::SurfaceDestroy, Op::AudioInterrupt, Op::AudioError}) {
+      BufferedFixture f;
+      f.audio.rejectPause = true;
+      f.submit(InputPhase::Down);
+      check(runControl(f.session,f.platform,op,12*second,std::nullopt,[] {return Error::Ok;})
+            == Error::BackendFailure);
+      f.end();
+      int results = 0;
+      for (size_t i=0; i<f.trace.recordCount(TraceSource::Session); ++i) {
+        const auto& r = f.trace.record(TraceSource::Session,i);
+        if (r.kind != TraceKind::Control || !r.data.boundary.end) continue;
+        const auto& b = r.data.boundary;
+        if (b.operation != Op::Pause && b.operation != op) continue;
+        check(b.result == Error::BackendFailure && b.operation == (results == 0 ? Op::Pause : op));
+        ++results;
+      }
+      check(results == 2 && f.trace.summary().cleared == 1 && !f.trace.summary().complete);
+      if (op == Op::AudioError) {
+        save(f.trace, "incomplete-audio-error.jsonl");
+        std::ifstream file(output/"incomplete-audio-error.jsonl");
+        const std::string json((std::istreambuf_iterator<char>(file)), {});
+        check(json.find("\"operation\":\"background\"") != std::string::npos &&
+              json.find("audio_error") == std::string::npos);
+      }
+    }
+  });
+  test("SEEK-FAILURE-CLEAR",[]{
+    BufferedFixture f;
+    f.submit(InputPhase::Down,second);
+    f.submit(InputPhase::Move,second+1);
+    f.frame(1040*ms);
+    check(f.pointers()==1 && f.session.score().perfect==1);
+    f.submit(InputPhase::Up,second+2);
+    f.poll();
+    const auto epoch=f.trace.epoch();
+    check(f.session.seek(-1,0)==Error::InvalidArgument && f.trace.epoch()==epoch);
+    const auto& rejected=f.trace.record(TraceSource::Session,f.trace.recordCount(TraceSource::Session)-1);
+    check(rejected.data.boundary.pointerCount==1 && reasons(f.trace,TraceReason::LifecycleClear)==0);
+    f.audio.rejectSeek=true;
+    check(f.session.seek(0,12*second)==Error::BackendFailure && f.trace.epoch()==epoch);
+    const auto& ended=f.trace.record(TraceSource::Session,f.trace.recordCount(TraceSource::Session)-1);
+    check(ended.kind==TraceKind::Control && ended.data.boundary.end &&
+          ended.data.boundary.result==Error::BackendFailure && ended.data.boundary.pointerCount==0);
+    check(f.session.update()==Error::InvalidState);
+    const auto& after=f.trace.record(TraceSource::Session,f.trace.recordCount(TraceSource::Session)-1);
+    check(after.kind==TraceKind::Update && after.data.boundary.before==second &&
+          after.data.boundary.after==second);
+    f.session.stop();
+    f.end();
+    const auto& summary=f.trace.summary();
+    check(!summary.complete && summary.accepted==1 && summary.cleared==2 &&
+          summary.pending==0 && reasons(f.trace,TraceReason::LifecycleClear)==2);
+  });
+  test("SEEK-REJECTION-RETAINS-INPUT",[]{
+    BufferedFixture f;
+    f.submit(InputPhase::Down,second);
+    f.frame(second);
+    f.submit(InputPhase::Up,second+1);
+    f.poll();
+    check(f.session.seek(9*second,0)==Error::InvalidArgument);
+    f.frame(1041*ms);
+    check(f.session.score().perfect==1 && f.session.replay().events.size()==2 && f.pointers()==0);
+    check(f.session.seek(second,12*second)==Error::Ok && f.trace.epoch()==2 &&
+          f.session.replay().events.size()==1 && f.session.score().perfect==1);
+    f.session.stop();
+    f.end();
+    check(f.trace.summary().complete);
+  });
   test("REORDER-LOAD-FAILURE",[]{
     Fixture f(false);
     f.audio.reorder=true;
@@ -234,6 +399,23 @@ int main(int argc,char** argv){
     f.submit(InputPhase::Up,0);f.submit(InputPhase::Cancel,second);
     f.frame(second,Error::ReplayFull);
     check(f.session.state()==SessionState::Paused && f.session.replay().events.size()==maxEvents);
+  });
+  test("REORDER-REPLAY-FULL-EOF-PAUSE-FAILURE",[]{
+    BufferedFixture f(false);
+    for(size_t n=0;n<maxEvents;++n){
+      check(f.session.push({1,InputPhase::Move,{},10*second})==Error::Ok);
+      check(f.session.update()==Error::Ok);
+    }
+    const auto duration=f.audio.duration();
+    for(int i=0;i<7;++i) f.frame(duration);
+    const auto judgments=f.session.judgments().size();
+    f.audio.rejectPause=true;
+    f.submit(InputPhase::Up,duration);
+    f.submit(InputPhase::Cancel,duration);
+    f.frame(duration,Error::ReplayFull);
+    check(f.session.state()==SessionState::Finished && f.session.pauseFailed());
+    check(f.session.faultCause()==FaultCause::Pause && f.session.replay().events.size()==maxEvents);
+    check(f.session.judgments().size()==judgments && f.session.time()==duration);
   });
   test("TRACE-DEFAULT-AND-STATE",[]{Fixture f(false);check(!f.trace.active());check(f.trace.endCapture(false)==CaptureError::CaptureInvalidState);check(f.trace.exportCapture("unused")==CaptureError::CaptureInvalidState);f.load();check(f.trace.beginCapture(header(),true)==CaptureError::CaptureInvalidState);f.session.pause();check(f.trace.beginCapture(header(),true)==CaptureError::CaptureInvalidState);f.session.stop();check(f.trace.beginCapture(header(),false)==CaptureError::Ok);check(f.trace.beginCapture(header(),false)==CaptureError::CaptureInvalidState);check(f.trace.endCapture(true)==CaptureError::CaptureInvalidState);f.end();check(f.trace.summary().complete);save(f.trace,"empty.jsonl");});
   test("TRACE-ALLOCATION-FAILURE",[]{InputTrace trace;auto h=header();failAllocation=true;const auto e=trace.beginCapture(h,false);failAllocation=false;check(e==CaptureError::CaptureAllocationFailed);check(!trace.active());check(trace.beginCapture(h,false)==CaptureError::Ok);check(trace.endCapture(false)==CaptureError::Ok);});

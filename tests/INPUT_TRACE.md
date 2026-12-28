@@ -1,4 +1,17 @@
-# v0.1.1 采集入口与主机验证
+# 采集入口与主机验证
+
+## v0.1.2 运行轨迹
+
+Harmony 使用 [v0.1.2-runtime](../specs/product/runtime-reliability/spec.md) §5.1。冷启动后在首次 initialize 之前开始采集，同一轮重载使用相同素材和模式。runtime 记录音频控制返回、平台结果、播放基准、进度检查及最外层状态。诊断界面显示首因和暂停失败，成功重载后清除。
+
+主机测试 hrk_runtime_trace 在 build/host/runtime-traces-* 生成三种模式的合成轨迹。Play 和 AutoPlay 沿用下方 CLI。Replay 模式使用原始二进制文件，缺失或哈希不符将返回 TraceAssetMismatch。最小化目录包含 input.replay。例子使用测试生成的 Replay.jsonl 和被拒绝的事件 1。
+
+```powershell
+build/host/Debug/hrk_trace.exe replay --trace Replay.jsonl --chart tests/data/charts/simple_sequence.json --audio tests/data/audio/short_test.wav --replay tests/data/replay/mixed.replay --out result.json
+build/host/Debug/hrk_trace.exe minimize --trace Replay.jsonl --chart tests/data/charts/simple_sequence.json --audio tests/data/audio/short_test.wav --replay tests/data/replay/mixed.replay --event 1 --out-dir minimal
+```
+
+## v0.1.1 历史采集与兼容测试
 
 契约见 [输入可靠性规格](../specs/product/input-reliability/spec.md) §4，结果见 [validation](../specs/product/input-reliability/validation.md)。此入口覆盖 TASK-002 采集、TASK-003 原始调度 CLI 和 TASK-006 修复回归。
 
@@ -11,7 +24,7 @@ ctest --test-dir build/host -C Debug --output-on-failure
 
 `hrk_input_trace_tests` 由 Node 测试入口启动，生成合成 Chart/WAV、真实主机与源码/规格摘要，再运行 C++ 测试和独立导出检查。每次轨迹保存在新的 `build/host/input-trace-tests/run-*` 目录；它们是单元测试轨迹，不是本轮真人根因证据。输出末尾给出实际目录。大容量溢出文件留在 build，不作为设备轨迹使用。
 
-`hrk_policy_test` 自动解压 TASK-004 归档的两轮设备轨迹到独立的 `policy-tests/run-*`，先核验旧策略结果，再对派生运行检查提交顺序、判定和逐帧触点。可用 `ctest --test-dir build/host -C Release -R hrk_policy_test -V` 查看摘要。原轨迹无需改写。Harmony Play 使用 v0.1.1-reorder，新老轨迹均由 header 区分。
+`hrk_policy_test` 自动解压 TASK-004 归档的两轮设备轨迹到独立的 `policy-tests/run-*`，先核验旧策略结果，再对派生运行检查提交顺序、判定和逐帧触点。可用 `ctest --test-dir build/host -C Release -R hrk_policy_test -V` 查看摘要。原轨迹无需改写。v0.1.1 的 Harmony Play 使用 v0.1.1-reorder，新老轨迹均由 header 区分。
 
 Harmony 调试调用顺序：
 
@@ -27,7 +40,7 @@ Native 接口已经编译验证；TASK-002 未运行本轮设备采集或性能�
 
 在仓库根目录运行 `python tools/harmony/build-input-capture.py --deveco "D:/ophm/DevEco Studio"`，根据本机调整路径。需要已为目标设备授权的本地签名配置和干净的产品源码。脚本在 build 下生成隔离工程，仅改该副本的页面和 CMake 引用，打印签名 HAP 路径和 SHA-256。自动注入须另建带 `--injected` 的包。禁止把自动输入计为真人。
 
-按 [设备步骤](DEVICE.md) 安装生成的包并冷启动。确认标题来源，首次就绪后点“开始”。每轮只用 Play 模式，等待自然结束和“已保存”提示，记录运行名。下一轮先点 Play 再点开始。依次单指按音符、双指交错、双指连续滑动后分别松开。急需暂停导出时点暂停再点保存 Replay。每轮读取应用 files 下同名的 .jsonl、.replay、.json，分别对应原始轨迹、接受事件和判定结果。实际刷新率未知时保留 null。
+按 [设备步骤](DEVICE.md) 安装生成的包并冷启动。确认标题来源，首次就绪后点“开始”。每轮只用 Play 模式，等待自然结束和“已保存”提示，记录运行名。v0.1.2 每轮冷启动后点开始。依次单指按音符、双指交错、双指连续滑动后分别松开。急需暂停导出时点暂停再点保存 Replay。每轮读取应用 files 下同名的 .jsonl、.replay、.json，分别对应原始轨迹、接受事件和判定结果。实际刷新率未知时保留 null。
 
 用该构建的 `entry/src/main/resources/rawfile` 下的 simple_sequence.json 和 short_test.wav 执行下面的 CLI 和既有 hrk_headless。检查素材字节、完整性、事件对账及两条路径的判定与分数。不得用文件名相同但换行不同的谱面替代。
 

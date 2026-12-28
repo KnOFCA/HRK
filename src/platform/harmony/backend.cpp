@@ -5,6 +5,7 @@
 namespace hrk::harmony {
 void OHAudioBackend::release(){if(renderer_){OH_AudioRenderer_Stop(renderer_);OH_AudioRenderer_Release(renderer_);renderer_=nullptr;}running_=false;}
 Error OHAudioBackend::create(){
+  stage_=AudioFailureStage::Create;
   OH_AudioStreamBuilder* builder=nullptr;
   if(OH_AudioStreamBuilder_Create(&builder,AUDIOSTREAM_TYPE_RENDERER)!=AUDIOSTREAM_SUCCESS)return Error::BackendFailure;
   OH_AudioRenderer_Callbacks callbacks{};callbacks.OH_AudioRenderer_OnWriteData=write;callbacks.OH_AudioRenderer_OnInterruptEvent=interrupt;callbacks.OH_AudioRenderer_OnError=error;
@@ -18,14 +19,17 @@ Error OHAudioBackend::create(){
   ok=ok && OH_AudioStreamBuilder_GenerateRenderer(builder,&renderer_)==AUDIOSTREAM_SUCCESS;
   OH_AudioStreamBuilder_Destroy(builder);return ok?Error::Ok:Error::BackendFailure;
 }
-Error OHAudioBackend::load(const Pcm& p){release();if(!p.frames() || p.sampleRate!=48000 || (p.channels!=1 && p.channels!=2))return Error::AudioInvalid;pcm_=p;cursor_=0;offset_=lastPosition_=0;failed_=false;interrupted_=false;return create();}
-Error OHAudioBackend::start(){if(!renderer_ || OH_AudioRenderer_Start(renderer_)!=AUDIOSTREAM_SUCCESS)return Error::BackendFailure;running_=true;return Error::Ok;}
-Error OHAudioBackend::pause(){if(!renderer_)return Error::BackendFailure;lastPosition_=position();if(OH_AudioRenderer_Pause(renderer_)!=AUDIOSTREAM_SUCCESS)return Error::BackendFailure;running_=false;return Error::Ok;}
-Error OHAudioBackend::resume(){return start();}
+Error OHAudioBackend::load(const Pcm& p){stage_=AudioFailureStage::Other;release();if(!p.frames() || p.sampleRate!=48000 || (p.channels!=1 && p.channels!=2))return Error::AudioInvalid;pcm_=p;cursor_=0;offset_=lastPosition_=0;signals_.take();return create();}
+Error OHAudioBackend::start(){stage_=AudioFailureStage::Start;if(!renderer_ || OH_AudioRenderer_Start(renderer_)!=AUDIOSTREAM_SUCCESS)return Error::BackendFailure;running_=true;return Error::Ok;}
+Error OHAudioBackend::pause(){stage_=AudioFailureStage::Pause;if(!renderer_)return Error::BackendFailure;lastPosition_=position();if(OH_AudioRenderer_Pause(renderer_)!=AUDIOSTREAM_SUCCESS)return Error::BackendFailure;running_=false;return Error::Ok;}
+Error OHAudioBackend::resume(){auto result=start();stage_=AudioFailureStage::Resume;return result;}
 Error OHAudioBackend::seek(TimeNs t){
   if(!validTime(t)||t>duration())return Error::InvalidArgument;
   bool wasRunning=running_;release();offset_=t;lastPosition_=t;cursor_=static_cast<uint64_t>(t)*pcm_.sampleRate/second;
-  auto e=create();if(e!=Error::Ok)return e;return wasRunning?start():Error::Ok;
+  auto result = create();
+  if (result == Error::Ok && wasRunning) { result = start(); stage_=AudioFailureStage::Restart; }
+  if (result != Error::Ok) release();
+  return result;
 }
 void OHAudioBackend::stop(){release();cursor_=0;offset_=lastPosition_=0;}
 bool OHAudioBackend::clockSample(TimeNs& host,TimeNs& song) const{
@@ -52,8 +56,8 @@ int32_t OHAudioBackend::write(OH_AudioRenderer*,void* context,void* buffer,int32
   if(count)std::memcpy(buffer,self.pcm_.samples.data()+frame*self.pcm_.channels,static_cast<size_t>(count)*self.pcm_.channels*2);
   self.cursor_.store(frame+count,std::memory_order_release);return 0;
 }
-int32_t OHAudioBackend::interrupt(OH_AudioRenderer*,void* c,OH_AudioInterrupt_ForceType,OH_AudioInterrupt_Hint){static_cast<OHAudioBackend*>(c)->interrupted_=true;return 0;}
-int32_t OHAudioBackend::error(OH_AudioRenderer*,void* c,OH_AudioStream_Result){static_cast<OHAudioBackend*>(c)->failed_=true;return 0;}
+int32_t OHAudioBackend::interrupt(OH_AudioRenderer*,void* c,OH_AudioInterrupt_ForceType,OH_AudioInterrupt_Hint){static_cast<OHAudioBackend*>(c)->signals_.interrupt();return 0;}
+int32_t OHAudioBackend::error(OH_AudioRenderer*,void* c,OH_AudioStream_Result){static_cast<OHAudioBackend*>(c)->signals_.error();return 0;}
 void HarmonyInputBackend::touch(OH_NativeXComponent* component,void* window){
   // The composition owns trace storage for the lifetime of this backend.
   InputTrace::Writer writer(trace_);const bool capturing=static_cast<bool>(writer);

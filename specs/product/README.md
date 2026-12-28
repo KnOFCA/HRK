@@ -4,4 +4,6 @@
 
 [HRK v0.1.1 输入可靠性](input-reliability/spec.md)（PROD-INPUT-RELIABILITY），覆盖 LI-001～LI-004。TASK-001～008 完成，AC-001～006 及离线工具验证 PASS；范围内规格及审批均 Approved，实现 Complete，验证 PASS，已签收 Accepted，未对外发布。
 
+[HRK v0.1.2 运行时可靠性与异常恢复](runtime-reliability/spec.md)（PROD-RUNTIME-RELIABILITY），[TASK-001～007](runtime-reliability/tasks.md) 完成，审批至 TASK-007。Approved / Approved / Complete / PASS / NotAccepted。
+
 组织规则见 [规格指南](../README.md)。

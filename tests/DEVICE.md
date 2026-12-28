@@ -25,6 +25,15 @@ build/host/Debug/hrk_headless.exe tests/data/charts/simple_sequence.json tests/d
 
 自动化平台输入与生命周期：`python tools/test-device-input.py --hdc <hdc路径>`、`python tools/test-device-lifecycle.py --hdc <hdc路径>`。平台注入不替代真实手指与听感确认。模拟器性能测量期间暂停主机构建、全盘搜索等负载；保留失败探测与最终独立运行两类结果。
 
+## v0.1.2 TASK-007
+
+在仓库根目录使用 Release 版 hrk_trace、hrk_replay_matrix 和 hrk_headless。以下命令中 $hd 为 SDK 的 hdc.exe，$ide 为 DevEco Studio 目录。按实际安装成功信息核对签名包。采集每轮从进程冷启动开始，勿复用已结束的会话。
+
+1. 用 `python tools/harmony/build-input-capture.py --deveco $ide --injected` 构建测试包。依次用 `python tools/test-device-reliability.py --hdc $hd --scenario life`、switch、rate 和 cancel 验证生命周期、双指滑动中切换刷新率、先请求高刷新率再滑动、按住切后台。switch 单独加 --switch-during-touch 构建。测试页面在 start 返回后 1300 ms 调用原 120 Hz 命令，避免另一路系统点击取消当前手势。分别保存日志、同名 .jsonl、.replay 和 .json，用 `python tools/check-device-traces.py --jobs 4 <轨迹路径...>` 核验。检查 switch 时 request_120hz 的 hostTime 落在实际收到的 DOWN 与释放之间，检查系统 activeMode。仅点击按钮不足以证明切换成功。
+2. 用 `python tools/harmony/build-input-capture.py --deveco $ide --baseline on --hz 60` 生成基线。对 on/off 各测 60、120、30、90。60 沿用默认值，120 使用产品请求，30/90 仅在隔离工程中替换请求范围，轨迹沿用 request_120hz 操作名，目标以 runId 为准。不得把请求值填成实测值。
+3. 启动后等待自动播放结束，在运行中第 7、22、37、54 秒用 `& $hd shell hidumper -s RenderService -a screen` 记录 activeMode。每轮保存包含安装结果、运行名及采样行的 run-on-60.log 等日志和同名基线 .metrics.json、.json、.replay 及开启时的 .jsonl。执行 `python tools/check-runtime-device.py <目录> --gate`。核对 60 个桶、测前时间戳提前量、开启时的健康轨迹、判定和 Replay。听感由现场人员另行确认。
+4. 换回普通签名包，同一进程依次加载 AutoPlay、内置 mixed Replay 和 Play。核对每次就绪归零、结束时间和得分。自动注入与手指输入分开登记。
+
 ## v0.1.1 TASK-007
 
 在仓库根目录设置 PowerShell 变量 `$hd` 为 SDK hdc.exe 路径，`$ide` 为 DevEco Studio 目录。先用 Release 主机构建生成 hrk_trace、hrk_headless 和 hrk_replay_matrix。测试包单独生成到 build，脚本打印签名包路径、包 SHA-256 和工作区摘要。每次安装确认成功，再启动 EntryAbility。

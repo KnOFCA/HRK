@@ -1,0 +1,8 @@
+1: seek boundaries, fault recovery, Replay, AutoPlay and legacy control PASS
+1: seek-ok calls=11 firstCallDiff=none result=Ok state=Playing live=1 running=1 time=500000000 gameDiff=0 perfect=0 miss=0
+1: seek-create calls=8 firstCallDiff=8 result=BackendFailure state=Finished live=0 running=0 time=1040000000 gameDiff=1 perfect=1 miss=0
+1: seek-restart calls=10 firstCallDiff=9 result=BackendFailure state=Finished live=0 running=0 time=1040000000 gameDiff=1 perfect=1 miss=0
+3: SEEK-FAILURE-CLEAR PASS
+3: SEEK-REJECTION-RETAINS-INPUT PASS
+3: 40 passed, 0 failed
+100% tests passed, 0 tests failed out of 2

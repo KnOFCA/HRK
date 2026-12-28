@@ -1,0 +1,9 @@
+force stop process successfully.
+[Info]App install msg:install bundle successfully.  AppMod finish
+start ability successfully.
+7 activeMode: 3036x1952, refreshRate=60
+22 activeMode: 3036x1952, refreshRate=60
+37 activeMode: 3036x1952, refreshRate=60
+54 activeMode: 3036x1952, refreshRate=60
+{"text": "\u5df2\u4fdd\u5b58 baseline-off-30-1798424197975 \u00b7 \u8bf7\u51b7\u542f\u52a8\u4e0b\u4e00\u8f6e", "bounds": "[1113,1745][1923,1781]"}
+{"text": "Native: Ok", "bounds": "[1451,1807][1585,1840]"}

@@ -1,5 +1,6 @@
 #pragma once
 #include "interface/platform/platform.h"
+#include "kernel/base/runtime.h"
 #include <memory>
 #include <ostream>
 #include <type_traits>
@@ -10,13 +11,13 @@ enum class CaptureError { Ok, CaptureInvalidState, CaptureAllocationFailed, Capt
   TraceIncomplete, TraceMissingReference };
 const char* captureErrorName(CaptureError);
 enum class TraceSource { Platform, Session };
-enum class TraceKind { Input, Clock, Control, Update };
+enum class TraceKind { Input, Clock, Control, Update, Runtime };
 enum class TraceStage { Receive, PlatformEnqueue, PlatformPoll, SessionEnqueue, Map, Pending, Terminal };
 enum class TraceDisposition { Observed, Queued, Pending, Accepted, Rejected, Cleared };
 enum class TraceReason { None, BeforeEpoch, MappedOutOfRange, BeforeWatermark, PlatformQueueFull,
   SessionQueueFull, InvalidInput, InvalidState, ReplayFull, LifecycleClear, InactiveDrain, ReorderFull, Count };
 enum class TraceOperation { Load, Start, Pause, Resume, Seek, Stop, Background, Foreground,
-  SurfaceCreate, SurfaceResize, SurfaceDestroy, Render, Status, Update, Measure, Request120Hz, UnknownCommand };
+  SurfaceCreate, SurfaceResize, SurfaceDestroy, Render, Status, Update, Measure, Request120Hz, UnknownCommand, AudioInterrupt, AudioError };
 enum class TraceQuery { Position, ClockSample, Anchor };
 struct TraceContext {
   uint64_t event=0, batch=0, epoch=0, generation=0;
@@ -42,18 +43,36 @@ struct TraceClock {
   uint32_t index;
   bool success;
 };
+struct TraceOutcome {
+  TimeNs song;
+  SessionState state;
+  FaultCause cause;
+  bool pauseFailed;
+};
+enum class RuntimePhase { Backend, Platform, Baseline, Check, Outcome };
+struct RuntimeRecord {
+  RuntimePhase phase;
+  TraceOperation method;
+  Error result;
+  AudioFailureStage failure;
+  bool retrySafe;
+  TimeNs host, song, baseHost, baseSong;
+  const char* decision;
+  TraceOutcome outcome;
+};
 struct TraceBoundary {
+  TraceOutcome snapshot;
   TimeNs host, target, before, after, now;
   std::array<uint32_t,32> pointers;
   uint32_t pointerCount, valid;
   TraceOperation operation;
   Error result;
-  bool end;
+  bool end, outer;
 };
 struct TraceRecord {
   uint64_t epoch=0, action=0, control=0, update=0;
   TraceKind kind=TraceKind::Input;
-  union Payload { TraceInput input; TraceClock clock; TraceBoundary boundary; Payload():input{}{} } data;
+  union Payload { TraceInput input; TraceClock clock; TraceBoundary boundary; RuntimeRecord runtime; Payload():input{}{} } data;
 };
 static_assert(std::is_trivially_copyable_v<TraceRecord>);
 struct TraceSlot { TraceRecord record; std::atomic<bool> ready{false}; };
@@ -92,6 +111,9 @@ private:
   // One byte per possible retained ingress for offline reconciliation only.
   std::unique_ptr<uint8_t[]> eventStates_;
   TraceHeader header_;
+  bool runtime_ = false, haveMode_ = false;
+  RuntimeMode mode_ = RuntimeMode::Play;
+  std::string replayHash_;
   std::atomic<bool> open_{false};
   std::atomic<uint64_t> writers_{0}, epoch_{0}, events_{0}, batches_{0};
   std::atomic<uint64_t> used_[2]{}, dropped_[2]{}, counts_[5][3][static_cast<size_t>(TraceReason::Count)]{};
@@ -127,6 +149,11 @@ public:
   void platformPoll(const InputEnvelope&);
   void cleared(const InputEnvelope&,TraceReason=TraceReason::LifecycleClear);
   void issue(CaptureError);
+  bool runtime() const { return runtime_ && active(); }
+  void runtimeRecord(RuntimeRecord record);
+  void platformResult(Error result);
+  void loadMode(RuntimeMode mode, const std::string& replayHash);
+  void verifyAssets(const std::string& chart, const std::vector<uint8_t>& audio);
   uint64_t clock(TraceQuery,TimeNs host,TimeNs song,TimeNs position,bool success);
   uint64_t anchor(TimeNs host,TimeNs song);
   struct Scope {
@@ -137,7 +164,7 @@ public:
     Scope(InputTrace*,TraceOperation,TimeNs host,TimeNs target=0,bool update=false);
     ~Scope();
     Scope(const Scope&)=delete; Scope& operator=(const Scope&)=delete;
-    void finish(Error,const std::array<uint32_t,32>&,uint32_t,TimeNs before=0,TimeNs after=0,TimeNs now=0,bool hasTimes=false);
+    void finish(Error,const std::array<uint32_t,32>&,uint32_t,TimeNs before=0,TimeNs after=0,TimeNs now=0,bool hasTimes=false,TraceOutcome snapshot={});
   };
   // Poll transfer is an action without a control boundary or audio query.
   struct Transfer {
@@ -176,16 +203,19 @@ public:
 // Observes the public calls actually made by SongClock/Session, without querying again.
 class TraceAudioBackend : public IAudioBackend {
   IAudioBackend& backend_; InputTrace* trace_=nullptr; mutable uint64_t lastSample_=0;
+  bool retrySafe_ = false;
+  Error observed(TraceOperation op, Error result);
 public:
   explicit TraceAudioBackend(IAudioBackend& b):backend_(b){}
   void trace(InputTrace* t){trace_=t;}
   uint64_t lastSample() const{return lastSample_;}
-  Error load(const Pcm& p) override{return backend_.load(p);}
-  Error start() override{return backend_.start();}
-  Error pause() override{return backend_.pause();}
-  Error resume() override{return backend_.resume();}
-  Error seek(TimeNs t) override{return backend_.seek(t);}
-  void stop() override{backend_.stop();}
+  Error load(const Pcm& p) override{return observed(TraceOperation::Load, backend_.load(p));}
+  Error start() override{return observed(TraceOperation::Start, backend_.start());}
+  Error pause() override{return observed(TraceOperation::Pause, backend_.pause());}
+  Error resume() override{return observed(TraceOperation::Resume, backend_.resume());}
+  bool launchFailureRetrySafe() const override { return trace_ && trace_->runtime() ? retrySafe_ : backend_.launchFailureRetrySafe(); }
+  Error seek(TimeNs t) override{return observed(TraceOperation::Seek, backend_.seek(t));}
+  void stop() override{backend_.stop();observed(TraceOperation::Stop, Error::Ok);}
   TimeNs position() const override;
   bool clockSample(TimeNs&,TimeNs&) const override;
   TimeNs duration() const override{return backend_.duration();}

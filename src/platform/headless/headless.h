@@ -9,6 +9,7 @@ public:
   Error start() override { if (fail || !duration_) return Error::BackendFailure; running_ = true; return Error::Ok; }
   Error pause() override { running_ = false; return Error::Ok; }
   Error resume() override { return start(); }
+  bool launchFailureRetrySafe() const override { return !running_ && duration_ > 0; }
   Error seek(TimeNs t) override { if (!validTime(t) || t > duration_) return Error::InvalidArgument; time_ = t; return Error::Ok; }
   void stop() override { running_ = false; time_ = 0; }
   TimeNs position() const override { return time_; }

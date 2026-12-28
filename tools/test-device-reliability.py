@@ -9,7 +9,7 @@ import time
 m = runpy.run_path(str(Path(__file__).with_name('device-test.py')))
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--hdc', required=True)
-parser.add_argument('--scenario', choices=['life','rate','cancel','gesture'], default='life')
+parser.add_argument('--scenario', choices=['life','rate','cancel','gesture','switch'], default='life')
 args = parser.parse_args()
 
 def shell(*cmd):
@@ -41,12 +41,13 @@ def home():
 
 nodes = layout()
 if any('已保存' in n.get('text','') for n in nodes):
-    button('Play')
-    time.sleep(.6)
+    raise RuntimeError('Cold start required before each captured run')
 point = position()
 if args.scenario=='rate':
     button('120 Hz')
 button('开始')
+# Allow the real renderer to begin before injecting the gesture.
+time.sleep(.9)
 if args.scenario=='life':
     hold(point,80)
     button('暂停')
@@ -60,6 +61,7 @@ if args.scenario=='life':
     button('调整尺寸')
     point = position()
     button('恢复')
+    time.sleep(.35)
     hold(point,100)
     time.sleep(5)
 elif args.scenario=='cancel':
@@ -78,8 +80,8 @@ else:
             touch = pool.submit(shell,'uinput','-T','-m',str(x-450),str(y),str(x+450),str(y),'900')
         else:
             touch = pool.submit(shell,'uinput','-T','-m',str(x-300),str(y),str(x-80),str(y+80),
-                                str(x+300),str(y),str(x+80),str(y+80),'1300')
-        time.sleep(.45)
+                                str(x+300),str(y),str(x+80),str(y+80),'2200' if args.scenario=='switch' else '1300')
+        time.sleep(.98 if args.scenario=='switch' else .45)
         print([line for line in shell('hidumper','-s','RenderService','-a','screen').splitlines()
                if 'activeMode' in line],flush=True)
         touch.result()

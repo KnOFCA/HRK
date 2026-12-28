@@ -1,0 +1,24 @@
+{
+  "feature": "PROD-RUNTIME-RELIABILITY",
+  "task": "TASK-001",
+  "date": "2026-12-27",
+  "scope": "S1 static review only",
+  "requirements_version": 2,
+  "reviewed_source_commit": "b40dc9bc57d6436ed038593b4cd895268d71cde0",
+  "implementation_status": "NotStarted",
+  "validator_commit": "b40dc9bc57d6436ed038593b4cd895268d71cde0",
+  "checks": {
+    "TEST-001": "PASS",
+    "tools/sdd/check.sh": "PASS"
+  },
+  "product_validation": "NotRun",
+  "sha256": {
+    "SPEC.md": "734883feff3f31aad4ac5b40d17229e112faf5d155f4443ec855485db409d4e4",
+    "specs/product/runtime-reliability/spec.md": "94d6336b869d0d92fcc9d2dff55434cc7a058b4181014903edb4e909d07b47e3",
+    "specs/product/runtime-reliability/design.md": "62406379b57f219f7b64187546978f2461f0838a7361de440b7ec38271925355",
+    "specs/product/runtime-reliability/tasks.md": "bc25158e9851c08f1dcc1eaa23e4f610993a805e0e549bfcc5a12804dfca87ca",
+    "specs/product/runtime-reliability/test-plan.md": "a6c7a331642b2168d1c19f07c14e90d96d1acbe606f08edd75b5aa4bf6aef5bf",
+    "specs/product/runtime-reliability/validation.md": "51a9fa87b20a9ee5c965dc9a0b8384272c07e9e4f4c42b6ce918fe840a5a8733",
+    "tools/sdd/check.sh": "f7b2b9ada95b46699dda38ada73c442503b10e67b7d2d61773311dd2924000cf"
+  }
+}

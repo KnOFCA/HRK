@@ -1,0 +1,4 @@
+['Harmony Rhythm Kernel', 'TASK-007 · injected', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 0 · 迟到 0 · 溢出 0', '就绪 · 音符到达横线时点击对应位置', 'Native: Ok']
+['Harmony Rhythm Kernel', 'TASK-007 · injected', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 0 · 迟到 0 · 溢出 0', '就绪 · 音符到达横线时点击对应位置', 'Native: Ok']
+['activeMode: 3036x1952, refreshRate=120']
+['Harmony Rhythm Kernel', 'TASK-007 · injected', '8.000 s', 'PERFECT 0', 'MISS 4', 'Score 0', 'FPS 60 · 输入 1052 · 迟到 0 · 溢出 0', '已保存 injected-1798424528160 · 请冷启动下一轮', 'Native: Ok']

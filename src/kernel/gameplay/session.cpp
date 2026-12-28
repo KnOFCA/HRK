@@ -1,4 +1,5 @@
 #include "kernel/gameplay/session.h"
+#include "kernel/base/sha256.h"
 #include <algorithm>
 #include <new>
 namespace hrk {
@@ -6,10 +7,10 @@ struct GameplaySession::Observation {
   GameplaySession& session; InputTrace::Scope scope; Error error=Error::Ok;
   TimeNs before,now=0;bool hasTimes=false;
   Observation(GameplaySession& s,TraceOperation op,TimeNs host,TimeNs target=0,bool update=false):session(s),scope(s.trace_,op,host,target,update),before(s.watermark_){}
-  ~Observation(){if(scope.trace){std::array<uint32_t,32> ids{};auto n=session.pointers_.snapshot(ids);scope.finish(error,ids,n,before,session.watermark_,now,hasTimes);}}
+  ~Observation(){if(scope.trace){std::array<uint32_t,32> ids{};auto n=session.pointers_.snapshot(ids);scope.finish(error,ids,n,before,session.watermark_,now,hasTimes,session.snapshot());}}
   Error result(Error e){error=e;return e;}
 };
-void GameplaySession::finishTrace(InputTrace::Scope& scope,Error result) const{if(scope.trace){std::array<uint32_t,32> ids{};auto n=pointers_.snapshot(ids);scope.finish(result,ids,n);}}
+void GameplaySession::finishTrace(InputTrace::Scope& scope,Error result) const{if(scope.trace){std::array<uint32_t,32> ids{};auto n=pointers_.snapshot(ids);scope.finish(result,ids,n,0,0,0,false,snapshot());}}
 TimeNs GameplaySession::time() const{InputTrace::Scope scope(trace_,TraceOperation::Status,trace_ && trace_->active()?monotonicNow():0);auto t=clock_.now();finishTrace(scope);return t;}
 void GameplaySession::clearInputs(){
   if(trace_ && trace_->active()){
@@ -21,11 +22,27 @@ void GameplaySession::clearInputs(){
   eofUpdates_=0;
   hasPending_=false;
 }
-GameplaySession::GameplaySession(IGameModule& g,IAudioBackend& a):game_(g),audio_(a),rules_(g.createRules()),score_(g.createScoreSystem()),renderer_(g.createRenderer()),clock_(audio_) {}
+GameplaySession::GameplaySession(IGameModule& g, IAudioBackend& a, ControlPolicy policy,
+                                 const MonotonicClock* progressClock)
+    : game_(g), audio_(a), rules_(g.createRules()), score_(g.createScoreSystem()),
+      renderer_(g.createRenderer()), policy_(policy),
+      progress_(policy == ControlPolicy::Runtime ? progressClock : nullptr), clock_(audio_) {}
 GameplaySession::~GameplaySession(){audio_.stop();}
 void GameplaySession::resetResults(){rules_->reset(*chart_);score_->reset();judgments_.clear();pointers_.clear();replayCursor_=0;watermark_=0;diagnostics_.inputs=diagnostics_.judgments=0;}
 Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pcm,RuntimeMode mode,const Replay* replay){
   Observation observe(*this,TraceOperation::Load,trace_ && trace_->active()?monotonicNow():0,0,false);
+  if (trace_ && trace_->runtime()) {
+    try {
+      std::string hash;
+      if (mode == RuntimeMode::Replay && replay) {
+        const auto bytes = serializeReplay(*replay);
+        hash = sha256(std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+      }
+      trace_->loadMode(mode, hash);
+      if (!progress_.enabled() || (mode == RuntimeMode::Replay && hash.empty()))
+        trace_->issue(CaptureError::TraceIncomplete);
+    } catch (...) { trace_->issue(CaptureError::TraceIncomplete); }
+  }
   if(state_==SessionState::Playing || state_==SessionState::Paused) return observe.result(Error::InvalidState);
   stop(); state_=SessionState::Loading;
   try {
@@ -43,27 +60,82 @@ Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pc
     require(candidate.events.empty() || candidate.events.back().songTime<=pcm.duration(),Error::ReplayInvalid);
     auto result=audio_.load(pcm);require(result==Error::Ok,result);
     chart_=std::move(c);mode_=mode;replay_=std::move(candidate);replay_.events.reserve(maxEvents);judgments_.reserve(chart_->size());
+    fault_=FaultCause::None;pauseFailed_=false;clock_.stop();
     diagnostics_={};previousFrame_=0;resetResults();state_=SessionState::Ready;return observe.result(Error::Ok);
   }catch(const Failure& e){audio_.stop();state_=SessionState::Created;return observe.result(e.error);}
 }
+Error GameplaySession::launchFailure(Error result, FaultCause cause) {
+  if (policy_ == ControlPolicy::LegacyTrace || audio_.launchFailureRetrySafe()) return result;
+  return terminateFault(cause);
+}
+
+void GameplaySession::resetProgress(TimeNs song) {
+  progress_.reset(song);
+  if (trace_ && trace_->runtime()) {
+    RuntimeRecord r{};
+    r.phase = RuntimePhase::Baseline;
+    r.host = progress_.baseHost();
+    r.song = song;
+    trace_->runtimeRecord(r);
+  }
+}
+
 Error GameplaySession::start(TimeNs host){
   Observation observe(*this,TraceOperation::Start,host,0,false);
   if(host<0)return observe.result(Error::InvalidArgument);
   if(state_!=SessionState::Ready) return observe.result(Error::InvalidState);
-  auto e=audio_.start();if(e!=Error::Ok)return observe.result(e);clock_.start();const auto song=clock_.now();mapper_.anchor(host,song);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,song);state_=SessionState::Playing;return observe.result(Error::Ok);
+  const auto e = audio_.start();
+  if (e != Error::Ok) return observe.result(launchFailure(e, FaultCause::Start));
+  clock_.start();const auto song=clock_.now();mapper_.anchor(host,song);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,song);state_=SessionState::Playing;
+  resetProgress(song);
+  return observe.result(Error::Ok);
 }
 Error GameplaySession::pause(){
   Observation observe(*this,TraceOperation::Pause,trace_ && trace_->active()?monotonicNow():0,0,false);
   if(state_!=SessionState::Playing)return observe.result(Error::InvalidState);
-  auto e=audio_.pause();if(e!=Error::Ok)return observe.result(e);clock_.pause();clearInputs();pointers_.clear();state_=SessionState::Paused;return observe.result(Error::Ok);
+  const auto e = audio_.pause();
+  if (e != Error::Ok) {
+    if (policy_ == ControlPolicy::LegacyTrace) return observe.result(e);
+    pauseFailed_ = true;
+    return observe.result(terminateFault(FaultCause::Pause));
+  }
+  clock_.pause();
+  clearInputs();
+  pointers_.clear();
+  state_ = SessionState::Paused;
+  return observe.result(Error::Ok);
 }
 Error GameplaySession::resume(TimeNs host){
   Observation observe(*this,TraceOperation::Resume,host,0,false);
   if(host<0)return observe.result(Error::InvalidArgument);
   if(state_!=SessionState::Paused)return observe.result(Error::InvalidState);
-  auto e=audio_.resume();if(e!=Error::Ok)return observe.result(e);const auto song=clock_.now();mapper_.anchor(host,song);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,song);clock_.resume();state_=SessionState::Playing;return observe.result(Error::Ok);
+  const auto e = audio_.resume();
+  if (e != Error::Ok) return observe.result(launchFailure(e, FaultCause::Resume));
+  const auto song=clock_.now();mapper_.anchor(host,song);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,song);clock_.resume();state_=SessionState::Playing;
+  resetProgress(song);
+  return observe.result(Error::Ok);
 }
-void GameplaySession::stop(){Observation observe(*this,TraceOperation::Stop,trace_ && trace_->active()?monotonicNow():0);audio_.stop();clock_.stop();clearInputs();pointers_.clear();state_=SessionState::Finished;}
+Error GameplaySession::terminateFault(FaultCause cause) {
+  // Preserve the cached position without querying a failed renderer.
+  clock_.freeze();
+  audio_.stop();
+  clearInputs();
+  pointers_.clear();
+  if (fault_ == FaultCause::None) fault_ = cause;
+  state_ = SessionState::Finished;
+  // The legacy capture format has no fault outcome or cleanup policy.
+  if (trace_ && trace_->active() && !trace_->runtime()) trace_->issue(CaptureError::TraceIncomplete);
+  return Error::BackendFailure;
+}
+
+void GameplaySession::stop() {
+  Observation observe(*this,TraceOperation::Stop,trace_ && trace_->active()?monotonicNow():0);
+  audio_.stop();
+  if (fault_ == FaultCause::None) clock_.stop();
+  clearInputs();
+  pointers_.clear();
+  state_ = SessionState::Finished;
+}
 Error GameplaySession::push(const RawInputEvent& event){
   InputTrace::Transfer action(trace_);
   if(trace_ && trace_->active())return pushTraced(trace_->receive(event,monotonicNow(),0,0,TraceSource::Session));
@@ -84,12 +156,18 @@ Error GameplaySession::seek(TimeNs t,TimeNs host){
   Observation observe(*this,TraceOperation::Seek,host,t,false);
   if(state_!=SessionState::Ready && state_!=SessionState::Playing && state_!=SessionState::Paused)return observe.result(Error::InvalidState);
   if(host<0 || !validTime(t) || t>audio_.duration())return observe.result(Error::InvalidArgument);
-  auto result=audio_.seek(t);if(result!=Error::Ok)return observe.result(result);
+  const auto result = audio_.seek(t);
+  if (result != Error::Ok) {
+    if (policy_ == ControlPolicy::LegacyTrace) return observe.result(result);
+    return observe.result(terminateFault(FaultCause::Seek));
+  }
   clearInputs();
   if(mode_==RuntimeMode::Play) replay_.events.erase(std::upper_bound(replay_.events.begin(),replay_.events.end(),t,[](TimeNs time,const InputEvent& e){return time<e.songTime;}),replay_.events.end());
   resetResults();
   while(replayCursor_<replay_.events.size() && replay_.events[replayCursor_].songTime<=t)feed(replay_.events[replayCursor_++]);
-  rules_->advance(t,*this);watermark_=t;clock_.seek(t);mapper_.anchor(host,t);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,t);pointers_.clear();return observe.result(Error::Ok);
+  rules_->advance(t,*this);watermark_=t;clock_.seek(t);mapper_.anchor(host,t);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,t);pointers_.clear();
+  if (state_ == SessionState::Playing) resetProgress(t);
+  return observe.result(Error::Ok);
 }
 void GameplaySession::clearBuffered(size_t first,size_t end){
   if(!trace_ || !trace_->active())return;
@@ -104,8 +182,21 @@ void GameplaySession::clearBuffered(size_t first,size_t end){
   }
 }
 
-Error GameplaySession::updateBuffered(TimeNs now,bool sampled,TimeNs sampleSong){
-  const auto duration=audio_.duration();
+Error GameplaySession::finishEof(Error result, bool timedOut) {
+  const auto paused = audio_.pause();
+  if (policy_ == ControlPolicy::Runtime) {
+    if (paused != Error::Ok) {
+      pauseFailed_ = true;
+      return terminateFault(timedOut ? FaultCause::EofTimeout : FaultCause::EofPause);
+    }
+    if (timedOut) fault_ = FaultCause::EofTimeout;
+  }
+  clock_.pause();
+  state_ = SessionState::Finished;
+  return timedOut ? Error::BackendFailure : result;
+}
+
+Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,TimeNs sampleSong){
   const auto grace=audio_.inputDeliveryGrace();
   const bool ready=now>=duration && sampled && sampleSong>=duration+grace;
   const bool timedOut=now>=duration && !ready && ++eofUpdates_>=8;
@@ -198,23 +289,43 @@ Error GameplaySession::updateBuffered(TimeNs now,bool sampled,TimeNs sampleSong)
   watermark_=horizon;
   if(finished){
     pointers_.clear();
-    audio_.pause();
-    clock_.pause();
-    state_=SessionState::Finished;
+    return finishEof(result, timedOut);
   }
-  return timedOut?Error::BackendFailure:result;
+  return result;
 }
 
-Error GameplaySession::update(){
+Error GameplaySession::update(TracedPlatformQueue* platform){
   Observation observe(*this,TraceOperation::Update,trace_ && trace_->active()?monotonicNow():0,0,true);
+  const bool playing = state_ == SessionState::Playing;
+  const auto result = advance(observe);
+  if (playing && platform && (state_ == SessionState::Paused ||
+      fault_ == FaultCause::ClockStall || pauseFailed_)) platform->clear();
+  return result;
+}
+Error GameplaySession::advance(Observation& observe){
   if(state_!=SessionState::Playing)return observe.result(Error::InvalidState);
   const TimeNs now=clock_.now();observe.now=now;observe.hasTimes=true; Error result=Error::Ok;
   TimeNs sampleHost=0,sampleSong=0;
   const bool sampled=audio_.clockSample(sampleHost,sampleSong);
+  const auto duration = audio_.duration();
+  const auto baseSong = progress_.baseSong(), baseHost = progress_.baseHost();
+  const bool stalled = progress_.stalled(now, duration);
+  if (trace_ && trace_->runtime()) {
+    RuntimeRecord r{};
+    r.phase = RuntimePhase::Check;
+    r.host = progress_.lastHost;
+    r.song = now;
+    r.baseSong = baseSong;
+    r.baseHost = baseHost;
+    r.decision = now >= duration ? "eof" : now > baseSong ? "progress" : stalled ? "stall" : "wait";
+    trace_->runtimeRecord(r);
+  }
+  if (stalled)
+    return observe.result(terminateFault(FaultCause::ClockStall));
   if(sampled){mapper_.synchronize(sampleHost,sampleSong);mappingSample_=audio_.lastSample();}
-  if(buffered_)return observe.result(updateBuffered(now,sampled,sampleSong));
+  if(buffered_)return observe.result(updateBuffered(now,duration,sampled,sampleSong));
   const TimeNs grace=mode_==RuntimeMode::Play?audio_.inputDeliveryGrace():0;
-  const bool finished=now>=audio_.duration() && (grace==0 || (sampled && sampleSong>=audio_.duration()+grace));
+  const bool finished=now>=duration && (grace==0 || (sampled && sampleSong>=duration+grace));
   if(mode_==RuntimeMode::Play){
     for(;;){
       InputEvent event;TraceInput i{};
@@ -240,8 +351,7 @@ Error GameplaySession::update(){
   }else while(replayCursor_<replay_.events.size() && replay_.events[replayCursor_].songTime<=now)feed(replay_.events[replayCursor_++]);
   const TimeNs horizon=finished?now:std::max(TimeNs{0},now-grace);
   rules_->advance(horizon,*this);watermark_=std::max(watermark_,horizon);
-  if(finished){audio_.pause();clock_.pause();state_=SessionState::Finished;}
-  return observe.result(result);
+  return observe.result(finished ? finishEof(result, false) : result);
 }
 void GameplaySession::render(IRenderBackend& output,TimeNs host){
   Observation observe(*this,TraceOperation::Render,host);

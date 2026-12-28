@@ -180,7 +180,19 @@ int main(){
  test("TC-MEM-001",[&]{for(int i=0;i<5;++i){Fixture f;f.load();f.advance(2*second);}auto baseline=resident();for(int i=0;i<100;++i){Fixture f;f.load();f.advance(2*second);}auto end=resident();std::cout<<"Memory session baseline="<<baseline<<" end="<<end<<'\n';check(end<=baseline+8*1024*1024);});
  test("TC-MEM-002",[&]{auto bytes=data("replay/mixed.replay");for(int i=0;i<5;++i){auto r=deserializeReplay(bytes);check(r.events.size()==3);}auto baseline=resident();for(int i=0;i<100;++i){auto r=deserializeReplay(bytes);check(r.events.size()==3);}auto end=resident();std::cout<<"Memory replay baseline="<<baseline<<" end="<<end<<'\n';check(end<=baseline+8*1024*1024);});
 #endif
- test("REG-FRAME-CAPTURE",[]{FrameCapture capture;capture.start();for(int i=0;i<=3601;++i)capture.observe(second+static_cast<TimeNs>(i)*second/60);check(capture.complete() && capture.p95ms()<17 && capture.lowestFps()>=59);});
+ test("REG-MEASURE-BOUNDARY",[]{
+   FrameCapture capture;
+   capture.start(second);
+   capture.observe(450*ms);
+   for(int i=1;i<=3600;++i)capture.observe(second+static_cast<TimeNs>(i)*second/60);
+   check(capture.complete() && capture.beforeStart()==1 && capture.maxLeadMs()==550);
+   check(capture.count()==3600 && capture.maxGapMs()<17 && capture.lowestFps()>=59);
+   capture.start(second);
+   for(int i=30;i<=3600;++i)capture.observe(second+static_cast<TimeNs>(i)*second/60);
+   check(capture.complete() && !capture.beforeStart() && capture.maxGapMs()==500);
+   check(capture.lowestFps()==30 && capture.count()==3571);
+ });
+ test("REG-FRAME-CAPTURE",[]{FrameCapture capture;capture.start(second);for(int i=0;i<=3601;++i)capture.observe(second+static_cast<TimeNs>(i)*second/60);check(capture.complete() && capture.p95ms()<17 && capture.lowestFps()>=59);});
 
  test("REG-DEVICE-DELIVERY-GRACE",[]{
   class DelayedAudio : public FakeAudioBackend {public: TimeNs inputDeliveryGrace() const override{return 40*ms;}} audio;

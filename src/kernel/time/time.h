@@ -1,7 +1,26 @@
 #pragma once
 #include "interface/platform/platform.h"
 namespace hrk {
-class MonotonicClock { public: TimeNs now() const { return monotonicNow(); } };
+class MonotonicClock {
+public:
+  virtual ~MonotonicClock() = default;
+  virtual TimeNs now() const { return monotonicNow(); }
+};
+
+// Only the Playing update path checks progress. Each entry into Playing
+// replaces the baseline, independent of the input mapping epoch.
+class PlaybackProgress {
+  const MonotonicClock* host_;
+  TimeNs baseHost_ = 0, baseSong_ = 0;
+public:
+  explicit PlaybackProgress(const MonotonicClock* host) : host_(host) {}
+  TimeNs lastHost = 0;
+  TimeNs baseHost() const { return baseHost_; }
+  TimeNs baseSong() const { return baseSong_; }
+  bool enabled() const { return host_ != nullptr; }
+  void reset(TimeNs song);
+  bool stalled(TimeNs song, TimeNs duration);
+};
 class AudioClock { IAudioBackend& backend_; public: explicit AudioClock(IAudioBackend& b) : backend_(b) {} TimeNs now() const { return backend_.position(); } };
 enum class ClockState { Stopped, Playing, Paused };
 class SongClock {
@@ -10,7 +29,9 @@ public:
   explicit SongClock(IAudioBackend& backend) : audio_(backend) {}
   TimeNs now() const;
   void start() { time_ = audio_.now(); state_ = ClockState::Playing; }
-  void pause() { time_ = now(); state_ = ClockState::Paused; }
+  TimeNs cached() const { return time_; }
+  void freeze() { state_ = ClockState::Paused; }
+  void pause() { time_ = now(); freeze(); }
   void resume() { state_ = ClockState::Playing; }
   void seek(TimeNs time) { time_ = time; }
   void stop() { time_ = 0; state_ = ClockState::Stopped; }

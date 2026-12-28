@@ -1,5 +1,6 @@
 #include "platform/harmony/backend.h"
 #include "app/composition.h"
+#include "app/runtime_control.h"
 #include "kernel/diagnostics/frames.h"
 #include <napi/native_api.h>
 #include <mutex>
@@ -10,21 +11,52 @@ using namespace hrk;using namespace hrk::harmony;
 struct ControlObservation {
  GameplaySession& session;InputTrace::Scope scope;Error result=Error::Ok;
  ControlObservation(GameplaySession& s,TraceOperation op,TimeNs target=0):session(s),scope(s.trace(),op,monotonicNow(),target){}
- ~ControlObservation(){session.finishTrace(scope,result);}
+ ~ControlObservation(){
+   if (scope.trace && (scope.begin.data.boundary.operation == TraceOperation::SurfaceCreate ||
+                       scope.begin.data.boundary.operation == TraceOperation::SurfaceResize))
+     scope.trace->platformResult(result);
+   session.finishTrace(scope,result);
+ }
 };
 struct State {
  std::mutex control;OHAudioBackend audio;HarmonyInputBackend input;GlesRenderBackend render;
- FrameCapture capture;HarmonyFrameScheduler scheduler;HarmonyLifecycle lifecycle;Composition app{audio};
+ FrameCapture capture;HarmonyFrameScheduler scheduler;
+ MonotonicClock progressClock;Composition app{audio, &progressClock};
  uint64_t surfaceCreates=0,surfaceDestroys=0,surfaceResizes=0;OH_NativeXComponent* component=nullptr;Error lastError=Error::Ok;std::atomic<uint64_t> skippedFrames{0};
- State(){input.setTrace(&app.inputTrace());lifecycle.setBackgroundCallback([this]{auto& s=app.session();ControlObservation observe(s,TraceOperation::Background);if(s.state()==SessionState::Playing)s.pause();input.clear();});}
+ State(){input.setTrace(&app.inputTrace());}
+
+ Error dispatch(TraceOperation op, std::optional<TimeNs> target = std::nullopt) {
+   lastError = runControl(app.session(), input, op, monotonicNow(), target, [&] {
+     if (op == TraceOperation::SurfaceDestroy) {
+       render.destroy();
+       component = nullptr;
+       ++surfaceDestroys;
+       return Error::Ok;
+     }
+     if (op == TraceOperation::Measure) {
+       capture.start(monotonicNow());
+       return Error::Ok;
+     }
+     if (!component) return Error::InvalidArgument;
+     OH_NativeXComponent_ExpectedRateRange range{120,120,120};
+     return OH_NativeXComponent_SetExpectedFrameRateRange(component, &range) ==
+            OH_NATIVEXCOMPONENT_RESULT_SUCCESS ? Error::Ok : Error::BackendFailure;
+   });
+   return lastError;
+ }
 };
 State& state(){static State value;return value;}
 void frame(OH_NativeXComponent*,uint64_t timestamp,uint64_t){
  auto& v=state();std::unique_lock<std::mutex> guard(v.control,std::try_to_lock);if(!guard.owns_lock()){++v.skippedFrames;return;}
  auto& s=v.app.session();v.capture.observe(static_cast<TimeNs>(timestamp));
- if(v.audio.needsPause())v.lifecycle.background();
+ const auto signal = v.audio.takeSignal();
+ if (signal != AudioSignal::None)
+   v.dispatch(signal == AudioSignal::Error ? TraceOperation::AudioError : TraceOperation::AudioInterrupt);
  for(;;){InputEnvelope event;if(!v.input.pollTraced(event))break;InputTrace::Transfer action(&v.app.inputTrace());v.app.inputTrace().platformPoll(event);if(s.state()==SessionState::Playing){auto error=s.pushTraced(event);if(error!=Error::Ok && error!=Error::InvalidState)v.lastError=error;}else v.app.inputTrace().cleared(event,TraceReason::InactiveDrain);}
- if(s.state()==SessionState::Playing){auto error=s.update();if(error!=Error::Ok)v.lastError=error;}
+ if(s.state()==SessionState::Playing){
+   const auto error=s.update(&v.input.queue());
+   if(error!=Error::Ok)v.lastError=error;
+ }
  s.render(v.render,static_cast<TimeNs>(timestamp));
 }
 void created(OH_NativeXComponent* component,void* window){
@@ -35,8 +67,13 @@ void created(OH_NativeXComponent* component,void* window){
  ++v.surfaceCreates;OH_NativeXComponent_ExpectedRateRange range{60,60,60};
  if(OH_NativeXComponent_SetExpectedFrameRateRange(component,&range)!=OH_NATIVEXCOMPONENT_RESULT_SUCCESS || OH_NativeXComponent_RegisterOnFrameCallback(component,frame)!=OH_NATIVEXCOMPONENT_RESULT_SUCCESS){v.lastError=Error::BackendFailure;observe.result=v.lastError;}
 }
-void changed(OH_NativeXComponent* component,void* window){auto& v=state();std::lock_guard<std::mutex> guard(v.control);ControlObservation observe(v.app.session(),TraceOperation::SurfaceResize);++v.surfaceResizes;uint64_t w=0,h=0;if(OH_NativeXComponent_GetXComponentSize(component,window,&w,&h)==OH_NATIVEXCOMPONENT_RESULT_SUCCESS)v.render.resize(static_cast<uint32_t>(w),static_cast<uint32_t>(h));}
-void destroyed(OH_NativeXComponent* component,void*){OH_NativeXComponent_UnregisterOnFrameCallback(component);auto& v=state();std::lock_guard<std::mutex> guard(v.control);ControlObservation observe(v.app.session(),TraceOperation::SurfaceDestroy);v.lifecycle.background();v.render.destroy();v.component=nullptr;++v.surfaceDestroys;}
+void changed(OH_NativeXComponent* component,void* window){auto& v=state();std::lock_guard<std::mutex> guard(v.control);ControlObservation observe(v.app.session(),TraceOperation::SurfaceResize);++v.surfaceResizes;uint64_t w=0,h=0;if(OH_NativeXComponent_GetXComponentSize(component,window,&w,&h)==OH_NATIVEXCOMPONENT_RESULT_SUCCESS)v.render.resize(static_cast<uint32_t>(w),static_cast<uint32_t>(h));else observe.result=v.lastError=Error::BackendFailure;}
+void destroyed(OH_NativeXComponent* component,void*) {
+ OH_NativeXComponent_UnregisterOnFrameCallback(component);
+ auto& v=state();
+ std::lock_guard<std::mutex> guard(v.control);
+ v.dispatch(TraceOperation::SurfaceDestroy);
+}
 void touched(OH_NativeXComponent* c,void* w){state().input.touch(c,w);}
 napi_value string(napi_env env,const std::string& text){napi_value v=nullptr;napi_create_string_utf8(env,text.c_str(),text.size(),&v);return v;}
 std::string readString(napi_env env,napi_value v,size_t limit=16*1024*1024){size_t n=0;require(napi_get_value_string_utf8(env,v,nullptr,0,&n)==napi_ok && n<=limit,Error::InvalidArgument);std::string s(n+1,'\0');require(napi_get_value_string_utf8(env,v,s.data(),s.size(),&n)==napi_ok,Error::InvalidArgument);s.resize(n);return s;}
@@ -49,21 +86,25 @@ napi_value initialize(napi_env env,napi_callback_info info){
 }
 napi_value command(napi_env env,napi_callback_info info){
  try{size_t count=2;napi_value args[2];require(napi_get_cb_info(env,info,&count,args,nullptr,nullptr)==napi_ok && count>=1,Error::InvalidArgument);auto name=readString(env,args[0]);
-  auto& v=state();std::lock_guard<std::mutex> guard(v.control);auto& s=v.app.session();Error result=Error::InvalidArgument;
-  const auto operation=name=="start"?TraceOperation::Start:name=="pause"?TraceOperation::Pause:name=="resume"?TraceOperation::Resume:name=="seek"?TraceOperation::Seek:name=="stop"?TraceOperation::Stop:name=="background"?TraceOperation::Background:name=="foreground"?TraceOperation::Foreground:name=="measure"?TraceOperation::Measure:name=="120hz"?TraceOperation::Request120Hz:TraceOperation::UnknownCommand;
-  TimeNs target=0;if(name=="seek" && count==2){double value=0;require(napi_get_value_double(env,args[1],&value)==napi_ok && std::isfinite(value) && value>=0 && value<=86400,Error::InvalidArgument);target=static_cast<TimeNs>(value*second);}
-  ControlObservation observe(s,operation,target);
-  if(name=="start")result=s.start(monotonicNow());else if(name=="pause")result=s.pause();else if(name=="resume")result=s.resume(monotonicNow());
-  else if(name=="seek" && count==2)result=s.seek(target,monotonicNow());
-  else if(name=="measure"){v.capture.start();result=Error::Ok;}
-  else if(name=="stop"){s.stop();result=Error::Ok;}else if(name=="background"){v.lifecycle.background();result=Error::Ok;}
-  else if(name=="120hz" && v.component){OH_NativeXComponent_ExpectedRateRange range{120,120,120};result=OH_NativeXComponent_SetExpectedFrameRateRange(v.component,&range)==OH_NATIVEXCOMPONENT_RESULT_SUCCESS?Error::Ok:Error::BackendFailure;}
-  v.input.clear();v.lastError=result;observe.result=result;return string(env,errorName(result));
+  auto& v=state();
+  std::lock_guard<std::mutex> guard(v.control);
+  const auto op = commandOperation(name);
+  std::optional<TimeNs> target;
+  if (op == TraceOperation::Seek && count == 2) {
+    double value = 0;
+    if (napi_get_value_double(env,args[1],&value) == napi_ok && std::isfinite(value) &&
+        value >= 0 && value <= 86400)
+      target = static_cast<TimeNs>(value * second);
+  }
+  return string(env, errorName(v.dispatch(op, target)));
  }catch(const std::exception& e){return string(env,e.what());}
 }
 napi_value status(napi_env env,napi_callback_info){
  auto& v=state();std::lock_guard<std::mutex> guard(v.control);auto& s=v.app.session();auto score=s.score();auto d=s.diagnostics();
- std::ostringstream out;out.imbue(std::locale::classic());out<<"{\"time\":"<<seconds(s.time())<<",\"state\":"<<static_cast<int>(s.state())<<",\"score\":"<<score.value<<",\"perfect\":"<<score.perfect<<",\"miss\":"<<score.miss<<",\"fps\":"<<d.fps<<",\"frames\":"<<d.frames<<",\"inputs\":"<<d.inputs<<",\"rejected\":"<<d.rejectedInputs<<",\"maxInputDelayMs\":"<<milliseconds(d.maxInputDelay)<<",\"overflow\":"<<v.input.dropped()+s.overflowCount()<<",\"error\":\""<<errorName(v.lastError)<<"\"}";return string(env,out.str());
+ std::ostringstream out;out.imbue(std::locale::classic());out<<"{\"time\":"<<seconds(s.time())<<",\"state\":"<<static_cast<int>(s.state())<<",\"score\":"<<score.value<<",\"perfect\":"<<score.perfect<<",\"miss\":"<<score.miss<<",\"fps\":"<<d.fps<<",\"frames\":"<<d.frames<<",\"inputs\":"<<d.inputs<<",\"rejected\":"<<d.rejectedInputs<<",\"maxInputDelayMs\":"<<milliseconds(d.maxInputDelay)<<",\"overflow\":"<<v.input.dropped()+s.overflowCount()<<",\"error\":\""<<errorName(v.lastError)<<"\""
+   <<",\"faultCause\":\""<<faultName(s.faultCause())<<"\""
+   <<",\"pauseFailed\":"<<(s.pauseFailed()?"true":"false")<<"}";
+ return string(env,out.str());
 }
 napi_value exportReplay(napi_env env,napi_callback_info){
  try{auto& v=state();std::lock_guard<std::mutex> guard(v.control);const auto bytes=serializeReplay(v.app.session().replay());void* buffer=nullptr;napi_value result=nullptr;require(napi_create_arraybuffer(env,bytes.size(),&buffer,&result)==napi_ok,Error::InvalidArgument);std::memcpy(buffer,bytes.data(),bytes.size());return result;
@@ -76,7 +117,7 @@ napi_value exportResult(napi_env env,napi_callback_info){
 }
 napi_value exportMetrics(napi_env env,napi_callback_info){
  auto& v=state();std::lock_guard<std::mutex> guard(v.control);std::ostringstream out;out.imbue(std::locale::classic());
- out<<"{\"complete\":"<<(v.capture.complete()?"true":"false")<<",\"durationSeconds\":"<<v.capture.elapsed()<<",\"intervals\":"<<v.capture.count()<<",\"p95Ms\":"<<v.capture.p95ms()<<",\"lowestFps\":"<<v.capture.lowestFps()<<",\"skippedFrames\":"<<v.skippedFrames.load()<<",\"surfaceCreates\":"<<v.surfaceCreates<<",\"surfaceDestroys\":"<<v.surfaceDestroys<<",\"surfaceResizes\":"<<v.surfaceResizes<<",\"width\":"<<v.render.width()<<",\"height\":"<<v.render.height()<<",\"maxGapMs\":"<<v.capture.maxGapMs()<<",\"fpsBuckets\":[";bool first=true;for(auto fps:v.capture.buckets()){if(!first)out<<',';first=false;out<<fps;}out<<"]}";return string(env,out.str());
+ out<<"{\"complete\":"<<(v.capture.complete()?"true":"false")<<",\"durationSeconds\":"<<v.capture.elapsed()<<",\"preStartFrames\":"<<v.capture.beforeStart()<<",\"maxLeadMs\":"<<v.capture.maxLeadMs()<<",\"intervals\":"<<v.capture.count()<<",\"p95Ms\":"<<v.capture.p95ms()<<",\"lowestFps\":"<<v.capture.lowestFps()<<",\"skippedFrames\":"<<v.skippedFrames.load()<<",\"surfaceCreates\":"<<v.surfaceCreates<<",\"surfaceDestroys\":"<<v.surfaceDestroys<<",\"surfaceResizes\":"<<v.surfaceResizes<<",\"width\":"<<v.render.width()<<",\"height\":"<<v.render.height()<<",\"maxGapMs\":"<<v.capture.maxGapMs()<<",\"fpsBuckets\":[";bool first=true;for(auto fps:v.capture.buckets()){if(!first)out<<',';first=false;out<<fps;}out<<"]}";return string(env,out.str());
 }
 // Metadata is supplied by the diagnostic caller before initialize/load. No device
 // or revision identity is guessed here, and the requested refresh rate is not used.

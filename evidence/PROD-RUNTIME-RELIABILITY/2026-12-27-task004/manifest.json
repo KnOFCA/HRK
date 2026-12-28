@@ -1,0 +1,45 @@
+{
+  "feature": "PROD-RUNTIME-RELIABILITY",
+  "task": "TASK-004",
+  "date": "2026-12-27",
+  "requirements_version": 2,
+  "source_base": "b40dc9bc57d6436ed038593b4cd895268d71cde0",
+  "implementation": "workspace files identified by SHA-256",
+  "validator_commit": "b40dc9bc57d6436ed038593b4cd895268d71cde0",
+  "checks": {
+    "TEST-004": "PASS",
+    "AC-002": "PASS",
+    "Debug": "8/8",
+    "Release": "8/8",
+    "Harmony_arm64_Debug": "link PASS",
+    "device": "NotRun",
+    "tools/sdd/check.sh": "PASS"
+  },
+  "sha256": {
+    "specs/product/runtime-reliability/spec.md": "29bbe22b8457c8a6bf9c3594bf7456aa03e97c1549c3fc49ac2ace451cb001fe",
+    "specs/product/runtime-reliability/design.md": "76fb2b1d569b45071be3b8eb82121b7743d2e8948bcd585ab3742ef9a9a36677",
+    "specs/product/runtime-reliability/tasks.md": "4ab67b781ae98536c22433a2d38df9df4c48e54982496107c1c62364efcc5be1",
+    "specs/product/runtime-reliability/test-plan.md": "47768086ed307dbda3f9698f0538e48b64392377fb6d019a57adee4cde97c78c",
+    "specs/product/runtime-reliability/validation.md": "23b7fd697136efccece069eb108b5f362e554efabdacdd0bde434c21930e79b7",
+    "CMakeLists.txt": "5b3fa4dad77369a17575a9f7ef74b8f0f0d6c75f542d876f56a9548cf625daf2",
+    "src/kernel/time/time.h": "c92cc4d0ea55d3ee860d35e4b12d9e06a6eff0f9cce47ec2bab6186654a513eb",
+    "src/kernel/time/time.cpp": "d14bac6a91265f83a70bea3716a0ffe02342d733cd158847781c56d01718eea7",
+    "src/kernel/gameplay/session.h": "b3d8e32fc645859dbf1e1e613438fe4fc0d7b1dc81c4298bb5a460a75ef97c41",
+    "src/kernel/gameplay/session.cpp": "4b34cb795e482e124b61c99fcbd9b962c4f5927259866cba324452cb7ebafb86",
+    "src/app/composition.h": "27a05256938a369d8e3542467a83bc5d1b44138a10d198f7251a0111dae1e8be",
+    "src/app/composition.cpp": "a6b14084dd45481eb8a4e3f18c7e3e5894a0748287edacd9501b4f64e56c8856",
+    "src/platform/harmony/entry.cpp": "ed9f0c369a6f7463351588c70da00b28ce1e5e281df63fcdc5eff4c7290b53be",
+    "tests/runtime_faults.cpp": "f7b183b3eaeb51cf1ef68ae12bfd933451a362d078016878edbd9164cb82ed54",
+    "src/platform/headless/scripted_audio.h": "31bbf5bcffdc36e97e0e31ae0a8e1df769498f31534ba067075d9fbb02715b9d",
+    "tests/data/charts/single_note.json": "90f616c92c6a45600e2353a8715ad6dd81129d6b003b6c02c59351d5d8385904",
+    "tools/sdd/check.sh": "f7b2b9ada95b46699dda38ada73c442503b10e67b7d2d61773311dd2924000cf",
+    "evidence/PROD-RUNTIME-RELIABILITY/2026-12-27-task004/runtime.txt": "bf583481af4dbe716de8e5415edd009d9746752c05f661c40fa12f66ce85d843",
+    "evidence/PROD-RUNTIME-RELIABILITY/2026-12-27-task004/Debug.txt": "65f978ded89d14edf4eb3284d20891fdb0bf83a33069defa968e2f1fbb5854e1",
+    "evidence/PROD-RUNTIME-RELIABILITY/2026-12-27-task004/Release.txt": "5bf7bd87ba83347b7b841cd7b4c9056b3dd9e20b34801f66cbed01b100bcb4c8"
+  },
+  "local_outputs": {
+    "harmony_entry": "62d9cd48af287053d943b05edc00865b107cf23690b927d63adc0eef0ac4592c",
+    "debug": "bf583481af4dbe716de8e5415edd009d9746752c05f661c40fa12f66ce85d843",
+    "release": "bf583481af4dbe716de8e5415edd009d9746752c05f661c40fa12f66ce85d843"
+  }
+}

@@ -2,6 +2,7 @@
 #include "interface/render/render.h"
 #include <functional>
 namespace hrk {
+enum class AudioFailureStage { Other, Create, Restart, Start, Resume, Pause };
 class IAudioBackend {
 public:
   virtual ~IAudioBackend() = default;
@@ -9,6 +10,9 @@ public:
   virtual Error start() = 0;
   virtual Error pause() = 0;
   virtual Error resume() = 0;
+  // Only true if the failed start/resume left the original resource idle and reusable.
+  virtual bool launchFailureRetrySafe() const { return false; }
+  virtual AudioFailureStage failureStage() const { return AudioFailureStage::Other; }
   virtual Error seek(TimeNs time) = 0;
   virtual void stop() = 0;
   virtual TimeNs position() const = 0;

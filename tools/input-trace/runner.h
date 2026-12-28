@@ -1,4 +1,5 @@
 #pragma once
+#include "app/runtime_control.h"
 #include "games/reference/reference.h"
 #include "kernel/audio/audio.h"
 #include "kernel/gameplay/session.h"
@@ -36,12 +37,25 @@ inline hrk::Error gameError(const std::string &name) {
   throw Problem("TraceInvalidValue", "Unknown game error");
 }
 inline hrk::TraceOperation operation(const std::string &name) {
-  const std::vector<std::string> names = {
-      "load",           "start",          "pause",           "resume",
-      "seek",           "stop",           "background",      "foreground",
-      "surface_create", "surface_resize", "surface_destroy", "render",
-      "status",         "update",         "measure",         "request_120hz",
-      "unknown_command"};
+  const std::vector<std::string> names = {"load",
+                                          "start",
+                                          "pause",
+                                          "resume",
+                                          "seek",
+                                          "stop",
+                                          "background",
+                                          "foreground",
+                                          "surface_create",
+                                          "surface_resize",
+                                          "surface_destroy",
+                                          "render",
+                                          "status",
+                                          "update",
+                                          "measure",
+                                          "request_120hz",
+                                          "unknown_command",
+                                          "audio_interrupt",
+                                          "audio_error"};
   auto it = std::find(names.begin(), names.end(), name);
   if (it == names.end())
     throw Problem("TraceInvalidValue", "Unknown operation");
@@ -66,8 +80,17 @@ struct Run {
   Json result;
   Records trace;
 };
+struct RecordedClock final : hrk::MonotonicClock {
+  std::vector<hrk::TimeNs> samples;
+  mutable size_t used = 0;
+  hrk::TimeNs now() const override {
+    const auto index = used++;
+    return index < samples.size() ? samples[index] : 0;
+  }
+};
 inline Run runTrace(const Records &input, const std::string &chartBytes,
-                    const std::string &audioBytes, bool verify = true) {
+                    const std::string &audioBytes, bool verify = true,
+                    const std::string &replayBytes = {}) {
   using namespace hrk;
   validateTrace(input);
   // Raw event timestamps may be invalid evidence. Injected successful audio
@@ -91,16 +114,49 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
   insist(sha256(chartBytes) == provenance.at("chartSha256").value &&
              sha256(audioBytes) == provenance.at("audioSha256").value,
          "TraceAssetMismatch", "Chart/audio hash mismatch");
+  const bool extended =
+      input.front().at("captureConfig").at("policy").value == "v0.1.2-runtime";
+  RuntimeMode mode = RuntimeMode::Play;
+  Replay replay;
+  if (extended) {
+    for (const auto &r : input) {
+      if (!r.object.count("mode"))
+        continue;
+      if (r.at("mode").value == "Replay") {
+        mode = RuntimeMode::Replay;
+        insist(!replayBytes.empty() &&
+                   sha256(replayBytes) == r.at("replaySha256").value,
+               "TraceAssetMismatch", "Original Replay required");
+        try {
+          replay = deserializeReplay({replayBytes.begin(), replayBytes.end()});
+        } catch (const Failure &) {
+          throw Problem("TraceAssetMismatch", "Invalid Replay");
+        }
+      } else if (r.at("mode").value == "AutoPlay")
+        mode = RuntimeMode::AutoPlay;
+      break;
+    }
+  }
+  insist(mode == RuntimeMode::Replay || replayBytes.empty(),
+         "TraceInvalidSchema", "Unexpected Replay");
+  RecordedClock health;
   RecordedAudioBackend audio(
       intValue(input.front().at("captureConfig").at("inputDeliveryGrace")),
-      input.front().at("captureConfig").at("policy").value == "v0.1.1-reorder");
+      extended || input.front().at("captureConfig").at("policy").value ==
+                      "v0.1.1-reorder");
   reference::ReferenceGame game;
   InputTrace trace;
-  GameplaySession session(game, audio);
+  GameplaySession session(game, audio,
+                          extended ? ControlPolicy::Runtime
+                                   : ControlPolicy::LegacyTrace,
+                          extended ? &health : nullptr);
   session.setTrace(&trace);
   TracedPlatformQueue queue;
   queue.setTrace(&trace);
-  NullRenderBackend render;
+  struct Render : NullRenderBackend {
+    bool available = true;
+    bool begin() override { return available; }
+  } render;
   std::shared_ptr<const IRuntimeChart> chart;
   Pcm pcm;
   try {
@@ -240,8 +296,30 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
     admit(ap.first);
     const auto &records = ap.second;
     std::vector<RecordedQuery> queries;
+    std::vector<RecordedControl> script;
+    health.samples.clear();
+    health.used = 0;
+    Error platform = Error::Ok, loadResult = Error::Ok;
     Error control = Error::Ok;
     for (const auto *r : records) {
+      if (r->at("kind").value == "runtime") {
+        const auto &phase = r->at("phase").value;
+        if (phase == "backend") {
+          static const std::vector<std::string> stages = {
+              "other", "create", "restart", "start", "resume", "pause"};
+          auto stage = std::find(stages.begin(), stages.end(),
+                                 r->at("failureStage").value);
+          script.push_back(
+              {r->at("method").value, gameError(r->at("result").value),
+               stage == stages.end()
+                   ? AudioFailureStage::Other
+                   : static_cast<AudioFailureStage>(stage - stages.begin()),
+               r->at("retrySafe").yes()});
+        } else if (phase == "baseline" || phase == "check")
+          health.samples.push_back(intValue(r->at("hostTime")));
+        else if (phase == "platform")
+          platform = gameError(r->at("result").value);
+      }
       if (r->at("kind").value == "clock" && r->at("query").value != "anchor") {
         RecordedQuery q;
         q.position = r->at("query").value == "position";
@@ -259,7 +337,11 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
           r->at("result").value == "BackendFailure")
         control = Error::BackendFailure;
     }
+    render.available = !extended || session.state() != SessionState::Playing ||
+                       !queries.empty();
     audio.action(std::move(queries), control);
+    if (extended)
+      audio.script(std::move(script));
     std::function<size_t(size_t)> execute = [&](size_t begin) -> size_t {
       const auto &b = *records[begin];
       const auto kind = b.at("kind").value;
@@ -290,7 +372,41 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
           oneOf(Json(name),
                 "background foreground surface_create surface_resize "
                 "surface_destroy measure request_120hz unknown_command");
-      if (generic) {
+      if (extended && name == "load") {
+        if (wrapper) {
+          InputTrace::Scope scope(&trace, TraceOperation::Load, host);
+          for (size_t i = begin + 1; i < end; ++i) {
+            const auto &r = *records[i];
+            if (r.at("kind").value != "control" ||
+                r.at("boundary").value != "begin")
+              continue;
+            if (r.at("operation").value == "load") {
+              execute(i);
+              break;
+            }
+            if (i == begin + 1 && r.at("operation").value == "stop") {
+              session.stop();
+              queue.clear();
+            }
+          }
+          session.finishTrace(scope, loadResult);
+        } else
+          loadResult =
+              session.load(chart, pcm, mode,
+                           mode == RuntimeMode::Replay ? &replay : nullptr);
+      } else if (extended &&
+                 (name == "surface_create" || name == "surface_resize")) {
+        InputTrace::Scope scope(&trace, operation(name), host);
+        trace.platformResult(platform);
+        session.finishTrace(scope, platform);
+      } else if (extended && (generic || name == "audio_interrupt" ||
+                              name == "audio_error")) {
+        std::optional<TimeNs> target;
+        if (name == "seek")
+          target = intValue(b.at("targetSongTime"));
+        runControl(session, queue, operation(name), host, target,
+                   [&] { return platform; });
+      } else if (generic) {
         InputTrace::Scope scope(
             &trace, operation(name), host,
             name == "seek" ? intValue(b.at("targetSongTime")) : 0);
@@ -326,7 +442,7 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
       else if (name == "stop")
         session.stop();
       else if (name == "update")
-        session.update();
+        session.update(extended ? &queue : nullptr);
       else if (name == "render")
         session.render(render, host);
       else if (name == "status")
@@ -366,8 +482,9 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
         }
       }
     }
-    insist(audio.matched(), "TraceQueryMismatch",
-           "Missing, unused or wrong public audio query", first, "query");
+    insist(audio.matched() && health.used == health.samples.size(),
+           "TraceQueryMismatch", "Missing, unused or wrong public audio query",
+           first, "query");
     rememberTerminals(TraceSource::Session);
   }
   admit(last + 1);
@@ -404,7 +521,7 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
         }
       }
       for (const auto &k : {"hostTime", "consumeHostTime"})
-        if (expected.object.count(k))
+        if (expected.object.count(k) && expected.at("kind").value != "runtime")
           observed.at(k) = expected.at(k);
       auto diff = compareResults(expected, observed);
       insist(diff.at("equal").yes(), "TraceTargetNotReproduced",
@@ -434,12 +551,24 @@ inline Run runTrace(const Records &input, const std::string &chartBytes,
   }
   for (const auto &r : actual) {
     if ((r.at("kind").value == "control" || r.at("kind").value == "update") &&
-        r.at("boundary").value == "end")
+        r.at("boundary").value == "end") {
       result.at("boundaries")
           .array.push_back(
               Json::obj({{"actionSequence", r.at("actionSequence")},
                          {"recordSequence", r.at("recordSequence")},
                          {"activePointers", r.at("activePointers")}}));
+      if (extended) {
+        const auto &s = trace
+                            .record(TraceSource::Session,
+                                    uintValue(r.at("sourceSequence")) - 1)
+                            .data.boundary.snapshot;
+        auto &fields = result.at("boundaries").array.back().object;
+        fields.emplace("state", stateName(s.state));
+        fields.emplace("songNow", std::to_string(s.song));
+        fields.emplace("faultCause", faultName(s.cause));
+        fields.emplace("pauseFailed", s.pauseFailed);
+      }
+    }
   }
   for (const auto &j : session.judgments())
     result.at("judgments")

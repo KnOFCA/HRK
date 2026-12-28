@@ -1,6 +1,10 @@
 # HRK 任务索引
 
-## 本次文档迁移
+## v0.1.2 运行时可靠性与异常恢复（S4 已通过，待签收）
+
+2026-12-27 按用户授权完成 TASK-001 风险审查与契约定稿。[规格](specs/product/runtime-reliability/spec.md)与[设计](specs/product/runtime-reliability/design.md)已评审。[任务计划](specs/product/runtime-reliability/tasks.md)中 TASK-002 故障注入与旧行为对照已完成，TASK-003 定位恢复已完成，TASK-004 时钟健康监测与 EOF 分界已完成，TASK-005 命令清理与生命周期错误传递已完成，2026-12-28 TASK-006 故障报告与轨迹兼容已完成，TASK-007 主机与真机验收通过，TASK-008 待签收。关联[测试计划](specs/product/runtime-reliability/test-plan.md)和[验证记录](specs/product/runtime-reliability/validation.md)。
+
+## 文档迁移（历史）
 
 用户于 2026-09-19 明确要求：“按照harmony-agent-template下的模板重构HRK项目文档，移除HRK下现有代码”。授权范围为文档迁移和旧代码清理。
 

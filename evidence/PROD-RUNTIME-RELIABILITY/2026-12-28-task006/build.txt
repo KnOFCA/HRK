@@ -1,0 +1,4 @@
+[11/11] Linking CXX shared library libhrk_entry.so
+> hvigor [32mBUILD SUCCESSFUL in 10 s 421 ms [39m
+Injected debug HAP SHA-256 e1e3407eb0a29b4f7afc149123f209a09d4cfe79064de450552f584f59fb8e29
+Source sha256:a4fb9928b7349cde8456f5ed788cee3aaaefce9eb5e2fe521fb6b929ae68f175

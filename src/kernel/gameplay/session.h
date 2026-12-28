@@ -3,13 +3,17 @@
 #include "kernel/input/input.h"
 #include "kernel/replay/replay.h"
 namespace hrk {
-enum class RuntimeMode { Play, Replay, AutoPlay };
-enum class SessionState { Created, Loading, Ready, Playing, Paused, Finished };
+enum class ControlPolicy { Runtime, LegacyTrace };
+
 struct Diagnostics { uint64_t frames=0, inputs=0, judgments=0, rejectedInputs=0, reorderDropped=0; double fps=0; TimeNs maxInputDelay=0; };
 class GameplaySession : public IJudgmentSink {
   IGameModule& game_; TraceAudioBackend audio_;
   std::shared_ptr<const IRuntimeChart> chart_;
   std::unique_ptr<IGameRules> rules_; std::unique_ptr<IScoreSystem> score_; std::unique_ptr<IGameRenderer> renderer_;
+  const ControlPolicy policy_;
+  FaultCause fault_ = FaultCause::None;
+  bool pauseFailed_ = false;
+  PlaybackProgress progress_;
   SongClock clock_; ClockMapper mapper_; InputQueue queue_; PointerState pointers_;
   RuntimeMode mode_=RuntimeMode::Play; SessionState state_=SessionState::Created;
   Replay replay_; size_t replayCursor_=0; std::vector<JudgmentResult> judgments_;
@@ -17,17 +21,24 @@ class GameplaySession : public IJudgmentSink {
   InputEvent pending_{}; bool hasPending_=false;
   InputTrace* trace_=nullptr;TraceInput pendingTrace_{};uint64_t mappingSample_=0;TimeNs epochHost_=0;
   struct Observation;
+  Error advance(Observation&);
   struct BufferedInput { TraceInput input; size_t ordinal; };
   static constexpr size_t pendingLimit=2048;
   std::unique_ptr<BufferedInput[]> buffered_;
   size_t retained_=0;
   unsigned eofUpdates_=0;
-  Error updateBuffered(TimeNs now, bool sampled, TimeNs sampleSong);
+  Error finishEof(Error result, bool timedOut);
+  Error updateBuffered(TimeNs now, TimeNs duration, bool sampled, TimeNs sampleSong);
   void clearBuffered(size_t first, size_t end);
+  TraceOutcome snapshot() const { return {clock_.cached(), state_, fault_, pauseFailed_}; }
+  void resetProgress(TimeNs);
   void clearInputs();
+  Error terminateFault(FaultCause cause);
+  Error launchFailure(Error result, FaultCause cause);
   void resetResults(); void feed(const InputEvent& event);
 public:
-  GameplaySession(IGameModule& game,IAudioBackend& audio);
+  GameplaySession(IGameModule& game,IAudioBackend& audio, ControlPolicy policy = ControlPolicy::Runtime,
+                  const MonotonicClock* progressClock = nullptr);
   ~GameplaySession() override;
   Error load(std::shared_ptr<const IRuntimeChart> chart,const Pcm& pcm,RuntimeMode mode,const Replay* replay=nullptr);
   Error start(TimeNs host); Error pause(); Error resume(TimeNs host); Error seek(TimeNs time,TimeNs host); void stop();
@@ -36,9 +47,11 @@ public:
   void setTrace(InputTrace* trace){trace_=trace;audio_.trace(trace);}
   InputTrace* trace() const{return trace_;}
   void finishTrace(InputTrace::Scope&,Error result=Error::Ok) const;
-  Error update(); void render(IRenderBackend& output,TimeNs host);
+  Error update(TracedPlatformQueue* platform = nullptr); void render(IRenderBackend& output,TimeNs host);
   void emit(const JudgmentResult& judgment) override;
   SessionState state() const { return state_; } TimeNs time() const;
+  FaultCause faultCause() const { return fault_; }
+  bool pauseFailed() const { return pauseFailed_; }
   Score score() const { return score_->score(); }
   const Diagnostics& diagnostics() const { return diagnostics_; }
   const std::vector<JudgmentResult>& judgments() const { return judgments_; }

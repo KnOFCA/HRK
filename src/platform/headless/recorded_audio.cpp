@@ -1,5 +1,14 @@
 #include "platform/headless/recorded_audio.h"
 namespace hrk {
+Error RecordedAudioBackend::call(const char *method) {
+  if (!runtime_)
+    return control_;
+  if (index_ >= controls_.size() || controls_[index_].method != method) {
+    mismatch_ = true;
+    return Error::BackendFailure;
+  }
+  return controls_[index_++].result;
+}
 void RecordedAudioBackend::action(std::vector<RecordedQuery> queries,
                                   Error control) {
   queries_ = std::move(queries);

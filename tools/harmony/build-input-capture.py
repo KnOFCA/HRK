@@ -12,10 +12,15 @@ app = root / 'src/app/harmony'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--deveco', type=Path, required=True)
 parser.add_argument('--injected', action='store_true', help='label automated runs separately')
+parser.add_argument('--switch-during-touch', action='store_true', help='schedule a rate command during injected Play')
 parser.add_argument('--baseline', choices=['on','off'], help='AutoPlay with trace enabled or disabled')
-parser.add_argument('--hz', type=int, choices=[60,120], default=60)
+parser.add_argument('--hz', type=int, choices=[30,60,90,120], default=60)
 parser.add_argument('--cancel-gesture', action='store_true', help='use a competing parent pan gesture for injected cancellation')
 args = parser.parse_args()
+if args.switch_during_touch and (not args.injected or args.baseline):
+    parser.error('--switch-during-touch requires --injected Play')
+if args.hz not in (60,120) and not args.baseline:
+    parser.error('30/90 Hz probes are baseline-only')
 if args.cancel_gesture and (not args.injected or args.baseline):
     parser.error('--cancel-gesture requires --injected Play')
 ide = args.deveco.resolve()
@@ -37,7 +42,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def source_revision():
-    files = subprocess.check_output(['git','ls-files','--','src','CMakeLists.txt', 'tools/harmony/build-input-capture.py'], cwd=root, text=True).splitlines()
+    files = subprocess.check_output(['git','ls-files','--cached','--others','--exclude-standard','--','src','CMakeLists.txt', 'tools/harmony/build-input-capture.py'], cwd=root, text=True).splitlines()
     checksum = hashlib.sha256()
     for name in sorted(files):
         checksum.update(name.encode() + b'\0' + (root/name).read_bytes())
@@ -61,8 +66,8 @@ insert('  aboutToAppear()', f"""  private run: string = '';
     this.run = '{origin}-' + Date.now().toString();
     const metadata: InputCaptureMetadata = {{
       runId: this.run, origin: '{origin}', buildMode: 'Debug', actualRefreshHz: null,
-      sourceRevision: '{revision}', specRevision: 'sha256:{digest(root / "specs/product/input-reliability/spec.md")}',
-      policyVersion: 'v0.1.1-reorder', deviceModel: deviceInfo.productModel,
+      sourceRevision: '{revision}', specRevision: 'sha256:{digest(root / "specs/product/runtime-reliability/spec.md")}',
+      policyVersion: 'v0.1.2-runtime', deviceModel: deviceInfo.productModel,
       osVersion: deviceInfo.osFullName, chartSha256: '{digest(raw / "simple_sequence.json")}',
       audioSha256: '{digest(raw / "short_test.wav")}'
     }};
@@ -93,18 +98,38 @@ insert("context.filesDir + '/session-result.json'", "context.filesDir + '/' + th
 source = source[:source.index('      const metrics =')] + """
       this.message = hrk.exportCapture(context.filesDir + '/' + this.run + '.jsonl');
       if (this.message !== 'Ok') { return; }
-      this.message = '已保存 ' + this.run + ' · 点 Play 准备下一轮';
+      this.message = '已保存 ' + this.run + ' · 请冷启动下一轮';
       this.run = '';
       this.frozen = false;
 """ + source[source.index('    } catch (error) { this.message = \'保存失败'):]
 insert('v0.1.0 · ReferenceGame', 'TASK-007 · ' + origin)
+if args.switch_during_touch:
+    # A second system pointer injector cancels the active gesture. Schedule
+    # the same ArkTS command from the test page instead.
+    insert("this.act('start'); })", """this.act('start');
+          if (this.message === 'Ok') {
+            this.baselineTimer = setTimeout(() => { this.act('120hz'); }, 1300);
+          }
+        })""")
 if args.baseline:
     insert('this.load(0);\n    this.timer', 'this.load(2, true);\n    this.timer')
     insert('Number(mode) !== 0 || performance', 'Number(mode) !== 2 || !performance')
     insert(digest(raw/'simple_sequence.json'),digest(raw/'performance.json'))
     insert(digest(raw/'short_test.wav'),digest(raw/'performance.wav'))
     insert("this.run = 'synthetic-'", f"this.run = 'baseline-{args.baseline}-{args.hz}-'")
-    if args.hz==120:
+    if args.hz in (30,90):
+        # Override only the isolated probe's requested rate. Keep the production
+        # command, timing and component lifetime unchanged in the repository.
+        entry = root / 'src/platform/harmony/entry.cpp'
+        probe = main / 'cpp/rate_probe.cpp'
+        original = entry.read_text(encoding='utf-8')
+        marker = 'range{120,120,120}'
+        if original.count(marker) != 1:
+            raise RuntimeError('Unexpected rate request')
+        probe.write_text(original.replace(marker, 'range{' + ','.join([str(args.hz)]*3) + '}'), encoding='utf-8')
+        with cmake.open('a', encoding='utf-8') as config:
+            config.write(f'\nset_property(TARGET hrk_entry PROPERTY SOURCES "{probe.as_posix()}" "{root.as_posix()}/src/app/composition.cpp")\n')
+    if args.hz != 60:
         insert("this.ready = true; this.act('start');", "this.ready = true; this.act('120hz'); this.act('start');")
     insert('      this.message = hrk.exportCapture', """      const metrics = fileIo.openSync(context.filesDir + '/' + this.run + '.metrics.json', fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);
       try { fileIo.writeSync(metrics.fd, hrk.exportMetrics()); } finally { fileIo.closeSync(metrics); }

@@ -5,14 +5,14 @@ import { util } from '@kit.ArkTS';
 
 interface RuntimeStatus {
   time: number; state: number; score: number; perfect: number; miss: number;
-  fps: number; frames: number; inputs: number; rejected: number; overflow: number; error: string;
+  fps: number; frames: number; inputs: number; rejected: number; overflow: number; error: string; faultCause: string; pauseFailed: boolean;
 }
 
 @Entry
 @Component
 struct Index {
   @State info: RuntimeStatus = { time: 0, state: 0, score: 0, perfect: 0, miss: 0,
-    fps: 0, frames: 0, inputs: 0, rejected: 0, overflow: 0, error: 'Ok' };
+    fps: 0, frames: 0, inputs: 0, rejected: 0, overflow: 0, error: 'Ok', faultCause: 'none', pauseFailed: false };
   @State message: string = '正在加载测试资源';
   @State ready: boolean = false;
   @State surfaceVisible: boolean = true;
@@ -114,7 +114,8 @@ struct Index {
       }
       Text(this.message === 'Ok' ? (this.info.state === 3 ? '播放中' : this.info.state === 4 ? '已暂停' : this.info.state === 5 ? '已结束' : '就绪') + ' · 音符到达横线时点击对应位置' : this.message)
         .fontSize(12).fontColor('#a9c7c0').maxLines(3)
-      Text('Native: ' + this.info.error).fontSize(11).fontColor('#80aaa0')
+      Text(this.info.faultCause === 'none' ? 'Native: ' + this.info.error :
+        '播放异常 ' + this.info.faultCause + (this.info.pauseFailed ? ' · 暂停失败' : '') + ' · 请重新加载').fontSize(11).fontColor('#80aaa0')
     }.padding(16).width('100%').height('100%').backgroundColor('#0a1525')
   }
 }

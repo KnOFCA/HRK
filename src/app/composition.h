@@ -4,10 +4,11 @@
 namespace hrk {
 class Composition {
   InputTrace trace_;
+  bool monitor_;
   IAudioBackend& audio_;
   std::unique_ptr<IGameModule> game_; std::unique_ptr<GameplaySession> session_;
 public:
-  explicit Composition(IAudioBackend&);
+  explicit Composition(IAudioBackend&, const MonotonicClock* progressClock = nullptr);
   Error load(const std::string& chart,const std::vector<uint8_t>& audio,RuntimeMode mode,const std::vector<uint8_t>& replay);
   GameplaySession& session(){return *session_;}
   InputTrace& inputTrace(){return trace_;}

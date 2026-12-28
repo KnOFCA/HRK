@@ -1,5 +1,38 @@
 # 变更记录
 
+## 2026-12-28 v0.1.2 TASK-007
+
+- 修正帧率采样起点，测前排队的 VSync 单列统计，窗口内慢帧全部保留。Windows、Linux sanitizer、真机生命周期、输入轨迹和性能回归通过，详见[验证记录](../../specs/product/runtime-reliability/validation.md)。待用户签收。
+
+## 2026-12-28 v0.1.2 TASK-006
+
+- Harmony 显示故障首因和暂停失败标记。新增 v0.1.2-runtime 采集与离线重放，保留两种旧策略。Replay 模式重放与最小化需提供原文件。见[使用说明](../../tests/INPUT_TRACE.md)和[验证记录](../../specs/product/runtime-reliability/validation.md)。
+
+## 2026-12-27 v0.1.2 TASK-005
+
+- 测量、刷新率请求和被拒命令保留未提交输入。后台、Surface 销毁和音频信号传递实际暂停结果，原生 status 增加首因及暂停失败标记。启动失败时仅在后端保证可重试时保留原状态。见[验证记录](../../specs/product/runtime-reliability/validation.md)。
+
+## 2026-12-27 v0.1.2 TASK-004
+
+- Harmony 播放中持续无进展时，在本帧消费输入前终止并保留提交结果。曲尾继续使用各模式的结束条件，暂停失败时释放音频并返回错误。见[验证记录](../../specs/product/runtime-reliability/validation.md)。
+
+## 2026-12-27 v0.1.2 TASK-003
+
+- 修复定位失败后的会话状态与音频资源失配，保留最后可信位置及已提交结果。拒绝定位时保留输入，旧轨迹沿用历史控制行为。见[验证记录](../../specs/product/runtime-reliability/validation.md)。
+
+## 2026-12-27 v0.1.2 TASK-002
+
+- 新增主机故障注入测试，记录[旧行为对照](../../specs/product/runtime-reliability/validation.md)，覆盖音频生命周期、时钟冻结和平台队列清理。生产行为不变。
+
+## 2026-12-27 v0.1.2 TASK-001
+
+- 完成[静态评审](../../specs/product/runtime-reliability/validation.md)，定稿故障恢复、时钟监测、清理和轨迹兼容契约，补充预期夹具。未改动运行代码。
+
+## 2026-12-27 v0.1.2 文档规划
+
+- 新增[运行时可靠性与异常恢复草案](../../specs/product/runtime-reliability/spec.md)及设计、任务、测试计划和验证记录，更新系统索引。
+- [路线图](../ROADMAP.md)将时钟校准、Mania 与 Hold 分列为后续候选。此次仅修改文档，未编码、构建或测试。
+
 ## 2026-12-27 v0.1.1 已签收
 
 - TASK-008 完成归档，六项验收全部通过，LI-001～004 关闭。用户已签收，未对外发布。

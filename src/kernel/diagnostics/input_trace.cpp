@@ -1,4 +1,5 @@
 #include "kernel/diagnostics/input_trace.h"
+#include "kernel/base/sha256.h"
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
@@ -14,7 +15,8 @@ constexpr const char* stages[]={"receive","platform_enqueue","platform_poll","se
 constexpr const char* dispositions[]={"observed","queued","pending","accepted","rejected","cleared"};
 constexpr const char* reasons[]={nullptr,"before_epoch","mapped_out_of_range","before_watermark","platform_queue_full","session_queue_full","invalid_input","invalid_state","replay_full","lifecycle_clear","inactive_drain","reorder_full"};
 constexpr const char* phases[]={"DOWN","MOVE","UP","CANCEL","UNKNOWN"};
-constexpr const char* operations[]={"load","start","pause","resume","seek","stop","background","foreground","surface_create","surface_resize","surface_destroy","render","status","update","measure","request_120hz","unknown_command"};
+constexpr const char* operations[]={"load","start","pause","resume","seek","stop","background","foreground","surface_create","surface_resize","surface_destroy","render","status","update","measure","request_120hz","unknown_command",
+  "audio_interrupt","audio_error"};
 size_t phaseIndex(InputPhase p){return std::min<size_t>(static_cast<uint32_t>(p),4);}
 void quoted(std::ostream& o,const std::string& s){
   o<<'"';for(unsigned char c:s){switch(c){case '"':o<<"\\\"";break;case '\\':o<<"\\\\";break;default:if(c<32){const char* hex="0123456789abcdef";o<<"\\u00"<<hex[c>>4]<<hex[c&15];}else o<<static_cast<char>(c);}}o<<'"';
@@ -55,7 +57,7 @@ InputTrace::Writer::~Writer(){if(trace_)trace_->writers_.fetch_sub(1,std::memory
 InputTrace::~InputTrace(){open_.store(false,std::memory_order_release);while(writers_.load(std::memory_order_acquire))std::this_thread::yield();}
 CaptureError InputTrace::beginCapture(const TraceHeader& h,bool busy){
   if(busy || active() || writers_.load(std::memory_order_acquire) || (platform_ && !frozen_))return CaptureError::CaptureInvalidState;
-  if(h.policyVersion=="v0.1.1-reorder" && h.inputDeliveryGrace!=40*ms)return CaptureError::CaptureInvalidState;
+  if((h.policyVersion=="v0.1.1-reorder" || h.policyVersion=="v0.1.2-runtime") && h.inputDeliveryGrace!=40*ms)return CaptureError::CaptureInvalidState;
   if(!validHeader(h))return CaptureError::CaptureInvalidState;
   if(generation_==std::numeric_limits<uint64_t>::max())return CaptureError::CaptureCounterOverflow;
   try{
@@ -63,6 +65,7 @@ CaptureError InputTrace::beginCapture(const TraceHeader& h,bool busy){
     platform_.reset();session_.reset();eventStates_.reset();header_=h;
     platform_=std::make_unique<TraceSlot[]>(capacity);session_=std::make_unique<TraceSlot[]>(capacity);eventStates_=std::make_unique<uint8_t[]>(capacity);
   }catch(const std::bad_alloc&){platform_.reset();session_.reset();eventStates_.reset();frozen_=false;return CaptureError::CaptureAllocationFailed;}
+  runtime_ = h.policyVersion == "v0.1.2-runtime"; haveMode_=false; replayHash_.clear();
   ++generation_;epoch_=0;events_=0;batches_=0;issues_=0;
   for(auto& v:used_)v=0;
   for(auto& v:dropped_)v=0;
@@ -71,6 +74,7 @@ CaptureError InputTrace::beginCapture(const TraceHeader& h,bool busy){
 }
 size_t InputTrace::allocatedBytes() const{
   size_t strings=0;for(const auto* s:{&header_.runId,&header_.sourceRevision,&header_.specRevision,&header_.policyVersion,&header_.buildMode,&header_.deviceModel,&header_.osVersion,&header_.chartSha256,&header_.audioSha256,&header_.origin})strings+=s->capacity()+1;
+  strings += replayHash_.capacity()+1;
   return platform_?2*capacity*sizeof(TraceSlot)+capacity+sizeof(*this)+strings:sizeof(*this);
 }
 uint64_t InputTrace::append(TraceSource s,const TraceRecord& r){
@@ -108,19 +112,71 @@ uint64_t InputTrace::clock(TraceQuery q,TimeNs host,TimeNs song,TimeNs position,
   TraceRecord r;r.kind=TraceKind::Clock;r.epoch=epoch();r.action=action_;r.data.clock={host,song,position,q,caller_,queryIndex_++,success};return append(TraceSource::Session,r);
 }
 uint64_t InputTrace::anchor(TimeNs host,TimeNs song){if(!active())return 0;increment(epoch_);return clock(TraceQuery::Anchor,host,song,0,true);}
+void InputTrace::runtimeRecord(RuntimeRecord record) {
+  if (!runtime()) return;
+  if (!action_) { issue(CaptureError::TraceIncomplete); return; }
+  TraceRecord r;
+  r.kind = TraceKind::Runtime;
+  r.action = action_;
+  r.epoch = epoch();
+  r.data.runtime = record;
+  append(TraceSource::Session, r);
+}
+void InputTrace::platformResult(Error result) {
+  RuntimeRecord r{};
+  r.phase = RuntimePhase::Platform;
+  r.result = result;
+  runtimeRecord(r);
+}
+void InputTrace::loadMode(RuntimeMode mode, const std::string& hash) {
+  if (!runtime()) return;
+  if (haveMode_ && (mode_ != mode || replayHash_ != hash)) issue(CaptureError::TraceIncomplete);
+  else {
+    mode_ = mode;
+    replayHash_ = hash;
+    haveMode_ = true;
+  }
+}
+void InputTrace::verifyAssets(const std::string& chart, const std::vector<uint8_t>& audio) {
+  if (runtime() && (sha256(chart) != header_.chartSha256 ||
+      sha256(std::string_view(reinterpret_cast<const char*>(audio.data()),audio.size())) != header_.audioSha256))
+    issue(CaptureError::TraceIncomplete);
+}
+Error TraceAudioBackend::observed(TraceOperation op, Error result) {
+  if (trace_ && trace_->runtime()) {
+    RuntimeRecord r{};
+    r.phase = RuntimePhase::Backend;
+    r.method = op;
+    r.result = result;
+    if (result != Error::Ok) {
+      r.failure = backend_.failureStage();
+      r.retrySafe = (op == TraceOperation::Start || op == TraceOperation::Resume) &&
+                    backend_.launchFailureRetrySafe();
+    }
+    retrySafe_ = r.retrySafe;
+    trace_->runtimeRecord(r);
+  }
+  return result;
+}
 InputTrace::Scope::Scope(InputTrace* t,TraceOperation op,TimeNs host,TimeNs target,bool isUpdate):trace(t && t->active()?t:nullptr),oldAction(0),oldControl(0),oldUpdate(0),oldCaller(TraceOperation::Status){
   if(!trace)return;
   oldAction=t->action_;oldControl=t->control_;oldUpdate=t->update_;oldCaller=t->caller_;
   if(!t->action_){t->action_=t->next(t->actionCounter_);t->queryIndex_=0;}
   t->caller_=op;
-  begin.kind=isUpdate?TraceKind::Update:TraceKind::Control;begin.epoch=t->epoch();begin.action=t->action_;begin.data.boundary={};begin.data.boundary.host=host;begin.data.boundary.target=target;begin.data.boundary.operation=op;
+  begin.kind=isUpdate?TraceKind::Update:TraceKind::Control;begin.epoch=t->epoch();begin.action=t->action_;begin.data.boundary={};begin.data.boundary.outer=!oldAction;begin.data.boundary.host=host;begin.data.boundary.target=target;begin.data.boundary.operation=op;
   if(isUpdate){t->update_=t->next(t->updateCounter_);begin.update=t->update_;}else begin.update=t->update_;
   const auto handle=t->append(TraceSource::Session,begin);if(!isUpdate)t->control_=handle;
 }
 InputTrace::Scope::~Scope(){if(trace){trace->action_=oldAction;trace->control_=oldControl;trace->update_=oldUpdate;trace->caller_=oldCaller;}}
-void InputTrace::Scope::finish(Error e,const std::array<uint32_t,32>& ids,uint32_t count,TimeNs before,TimeNs after,TimeNs now,bool hasTimes){
+void InputTrace::Scope::finish(Error e,const std::array<uint32_t,32>& ids,uint32_t count,TimeNs before,TimeNs after,TimeNs now,bool hasTimes,TraceOutcome snapshot){
   if(!trace)return;
-  auto r=begin;r.epoch=trace->epoch();auto& b=r.data.boundary;b.end=true;b.result=e;b.pointers=ids;b.pointerCount=count;b.before=before;b.after=after;b.now=now;b.valid=hasTimes?WatermarkValue|SongValue:0;trace->append(TraceSource::Session,r);
+  if (trace->runtime() && !oldAction) {
+    RuntimeRecord outcome{};
+    outcome.phase = RuntimePhase::Outcome;
+    outcome.outcome = snapshot;
+    trace->runtimeRecord(outcome);
+  }
+  auto r=begin;r.epoch=trace->epoch();auto& b=r.data.boundary;b.snapshot=snapshot;b.end=true;b.result=e;b.pointers=ids;b.pointerCount=count;b.before=before;b.after=after;b.now=now;b.valid=hasTimes?WatermarkValue|SongValue:0;trace->append(TraceSource::Session,r);
 }
 InputTrace::Transfer::Transfer(InputTrace* t):trace(t && t->active()?t:nullptr),old(0){if(trace){old=trace->action_;if(!old){trace->action_=trace->next(trace->actionCounter_);trace->queryIndex_=0;}}}
 InputTrace::Transfer::~Transfer(){if(trace)trace->action_=old;}
@@ -132,6 +188,7 @@ CaptureError InputTrace::endCapture(bool playing){
   open_.store(false,std::memory_order_release);
   const auto deadline=std::chrono::steady_clock::now()+std::chrono::milliseconds(1000);
   while(writers_.load(std::memory_order_acquire)){if(std::chrono::steady_clock::now()>=deadline)return CaptureError::CaptureBusy;std::this_thread::yield();}
+  if (runtime_ && !haveMode_) issue(CaptureError::TraceIncomplete);
   reconcile();frozen_=true;return CaptureError::Ok;
 }
 void InputTrace::reconcile(){
@@ -172,16 +229,48 @@ void InputTrace::reconcile(){
   summary_.complete=issues_.load()==0;
 }
 
+void writeRuntime(std::ostream& o, const RuntimeRecord& r) {
+  constexpr const char* runtimePhases[] = {"backend","platform","baseline","check","outcome"};
+  constexpr const char* failures[] = {"other","create","restart","start","resume","pause"};
+  o << ",\"phase\":";
+  quoted(o, runtimePhases[static_cast<unsigned>(r.phase)]);
+  switch (r.phase) {
+    case RuntimePhase::Backend:
+      o << ",\"method\":"; quoted(o, operations[static_cast<unsigned>(r.method)]);
+      o << ",\"retrySafe\":" << (r.retrySafe ? "true" : "false") << ",\"failureStage\":";
+      if (r.result == Error::Ok) o << "null";
+      else quoted(o, failures[static_cast<unsigned>(r.failure)]);
+      [[fallthrough]];
+    case RuntimePhase::Platform:
+      o << ",\"result\":"; quoted(o, errorName(r.result));
+      break;
+    case RuntimePhase::Check:
+      o << ",\"baseHostTime\":"; number(o,r.baseHost);
+      o << ",\"baseSongTime\":"; number(o,r.baseSong);
+      o << ",\"decision\":"; quoted(o,r.decision);
+      [[fallthrough]];
+    case RuntimePhase::Baseline:
+      o << ",\"hostTime\":"; number(o,r.host);
+      o << ",\"songNow\":"; number(o,r.song);
+      break;
+    case RuntimePhase::Outcome:
+      o << ",\"state\":"; quoted(o,stateName(r.outcome.state));
+      o << ",\"songNow\":"; number(o,r.outcome.song);
+      o << ",\"faultCause\":"; quoted(o,faultName(r.outcome.cause));
+      o << ",\"pauseFailed\":" << (r.outcome.pauseFailed ? "true" : "false");
+      break;
+  }
+}
 void InputTrace::writeJson(std::ostream& o) const{
   o.imbue(std::locale::classic());
   o<<"{\"kind\":\"header\",\"recordSequence\":\"1\",\"traceVersion\":1,\"runId\":";quoted(o,header_.runId);o<<",\"provenance\":{";
   bool comma=false;auto textField=[&](const char* key,const std::string& value){if(comma)o<<',';comma=true;quoted(o,key);o<<':';quoted(o,value);};
   textField("sourceRevision",header_.sourceRevision);textField("specRevision",header_.specRevision);textField("policyVersion",header_.policyVersion);textField("buildMode",header_.buildMode);textField("deviceModel",header_.deviceModel);textField("osVersion",header_.osVersion);textField("chartSha256",header_.chartSha256);textField("audioSha256",header_.audioSha256);textField("origin",header_.origin);
   o<<",\"actualRefreshHz\":";if(header_.actualRefreshHz>0)o<<std::setprecision(17)<<header_.actualRefreshHz;else o<<"null";
-  o<<"},\"captureConfig\":{\"enabled\":true,\"platformCapacity\":"<<capacity<<",\"sessionCapacity\":"<<capacity<<",\"slotBytes\":"<<sizeof(TraceSlot)<<",\"memoryBudgetBytes\":"<<memoryBudget<<",\"hostClock\":\"CLOCK_MONOTONIC\",\"timeUnit\":\"ns\",\"inputDeliveryGrace\":";number(o,header_.inputDeliveryGrace);o<<",\"policy\":";quoted(o,header_.policyVersion=="v0.1.1-reorder"?"v0.1.1-reorder":"v0.1.0-observe");o<<"}}\n";
+  o<<"},\"captureConfig\":{\"enabled\":true,\"platformCapacity\":"<<capacity<<",\"sessionCapacity\":"<<capacity<<",\"slotBytes\":"<<sizeof(TraceSlot)<<",\"memoryBudgetBytes\":"<<memoryBudget<<",\"hostClock\":\"CLOCK_MONOTONIC\",\"timeUnit\":\"ns\",\"inputDeliveryGrace\":";number(o,header_.inputDeliveryGrace);o<<",\"policy\":";if(runtime_){quoted(o,header_.policyVersion);o<<",\"stallTimeoutNs\":\"500000000\"";}else quoted(o,header_.policyVersion=="v0.1.1-reorder"?"v0.1.1-reorder":"v0.1.0-observe");o<<"}}\n";
   uint64_t seq=1;
   for(auto source:{TraceSource::Platform,TraceSource::Session})for(size_t j=0;j<recordCount(source);++j){
-    const auto& r=record(source,j);o<<"{\"kind\":";quoted(o,r.kind==TraceKind::Input?"input":r.kind==TraceKind::Clock?"clock":r.kind==TraceKind::Control?"control":"update");o<<",\"recordSequence\":";number(o,++seq);o<<",\"source\":";quoted(o,source==TraceSource::Platform?"platform":"session");o<<",\"sourceSequence\":";number(o,j+1);o<<",\"epoch\":";number(o,r.epoch);
+    const auto& r=record(source,j);o<<"{\"kind\":";quoted(o,r.kind==TraceKind::Input?"input":r.kind==TraceKind::Clock?"clock":r.kind==TraceKind::Control?"control":r.kind==TraceKind::Runtime?"runtime":"update");o<<",\"recordSequence\":";number(o,++seq);o<<",\"source\":";quoted(o,source==TraceSource::Platform?"platform":"session");o<<",\"sourceSequence\":";number(o,j+1);o<<",\"epoch\":";number(o,r.epoch);
     if(r.kind==TraceKind::Input){const auto& i=r.data.input;const auto& e=i.event;
       o<<",\"eventSequence\":";number(o,e.trace.event);o<<",\"batchSequence\":";nullable(o,e.trace.batch,e.trace.batch!=0);o<<",\"pointIndex\":";if(e.trace.batch)o<<e.trace.point;else o<<"null";
       o<<",\"pointerId\":"<<e.raw.pointerId<<",\"phase\":";quoted(o,phases[phaseIndex(e.raw.phase)]);o<<",\"rawPhase\":"<<static_cast<uint32_t>(e.raw.phase)<<",\"position\":{\"x\":";floating(o,e.raw.position.x);o<<",\"y\":";floating(o,e.raw.position.y);o<<"},\"rawHostTime\":";number(o,e.raw.hostTime);o<<",\"receiveHostTime\":";number(o,e.trace.received);
@@ -191,9 +280,17 @@ void InputTrace::writeJson(std::ostream& o) const{
       o<<",\"actionSequence\":";nullable(o,r.action,r.action!=0);o<<",\"controlSequence\":";nullable(o,sequence(r.control),r.control!=0);o<<",\"updateSequence\":";nullable(o,r.update,r.update!=0);
     }else if(r.kind==TraceKind::Clock){const auto& c=r.data.clock;
       o<<",\"sampleHostTime\":";nullable(o,c.host,c.success && c.query!=TraceQuery::Position);o<<",\"sampleSongTime\":";nullable(o,c.song,c.success && c.query!=TraceQuery::Position);o<<",\"sampleSuccess\":"<<(c.success?"true":"false")<<",\"positionResult\":";nullable(o,c.position,c.query==TraceQuery::Position);o<<",\"query\":";quoted(o,c.query==TraceQuery::Position?"position":c.query==TraceQuery::ClockSample?"clockSample":"anchor");o<<",\"caller\":";quoted(o,operations[static_cast<size_t>(c.caller)]);o<<",\"actionSequence\":";number(o,r.action);o<<",\"queryIndex\":"<<c.index;
+    }else if(r.kind==TraceKind::Runtime){
+      o<<",\"actionSequence\":";number(o,r.action);
+      writeRuntime(o,r.data.runtime);
     }else{const auto& b=r.data.boundary;
+      if(runtime_ && b.outer && !b.end && b.operation==TraceOperation::Load) {
+        o<<",\"mode\":";quoted(o,modeName(mode_));
+        o<<",\"replaySha256\":";
+        if(mode_==RuntimeMode::Replay)quoted(o,replayHash_);else o<<"null";
+      }
       o<<",\"hostTime\":";number(o,b.host);o<<",\"actionSequence\":";number(o,r.action);o<<",\"boundary\":";quoted(o,b.end?"end":"begin");o<<",\"result\":";if(b.end)quoted(o,errorName(b.result));else o<<"null";
-      if(r.kind==TraceKind::Control){o<<",\"operation\":";quoted(o,operations[static_cast<size_t>(b.operation)]);o<<",\"targetSongTime\":";nullable(o,b.target,b.operation==TraceOperation::Seek);}else{o<<",\"updateSequence\":";number(o,r.update);o<<",\"watermarkBefore\":";nullable(o,b.before,b.valid&WatermarkValue);o<<",\"watermarkAfter\":";nullable(o,b.after,b.valid&WatermarkValue);o<<",\"songNow\":";nullable(o,b.now,b.valid&SongValue);}
+      if(r.kind==TraceKind::Control){o<<",\"operation\":";quoted(o,!runtime_ && (b.operation==TraceOperation::AudioInterrupt || b.operation==TraceOperation::AudioError) ? "background" : operations[static_cast<size_t>(b.operation)]);o<<",\"targetSongTime\":";nullable(o,b.target,b.operation==TraceOperation::Seek);}else{o<<",\"updateSequence\":";number(o,r.update);o<<",\"watermarkBefore\":";nullable(o,b.before,b.valid&WatermarkValue);o<<",\"watermarkAfter\":";nullable(o,b.after,b.valid&WatermarkValue);o<<",\"songNow\":";nullable(o,b.now,b.valid&SongValue);}
       o<<",\"activePointers\":";if(!b.end)o<<"null";else{o<<'[';for(uint32_t k=0;k<b.pointerCount;++k){if(k)o<<',';o<<b.pointers[k];}o<<']';}
     }o<<"}\n";
   }

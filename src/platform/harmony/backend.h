@@ -1,5 +1,6 @@
 #pragma once
 #include "interface/platform/platform.h"
+#include "platform/harmony/audio_signals.h"
 #include "kernel/diagnostics/input_trace.h"
 #include <ohaudio/native_audiostreambuilder.h>
 #include <ohaudio/native_audiorenderer.h>
@@ -9,8 +10,9 @@
 namespace hrk::harmony {
 class OHAudioBackend : public IAudioBackend {
   Pcm pcm_; OH_AudioRenderer* renderer_=nullptr;
-  std::atomic<uint64_t> cursor_{0}; std::atomic<bool> interrupted_{false}, failed_{false};
+  std::atomic<uint64_t> cursor_{0}; AudioSignals signals_;
   TimeNs offset_=0; mutable TimeNs lastPosition_=0; bool running_=false;
+  AudioFailureStage stage_ = AudioFailureStage::Other;
   Error create(); void release();
   static int32_t write(OH_AudioRenderer*,void*,void*,int32_t);
   static int32_t interrupt(OH_AudioRenderer*,void*,OH_AudioInterrupt_ForceType,OH_AudioInterrupt_Hint);
@@ -19,10 +21,11 @@ public:
   ~OHAudioBackend() override { release(); }
   Error load(const Pcm&) override; Error start() override; Error pause() override; Error resume() override;
   Error seek(TimeNs) override; void stop() override; TimeNs position() const override; TimeNs duration() const override {return pcm_.duration();}
+  AudioFailureStage failureStage() const override { return stage_; }
   bool clockSample(TimeNs&,TimeNs&) const override;
   bool reorderInputs() const override { return true; }
   TimeNs inputDeliveryGrace() const override { return 40*ms; }
-  bool needsPause() {return interrupted_.exchange(false) || failed_.load();}
+  AudioSignal takeSignal() { return signals_.take(); }
 };
 class HarmonyInputBackend : public IInputBackend {
   TracedPlatformQueue queue_; InputTrace* trace_=nullptr;
@@ -30,6 +33,7 @@ public:
   void setTrace(InputTrace* t){trace_=t;queue_.setTrace(t);}
   void touch(OH_NativeXComponent*,void*);
   bool poll(RawInputEvent& e) override{InputEnvelope v;if(!queue_.poll(v))return false;InputTrace::Transfer action(trace_);if(trace_ && trace_->active())trace_->platformPoll(v);e=v.raw;return true;}
+  TracedPlatformQueue& queue() { return queue_; }
   bool pollTraced(InputEnvelope& e){return queue_.poll(e);}
   void clear() override{queue_.clear();}
   uint64_t dropped() const{return queue_.dropped();}
