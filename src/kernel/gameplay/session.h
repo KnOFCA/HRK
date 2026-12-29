@@ -16,7 +16,7 @@ class GameplaySession : public IJudgmentSink {
   PlaybackProgress progress_;
   SongClock clock_; ClockMapper mapper_; InputQueue queue_; PointerState pointers_;
   RuntimeMode mode_=RuntimeMode::Play; SessionState state_=SessionState::Created;
-  Replay replay_; size_t replayCursor_=0; std::vector<JudgmentResult> judgments_;
+  Replay replay_; ReplayCursor replayCursor_; std::vector<JudgmentResult> judgments_;
   Diagnostics diagnostics_; TimeNs watermark_=0, previousFrame_=0;
   InputEvent pending_{}; bool hasPending_=false;
   InputTrace* trace_=nullptr;TraceInput pendingTrace_{};uint64_t mappingSample_=0;TimeNs epochHost_=0;
@@ -37,11 +37,15 @@ class GameplaySession : public IJudgmentSink {
   Error finishEof(Error result, bool timedOut);
   Error updateBuffered(TimeNs now, TimeNs duration, bool sampled, TimeNs sampleSong);
   void clearBuffered(size_t first, size_t end);
+  RecordingPosition recordingPosition() const;
   TraceOutcome snapshot() const { return {clock_.cached(), state_, fault_, pauseFailed_}; }
   void resetProgress(TimeNs);
   void clearInputs();
   Error terminateFault(FaultCause cause);
   Error launchFailure(Error result, FaultCause cause);
+  void replayThrough(TimeNs);
+  Error interruptPlay();
+  void releaseContinuous();
   void resetResults(); void feed(const InputEvent& event);
 public:
   GameplaySession(IGameModule& game,IAudioBackend& audio, ControlPolicy policy = ControlPolicy::Runtime,
@@ -62,6 +66,8 @@ public:
   Score score() const { return score_->score(); }
   const Diagnostics& diagnostics() const { return diagnostics_; }
   const std::vector<JudgmentResult>& judgments() const { return judgments_; }
+  TimeNs committedTime() const { return watermark_; }
+  size_t committedRecords() const { return mode_==RuntimeMode::Play ? replay_.size() : replayCursor_.inputs+replayCursor_.controls; }
   const Replay& replay() const { return replay_; }
   uint64_t overflowCount() const { return queue_.overflow(); }
 };

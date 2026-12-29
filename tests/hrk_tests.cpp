@@ -1,4 +1,5 @@
 #include "games/reference/reference.h"
+#include "games/mania/mania.h"
 #include "platform/headless/headless.h"
 #include "kernel/gameplay/session.h"
 #include "kernel/resource/resource.h"
@@ -139,7 +140,7 @@ int main(){
  test("TC-REP-001",[]{Fixture f;f.load();f.touch(950*ms);f.touch(970*ms,.5f,InputPhase::Up);f.touch(1500*ms);f.touch(1520*ms,.5f,InputPhase::Up);f.advance(2*second);auto r=deserializeReplay(serializeReplay(f.session.replay()));check(r.events==f.session.replay().events && r.events.size()==4);});
  test("TC-REP-002",[]{auto r=deserializeReplay(data("replay/mixed.replay"));check(r.header.formatVersion==1 && r.header.gameId==1 && r.header.ruleVersion==1 && r.header.chartHash==hashBytes(text("charts/simple_sequence.json")));});
  test("TC-REP-003",[]{auto b=data("replay/mixed.replay");check(serializeReplay(deserializeReplay(b))==b);});
- test("TC-REP-004",[]{auto b=data("replay/mixed.replay");b[4]=2;failure(Error::UnsupportedVersion,[&]{deserializeReplay(b);});});
+ test("TC-REP-004",[]{auto b=data("replay/mixed.replay");b[4]=3;failure(Error::UnsupportedVersion,[&]{deserializeReplay(b);});});
  test("TC-REP-005",[]{auto r=deserializeReplay(data("replay/mixed.replay"));failure(Error::ReplayChartMismatch,[&]{validateReplay(r,0,1,1);});});
  test("TC-DET-001",[]{auto r=run({16*ms});check(r.size()==4 && r[0].error==0 && r[1].error==20*ms && r[2].type==Miss && r[3].error==-40*ms);});
  test("TC-DET-002",[]{auto expected=run({16*ms});for(int i=0;i<100;++i)check(run({16*ms})==expected);});
@@ -174,6 +175,29 @@ int main(){
 
  test("REG-CLOCK-DEVICE-PAIR",[]{ClockMapper m;m.anchor(10*second,0);m.synchronize(11*second,900*ms);TimeNs song=0;check(m.map(10500*ms,song)==Error::Ok && song==400*ms);check(m.map(9999*ms,song)==Error::StaleInput);});
  test("REG-QUEUE-CONCURRENCY",[]{FixedQueue<uint32_t,2048> q;std::thread producer([&]{for(uint32_t i=0;i<100000;++i)while(!q.push(i))std::this_thread::yield();});bool ordered=true;for(uint32_t i=0;i<100000;++i){uint32_t v;while(!q.pop(v))std::this_thread::yield();if(v!=i)ordered=false;}producer.join();check(ordered);});
+ test("MANIA-RT-001",[]{
+   mania::ManiaGame game;
+   FakeAudioBackend audio;
+   NullRenderBackend output;
+   GameplaySession session(game,audio);
+   auto chart=game.createChartLoader()->load(text("charts/mania_mixed.json"));
+   check(session.load(chart,pcm(),RuntimeMode::Play)==Error::Ok);
+   check(session.start(0)==Error::Ok);
+   const auto before=allocationCount.load();
+   check(session.push({1,InputPhase::Down,{.125f,.5f},second})==Error::Ok);
+   check(session.push({2,InputPhase::Down,{.625f,.5f},second})==Error::Ok);
+   for(int i=0;i<2000;++i)
+     check(session.push({1,InputPhase::Move,{.625f,.5f},second+i})==Error::Ok);
+   audio.advance(1300*ms);
+   check(session.update()==Error::Ok);
+   session.render(output,1300*ms);
+   check(session.pause()==Error::Ok && session.score().miss==2);
+   check(session.seek(1100*ms,1300*ms)==Error::Ok && session.replay().interruptions.size()==1);
+   check(session.resume(1300*ms)==Error::Ok);
+   audio.advance(8*second);
+   check(session.update()==Error::Ok && session.score().miss==4);
+   check(allocationCount.load()==before);
+ });
  test("TC-RT-002",[]{Fixture f;f.load();const auto count=allocationCount.load();for(int batch=0;batch<10;++batch){for(int i=0;i<1000;++i)check(f.session.push({1,InputPhase::Move,{.5f,.5f},10*second+batch*ms})==Error::Ok);f.audio.advance(ms);check(f.session.update()==Error::Ok);}check(allocationCount.load()==count);});
 #ifdef _WIN32
  auto resident=[](){PROCESS_MEMORY_COUNTERS_EX memory{};check(GetProcessMemoryInfo(GetCurrentProcess(),reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory),sizeof(memory))!=0);return memory.PrivateUsage;};

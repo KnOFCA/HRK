@@ -173,6 +173,17 @@ napi_value timingStatus(napi_env env,napi_callback_info){
    <<",\"usable\":"<<(v.complete && result.usable)<<"}";
  return string(env,out.str());
 }
+napi_value selectGame(napi_env env,napi_callback_info info){
+ try{
+  size_t count=1;napi_value args[1];
+  require(napi_get_cb_info(env,info,&count,args,nullptr,nullptr)==napi_ok && count==1,Error::InvalidArgument);
+  const auto name=readString(env,args[0],32);
+  auto& v=state();std::lock_guard<std::mutex> guard(v.control);
+  v.lastError=v.app.selectGame(name,v.trying.load());
+  if(v.lastError==Error::Ok)v.input.clear();
+  return string(env,errorName(v.lastError));
+ }catch(const std::exception& e){return string(env,e.what());}
+}
 napi_value initialize(napi_env env,napi_callback_info info){
  try{size_t count=4;napi_value args[4];require(napi_get_cb_info(env,info,&count,args,nullptr,nullptr)==napi_ok && count==4,Error::InvalidArgument);
   auto chart=readString(env,args[0]);auto bytes=readBuffer(env,args[1]);auto replay=readBuffer(env,args[3]);int32_t mode=0;require(napi_get_value_int32(env,args[2],&mode)==napi_ok && mode>=0 && mode<=2,Error::InvalidArgument);
@@ -203,14 +214,43 @@ napi_value status(napi_env env,napi_callback_info){
    <<",\"pauseFailed\":"<<(s.pauseFailed()?"true":"false")<<"}";
  return string(env,out.str());
 }
+napi_value replayBuffer(napi_env env,const GameplaySession& session){
+ const auto bytes=serializeReplay(session.replay());
+ void* buffer=nullptr;
+ napi_value result=nullptr;
+ require(napi_create_arraybuffer(env,bytes.size(),&buffer,&result)==napi_ok,Error::InvalidArgument);
+ std::memcpy(buffer,bytes.data(),bytes.size());
+ return result;
+}
 napi_value exportReplay(napi_env env,napi_callback_info){
- try{auto& v=state();std::lock_guard<std::mutex> guard(v.control);const auto bytes=serializeReplay(v.app.session().replay());void* buffer=nullptr;napi_value result=nullptr;require(napi_create_arraybuffer(env,bytes.size(),&buffer,&result)==napi_ok,Error::InvalidArgument);std::memcpy(buffer,bytes.data(),bytes.size());return result;
+ try{auto& v=state();std::lock_guard<std::mutex> guard(v.control);return replayBuffer(env,v.app.session());
  }catch(const std::exception& e){napi_throw_error(env,nullptr,e.what());return nullptr;}
 }
-napi_value exportResult(napi_env env,napi_callback_info){
- auto& v=state();std::lock_guard<std::mutex> guard(v.control);auto& s=v.app.session();auto score=s.score();
- std::ostringstream out;out<<"{\"score\":"<<score.value<<",\"perfect\":"<<score.perfect<<",\"miss\":"<<score.miss<<",\"judgments\":[";
+napi_value resultText(napi_env env,State& v){
+ auto& s=v.app.session();auto score=s.score();
+ std::ostringstream out;out<<"{";
+ if(v.app.descriptor().replayVersion==2){
+   out<<"\"committedRecords\":\""<<s.committedRecords()<<"\",\"watermark\":\""<<s.committedTime()<<"\",";
+ }
+ out<<"\"score\":"<<score.value<<",\"perfect\":"<<score.perfect<<",\"miss\":"<<score.miss<<",\"judgments\":[";
  bool first=true;for(const auto& j:s.judgments()){if(!first)out<<',';first=false;out<<"{\"id\":"<<j.entity<<",\"type\":"<<j.type<<",\"targetTime\":"<<j.targetTime<<",\"inputTime\":"<<j.inputTime<<",\"error\":"<<j.error<<'}';}out<<"]}";return string(env,out.str());
+}
+napi_value exportResult(napi_env env,napi_callback_info){
+ auto& v=state();std::lock_guard<std::mutex> guard(v.control);
+ return resultText(env,v);
+}
+napi_value exportSnapshot(napi_env env,napi_callback_info){
+ try{
+  auto& v=state();
+  std::lock_guard<std::mutex> guard(v.control);
+  auto& session=v.app.session();
+  require(session.state()!=SessionState::Created && session.state()!=SessionState::Loading,Error::InvalidState);
+  napi_value snapshot=nullptr;
+  require(napi_create_object(env,&snapshot)==napi_ok &&
+          napi_set_named_property(env,snapshot,"replay",replayBuffer(env,session))==napi_ok &&
+          napi_set_named_property(env,snapshot,"result",resultText(env,v))==napi_ok,Error::BackendFailure);
+  return snapshot;
+ }catch(const std::exception& e){napi_throw_error(env,nullptr,e.what());return nullptr;}
 }
 napi_value exportMetrics(napi_env env,napi_callback_info){
  auto& v=state();std::lock_guard<std::mutex> guard(v.control);std::ostringstream out;out.imbue(std::locale::classic());
@@ -236,6 +276,8 @@ napi_value exportCapture(napi_env env,napi_callback_info info){
 napi_value init(napi_env env,napi_value exports){
  napi_property_descriptor properties[]={
    {"setTiming",nullptr,setTiming,nullptr,nullptr,nullptr,napi_default,nullptr},
+   {"exportSnapshot",nullptr,exportSnapshot,nullptr,nullptr,nullptr,napi_default,nullptr},
+   {"selectGame",nullptr,selectGame,nullptr,nullptr,nullptr,napi_default,nullptr},
    {"trial",nullptr,trial,nullptr,nullptr,nullptr,napi_default,nullptr},
    {"timingStatus",nullptr,timingStatus,nullptr,nullptr,nullptr,napi_default,nullptr},
    {"initialize",nullptr,initialize,nullptr,nullptr,nullptr,napi_default,nullptr},{"command",nullptr,command,nullptr,nullptr,nullptr,napi_default,nullptr},{"status",nullptr,status,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportReplay",nullptr,exportReplay,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportResult",nullptr,exportResult,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportMetrics",nullptr,exportMetrics,nullptr,nullptr,nullptr,napi_default,nullptr},{"beginCapture",nullptr,beginCapture,nullptr,nullptr,nullptr,napi_default,nullptr},{"endCapture",nullptr,endCapture,nullptr,nullptr,nullptr,napi_default,nullptr},{"exportCapture",nullptr,exportCapture,nullptr,nullptr,nullptr,napi_default,nullptr}};

@@ -1,0 +1,10 @@
+{
+  "format": "hrk-mania-1",
+  "lanes": 4,
+  "notes": [
+    {"type":"tap","lane":3,"startMs":2500},
+    {"type":"hold","lane":2,"startMs":1000,"endMs":2000},
+    {"type":"hold","lane":0,"startMs":1000,"endMs":2000},
+    {"type":"tap","lane":1,"startMs":1500}
+  ]
+}

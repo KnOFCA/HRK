@@ -1,5 +1,19 @@
 # Harmony 设备验收执行步骤
 
+## v0.1.4 Mania 双模块对照
+
+以下是 S4 操作步骤，判据见[规格 §4～6](../specs/product/mania-reference/spec.md)，拍点见[样例表](../specs/product/mania-reference/design.md)。
+
+1. 分别登记标准包和采集包的摘要、设备、刷新率、校准设置与输入来源。冷启动标准包默认 ReferenceGame。点「停止」后点「切换至 Mania」，确认四轨与拍点说明。已加载、播放、暂停及试校期间验证禁止切换。
+2. AutoPlay → 开始，核对四次判定。Play → 开始，听两拍后同时按住第 1、3 轨，下一拍点第 2 轨，再下一拍放开两指，最后点第 4 轨。另开一局提前松开一指，核对另一指仍可独立命中。重复跨轨滑动、调整尺寸与画面重建。
+3. 分局在持有中暂停、退后台、定位、停止。记录中断时刻和结果。保存 Replay 后先取回 files/session.replay 与 files/session-result.json，再做下一次保存。Replay → 开始，核对最终保留分支。未结束样本只比对提交数与水位以内的判定。停止后切回 ReferenceGame，执行旧版固定回放对照。
+4. 采集包用 `python tools/harmony/build-input-capture.py --deveco <IDE目录> --mania` 构建，自动注入另加 `--injected`。每局冷启动，取回同一 runId 的 JSONL、Replay 与结果。使用 hrk_trace replay 并指定原始 JSON、WAV 和新输出路径。分别登记真人与自动注入结果。
+
+5. Mania 长按控制探针在上述注入包命令后加 `--hold-controls`。按开始后约 1 秒注入两指跨轨移动。隔离页面在 1.4 秒调用暂停、定位至 1.15 秒和恢复，避免第二个注入器点击先触发 CANCEL。以实际 DOWN 时间和控制水位确认是否覆盖持有。另测普通包前后台、手动暂停和停止。
+6. Mania 性能使用 `--mania --baseline off --hz 60` 及 `--mania --baseline off --hz 120`。仅隔离包替换为 64 秒音频与八轨混合谱，保留工程中的四轨示例。等待自动保存，取回同名前缀的 .metrics.json、.json 和 .replay，保留隔离目录中的 mania_performance.json。四次记录 activeMode，再与帧桶及帧间隔对照。校验时将采集文件置于同一目录，向 check-device-traces.py 传入完整 JSONL 路径。
+
+## ReferenceGame 基线
+
 预期与门禁引用 [验收契约](../specs/product/rhythm-kernel/acceptance.md)。任何步骤未实测不得记 PASS。HDC 安装即使进程返回 0，也必须检查其输出中的安装结果。
 
 1. 构建签名 HAP，记录 SHA-256；连接设备，记录型号、系统与刷新率。安装 `entry-default-signed.hap`，启动 `com.hrk.reference / EntryAbility`。

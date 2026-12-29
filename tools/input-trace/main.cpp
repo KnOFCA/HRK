@@ -160,8 +160,25 @@ Records subset(const Records &source, const std::string &event,
   return out;
 }
 void resultSchema(const Json &r) {
-  keys(r, "complete diagnosticError decisions judgments score boundaries "
-          "pendingEventSequences");
+  const bool multi=r.object.count("interruptions")!=0;
+  keys(r, std::string("complete diagnosticError decisions judgments score boundaries pendingEventSequences")+
+          (multi?" interruptions committedRecords watermark":""));
+  if(multi){
+    const auto count=uintValue(r.at("committedRecords"));
+    const auto limit=intValue(r.at("watermark"));
+    insist(hrk::validTime(limit) && r.at("interruptions").type==Json::Array,
+           "TraceInvalidValue","Invalid replay prefix");
+    uint64_t previous=0;
+    int64_t last=0;
+    for(const auto& c:r.at("interruptions").array){
+      keys(c,"recordSequence songTime");
+      const auto index=uintValue(c.at("recordSequence"));
+      const auto time=intValue(c.at("songTime"));
+      insist(index>previous && index<=count && time>=last && time<=limit,
+             "TraceInvalidValue","Invalid interruption order");
+      previous=index;last=time;
+    }
+  }
   insist(r.at("complete").yes() && r.at("diagnosticError").null(),
          "TraceIncomplete", "Cannot compare incomplete result");
   for (const auto &k :
@@ -196,7 +213,7 @@ void resultSchema(const Json &r) {
     keys(b, std::string("actionSequence recordSequence activePointers") +
                 (extended ? " state songNow faultCause pauseFailed" : ""));
     if (extended)
-      outcomeSchema(b);
+      outcomeSchema(b,multi);
     insist(uintValue(b.at("actionSequence")) > 0 &&
                uintValue(b.at("recordSequence")) > 0,
            "TraceInvalidValue", "Zero boundary sequence");
@@ -386,7 +403,7 @@ int main(int argc, char **argv) {
       std::string replay;
       if (args.count("--replay")) {
         insist(oneOf(records.front().at("captureConfig").at("policy"),
-                       "v0.1.2-runtime v0.1.3-timing") &&
+                       "v0.1.2-runtime v0.1.3-timing v0.1.4-mania") &&
                    std::any_of(records.begin(), records.end(),
                                [](const auto &r) {
                                  return r.object.count("mode") &&

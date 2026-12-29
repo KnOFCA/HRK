@@ -1,5 +1,6 @@
 #include "../tools/input-trace/trace.h"
 #include "games/reference/reference.h"
+#include "games/mania/mania.h"
 #include "kernel/audio/audio.h"
 #include "kernel/gameplay/session.h"
 #include "platform/headless/headless.h"
@@ -8,10 +9,13 @@
 int main(int argc, char **argv) {
   using namespace hrk;
   using namespace tracecli;
-  if (argc != 5)
+  const bool multi = argc == 6 && std::string(argv[5]) == "mania";
+  if (argc != 5 && !multi)
     return 2;
   try {
-    reference::ReferenceGame game;
+    reference::ReferenceGame original;
+    mania::ManiaGame alternate;
+    IGameModule &game = multi ? static_cast<IGameModule &>(alternate) : original;
     auto chart = game.createChartLoader()->load(readFile(argv[1]));
     const auto wav = readFile(argv[2]), bytes = readFile(argv[3]);
     const auto pcm = decodeWav({wav.begin(), wav.end()});
@@ -19,6 +23,8 @@ int main(int argc, char **argv) {
     const auto expected = Parser(readFile(argv[4])).parse();
     FakeAudioBackend audio;
     GameplaySession session(game, audio);
+    const auto limit = multi ? intValue(expected.at("watermark")) : pcm.duration();
+    require(validTime(limit) && limit <= pcm.duration(), Error::InvalidArgument);
     for (int hz : {30, 60, 90, 120}) {
       for (int n = 0; n < 100; ++n) {
         require(session.load(chart, pcm, RuntimeMode::Replay, &replay) ==
@@ -28,12 +34,19 @@ int main(int argc, char **argv) {
         TimeNs elapsed = 0;
         for (TimeNs frame = 1; session.state() == SessionState::Playing;
              ++frame) {
-          const auto t = frame * second / hz;
+          const auto next = frame * second / hz;
+          const auto t = next > limit ? limit : next;
           require(elapsed <= pcm.duration(), Error::InvalidState);
           audio.advance(t - elapsed);
           elapsed = t;
           require(session.update() == Error::Ok, Error::InvalidState);
+          if (t == limit) break;
         }
+        require(session.committedTime() == limit, Error::InvalidState);
+        if (multi)
+          require(session.committedRecords() == uintValue(expected.at("committedRecords")),
+                  Error::ReplayIncompatible);
+        if (limit < pcm.duration()) session.stop();
         const auto score = session.score();
         auto match = [](const Json &obj, const char *key, auto value) {
           require(obj.at(key).value == std::to_string(value),

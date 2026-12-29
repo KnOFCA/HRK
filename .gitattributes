@@ -5,6 +5,8 @@
 
 # Replay fixtures hash the original chart bytes, including CRLF line endings.
 tests/data/charts/*.json text eol=crlf
+src/app/harmony/entry/src/main/resources/rawfile/mania_mixed.json text eol=crlf
+src/app/harmony/entry/src/main/resources/rawfile/mania_clicks.wav -text
 
 # Preserve byte-exact archived evidence and historical source snapshots.
 evidence/** -text

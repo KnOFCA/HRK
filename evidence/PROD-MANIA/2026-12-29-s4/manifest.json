@@ -1,0 +1,131 @@
+{
+  "feature_id": "PROD-MANIA",
+  "run_id": "2026-12-29-s4",
+  "recorded_at": "2026-12-29T08:49:36.888588+08:00",
+  "environment": [
+    "Windows Visual Studio 2022",
+    "WSL Ubuntu-class GCC 13.3 ASan UBSan",
+    "DAL-W20 OpenHarmony-7.0.0.130 3036x1952"
+  ],
+  "baseline": "e7134a38c85860396583a32941ec8a95a0425f24",
+  "specification_revision": "27f496fb5e657abd710aa067f005fccafe7943b322fe8281e792c7e101fc27f4",
+  "design_revision": "0138840a7ecc35cc3b3b202a140d7e5c67d43af7f888c8db1c00b0b2c64f5771",
+  "implementation_revision": "feae30610ef5c79706bb4fe3d2ddd5b04fcd802d090a1d0437150a2706d0424f",
+  "validator_revision": "4f99adaa671b66722828a8b9de2a47b7e9a13bd58928ac31994b789986bd4f28",
+  "revision_method": "SHA256 of sorted path, NUL, lowercase SHA256, LF per file in working tree",
+  "commands": [
+    {
+      "command": "cmake -S . -B build/ci -DHRK_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug",
+      "exit_code": 0
+    },
+    {
+      "command": "cmake --build build/ci -j4",
+      "exit_code": 0
+    },
+    {
+      "command": "UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/ci -j2 --output-on-failure",
+      "exit_code": 0
+    },
+    {
+      "command": "cmake --build build/host --config Release --parallel 5",
+      "exit_code": 0
+    },
+    {
+      "command": "ctest --test-dir build/host -C Release -j 3 --output-on-failure",
+      "exit_code": 0
+    },
+    {
+      "command": "cmake --build build/host --config Debug --parallel 5",
+      "exit_code": 0
+    },
+    {
+      "command": "ctest --test-dir build/host -C Debug -j 3 --output-on-failure",
+      "exit_code": 0
+    },
+    {
+      "command": "python tools/harmony/build-input-capture.py --deveco <IDE> --mania --baseline off --hz 60",
+      "exit_code": 0
+    },
+    {
+      "command": "python tools/harmony/build-input-capture.py --deveco <IDE> --mania --baseline off --hz 120",
+      "exit_code": 0
+    },
+    {
+      "command": "python tools/harmony/build-input-capture.py --deveco <IDE> --baseline off --hz 120",
+      "exit_code": 0
+    },
+    {
+      "command": "python tools/harmony/build-input-capture.py --deveco <IDE> --mania --injected --hold-controls",
+      "exit_code": 0
+    }
+  ],
+  "packages": {
+    "src/app/harmony": "f8473ef8a87c9ea793aa139fa7c1b744c6174fd38f7b81530a3722d2b6655cd3",
+    "build/capture-a7bxjdgi": "8c0ae204674a592d40501597329395fe0213c97686791dfe920ceb45c5b915fb",
+    "build/capture-bubves1t": "777af5ba30d049111c3d4cb02f1d3b046f2135413615d735fbf3794c8ec65168",
+    "build/capture-b2wx164f": "ec752bd43982413f82d14b0cf76db39ada6801084f7042afc04aed63edfadd69",
+    "build/capture-vktbb66z": "55d5e2220bca6706ad82d045c5783725500bb084e139b3826692edea0f73cd04",
+    "build/capture-gz_14moi": "0d978c6bc60c835a80236045e8f7b4075b7da5889ceedd4ff75ea81b2f89b472"
+  },
+  "acceptance": {
+    "AC-001": "PASS",
+    "AC-002": "PASS",
+    "AC-003": "PASS",
+    "AC-004": "PASS",
+    "AC-005": "PASS",
+    "AC-006": "PASS"
+  },
+  "scope": "S4 validation only. 120 Hz requested, observed 60 Hz. No S5 acceptance.",
+  "artifacts": {
+    "auto-result.json.gz": "0b12ba79137d52613b2a916056ec077abb182a43b11756971391f9340a2db9ee",
+    "auto.replay.gz": "80117d0327bd341799acfc3bdc32085f5db02be0fbb51d55745a01c15c994b56",
+    "human-2-result.json.gz": "ba575b9a0304ab9460f7407952e76cdece3326250158af43fc699b9e1832a6f3",
+    "human-2.replay.gz": "7fa0dadbfd94d185877e5cd38b9f9ae5663d9a19f774e84def07ecad3f493fc0",
+    "human-first-result.json.gz": "c680d5b7ace098bd9679a7e76f2adc4d0869aa512adffa7ce6b9d3360b67f0a0",
+    "human-first.replay.gz": "48981a7cd8bc12634918a7e623dee5ae7b49d85141af60b1053fecfd898d93e6",
+    "injected-1798504714506.json.gz": "90bd7ddff86eecce03a76abdd085f87a72abb3178ed4a2d6c888a898b18edf2a",
+    "injected-1798504714506.jsonl.gz": "30776f0bafb15be1dff9a1b7b7ceb6a04047f528ae881041c053be62da8531f3",
+    "injected-1798504714506.replay.gz": "80120b0ec2b2353c6a757ad89393dd1b0c8daff4fdeafd124b90cf57071ea32c",
+    "injected-1798504766288.json.gz": "1d10be70c30a41b980d6e5551d1441a65854d2101eed014b5a837e9731aeffc7",
+    "injected-1798504766288.jsonl.gz": "0e7a6fa3a59f059087b725c77b8e44d085890051ff27c9c97b6e737e65999176",
+    "injected-1798504766288.replay.gz": "c5143087fb2a1658172c939928a5f73448969058ac6e29081c4171ca6abf4b93",
+    "injected-1798504782020.json.gz": "b6627ea506fb16cb6bcad28045cd24f6b0728795d5bd67c44e27df36ef94498d",
+    "injected-1798504782020.jsonl.gz": "9392f53695a80c8167c2e0f5b23e9af9478cdb6439a236252cfc3e22f752bd75",
+    "injected-1798504782020.replay.gz": "c4bd9f4f175f46b4185a78f23c66b87dfdb816b33ed6e4952e6c290ffdf4957d",
+    "injected-1798504829354.json.gz": "50ec77d89c8e95b61fdde9c34da9f97fca64668f6a96442f65f63749469d4c08",
+    "injected-1798504829354.jsonl.gz": "36ab90f96ac3d3cb012dfe9629eed8505895ac5dff45723a16bdfa7f4e4068d7",
+    "injected-1798504829354.replay.gz": "1bd270f801215780bf766a1a927c62fbb17588eccfe97fe4b4964323a9b1f799",
+    "injected-1798504865308.json.gz": "1a008f9fcfb3354c7b15754267311b2c1967aa05ec1430482427d2a1fcb378c2",
+    "injected-1798504865308.jsonl.gz": "b9639bc93ef58dcf10275e9969a1e1516c015df54c24cbafd6b35d8abac0de8b",
+    "injected-1798504865308.replay.gz": "f07f78532874d895d9970bf1149dc0a8bee7a4b61c5157e7ac76a924c91648b8",
+    "injected-1798504885876.json.gz": "703258687c8d2dd49d0829fd6b31b2530c0df5eda68e48d356c51934dc57e923",
+    "injected-1798504885876.jsonl.gz": "1cc9a554b944e69a8d35f349c4148da00042929f1f1bb77d75846acc0d783ca3",
+    "injected-1798504885876.replay.gz": "e4be16b4f3c51749959683e16f2f651406a44b06375950d9c4cec63432011422",
+    "injected-1798504903151.json.gz": "85ec01d338b6e17f9a62ba65bfa586c6563c6aa4769325acf0f21fbd97aca5e7",
+    "injected-1798504903151.jsonl.gz": "3e5adbbdbf6a87a89a38af7be5c3eae91a971dac8a056bfc15777aa10c432189",
+    "injected-1798504903151.replay.gz": "f69c71f3dbec05fbf37e29820fec7e435c352113af73f11d65f052d6309409ce",
+    "injected-1798504928897.json.gz": "2c2fe6c506159346db91f768910b04a247d8e6b8ece23dea4b83df6252439e0a",
+    "injected-1798504928897.jsonl.gz": "98254a31a67c9331ee40a1e6597355299c5fb7710ab311b2053985f0149c2c5f",
+    "injected-1798504928897.replay.gz": "e22a3746fc69e81a262007a3aa5b9e244b4728a3981bc464d9e5e254ec77f8ca",
+    "injected-1798504953476.json.gz": "14bc6f894d186ea63205de731ff95f267b7001bb686dc74bf5cd759eadd21b2c",
+    "injected-1798504953476.jsonl.gz": "b1a2b133c94fb54ed857f68eb7ec04333162d8090e94beadba04a91116efe3fc",
+    "injected-1798504953476.replay.gz": "b0ba419bbfeafbe4610a1514a217374c97184de6d9bdeede3fe12899dbad4647",
+    "linux-verified.txt": "366b70d492dc22bdf2bdfeac19b2825209ec634a8f6807406184b5903d3a6cc0",
+    "mania120-result.json.gz": "79011067dd01a50553c2d0874c1db9e76becfe0d215bfe9e65b76ffe92bfd31b",
+    "mania120.replay.gz": "6072628e711cb9a6887f81463eb1f3e59e5619f10b672af358d1404b78c8fe5b",
+    "mania60-result.json.gz": "79011067dd01a50553c2d0874c1db9e76becfe0d215bfe9e65b76ffe92bfd31b",
+    "mania60.replay.gz": "6072628e711cb9a6887f81463eb1f3e59e5619f10b672af358d1404b78c8fe5b",
+    "mania_performance.json.gz": "5470e6dace474579000e2438a59291036e73ae0c7b91e96925950584ad7a6f99",
+    "ref-fixed-result.json.gz": "2fc6a77ca6e6868a8954ec834b80a99aecd97f992f7f902b4a11b255d8ee96aa",
+    "ref-fixed.replay.gz": "bac0b53b7fff56168476e9d8b81a4f67547cb0e59486d0775f5bf85e391ee9b1",
+    "ref120-result.json.gz": "2fee44dd98a86814048dd37144e0d82ed07cd67959b4e0038460636a6088c25c",
+    "ref120.replay.gz": "2d3b7f67be9146707456012e1300d7f9644ba2913b48a79c6ca122d697532323",
+    "ref60-result.json.gz": "2fee44dd98a86814048dd37144e0d82ed07cd67959b4e0038460636a6088c25c",
+    "ref60.replay.gz": "2d3b7f67be9146707456012e1300d7f9644ba2913b48a79c6ca122d697532323",
+    "replay2-result.json.gz": "ba575b9a0304ab9460f7407952e76cdece3326250158af43fc699b9e1832a6f3",
+    "replay2.replay.gz": "7fa0dadbfd94d185877e5cd38b9f9ae5663d9a19f774e84def07ecad3f493fc0",
+    "samples.json": "fc5dcd37449e1f710b2d7704ed097312d96409013b760de31306649ccf5b00a6",
+    "verified-Debug.txt": "3e27e55618089ec493ec3d25b89fa194e10ef4f7e2a8f063a474087d6b26be20",
+    "verified-Release.txt": "539b28a5d1250bdcda721d1f49b682eb28046c562318e1c84bd34a827ba5b8ea"
+  }
+}

@@ -130,10 +130,10 @@ inline void strings(const Json &j) {
   for (const auto &p : j.object)
     strings(p.second);
 }
-inline void outcomeSchema(const Json &r) {
+inline void outcomeSchema(const Json &r, bool multi) {
   enumeration(r, "state", "Created Loading Ready Playing Paused Finished");
   enumeration(r, "faultCause",
-              "none seek clock_stall pause eof_timeout eof_pause start resume");
+              multi ? "none seek clock_stall pause eof_timeout eof_pause start resume recording" : "none seek clock_stall pause eof_timeout eof_pause start resume");
   const auto cause = r.at("faultCause").value;
   const bool failed = r.at("pauseFailed").yes();
   insist(cause == "eof_timeout" ||
@@ -143,7 +143,7 @@ inline void outcomeSchema(const Json &r) {
          "Negative position", r, "songNow");
 }
 
-inline void runtimeSchema(const Json &r) {
+inline void runtimeSchema(const Json &r, bool multi) {
   const std::string prefix =
       "kind recordSequence source sourceSequence epoch actionSequence phase ";
   enumeration(r, "phase", "backend platform baseline check outcome");
@@ -174,8 +174,18 @@ inline void runtimeSchema(const Json &r) {
     keys(r, prefix + "result");
     enumeration(r, "result", "Ok BackendFailure InvalidArgument");
   } else if (phase == "outcome") {
-    keys(r, prefix + "state songNow faultCause pauseFailed");
-    outcomeSchema(r);
+    keys(r, prefix + "state songNow faultCause pauseFailed" +
+            (multi ? " committedRecords watermark lastInterrupt interruptTime" : ""));
+    if(multi){
+      const auto count=uintValue(r.at("committedRecords"));
+      const auto last=uintValue(r.at("lastInterrupt"));
+      const auto time=intValue(r.at("interruptTime"));
+      const auto watermark=intValue(r.at("watermark"));
+      insist(count<=1100000 && last<=count && (last ? last>1 : time==0) &&
+             time>=0 && time<=watermark && watermark<=86400000000000LL,
+             "TraceInvalidValue","Invalid recording position",r);
+    }
+    outcomeSchema(r,multi);
   } else {
     keys(r,
          prefix + "hostTime songNow" +
@@ -390,7 +400,7 @@ inline int timingOffset(const Json& value) {
   return static_cast<int>(n);
 }
 
-inline void schema(const Json &r, bool extended = false, bool timing = false) {
+inline void schema(const Json &r, bool extended = false, bool timing = false, bool multi = false) {
   strings(r);
   const auto kind = r.at("kind").str();
   const std::string common = "kind recordSequence ",
@@ -423,7 +433,7 @@ inline void schema(const Json &r, bool extended = false, bool timing = false) {
                 "sampleHostTime sampleSongTime sampleSuccess query caller "
                 "actionSequence queryIndex positionResult");
   else if (kind == "runtime" && extended)
-    runtimeSchema(r);
+    runtimeSchema(r,multi);
   else if (kind == "control")
     keys(r,
          common + runtime +
@@ -510,17 +520,26 @@ inline void schema(const Json &r, bool extended = false, bool timing = false) {
            "TraceInvalidValue", "Invalid refresh rate", r, "actualRefreshHz");
     const auto &c = r.at("captureConfig");
     insist((extended ? p.at("policyVersion").str()==c.at("policy").str()
-                     : !oneOf(p.at("policyVersion"),"v0.1.2-runtime v0.1.3-timing")),
+                     : !oneOf(p.at("policyVersion"),"v0.1.2-runtime v0.1.3-timing v0.1.4-mania")),
            "TraceUnsupportedVersion", "Mixed runtime policies", r);
     insist(extended || c.at("policy").value == "v0.1.0-observe" ||
                c.at("policy").value == "v0.1.1-reorder",
            "TraceUnsupportedVersion", "Unknown input policy", r, "policy");
+    const bool modulePolicy=c.at("policy").str()=="v0.1.4-mania";
     keys(c,
          std::string(
              "enabled platformCapacity sessionCapacity slotBytes "
              "memoryBudgetBytes hostClock timeUnit inputDeliveryGrace policy") +
              (extended ? " stallTimeoutNs" : "") +
-             (timing ? " inputOffsetMs visualOffsetMs previewEnabled" : ""));
+             (timing ? " inputOffsetMs visualOffsetMs previewEnabled" : "") +
+             (modulePolicy ? " mania" : ""));
+    if(modulePolicy){
+      const auto& m=c.at("mania");
+      keys(m,"gameId ruleVersion replayVersion chartHash");
+      insist(uintValue(m.at("gameId"),true)==2 && uintValue(m.at("ruleVersion"),true)==1 &&
+             uintValue(m.at("replayVersion"),true)==2,"TraceInvalidValue","Invalid module identity",r);
+      uintValue(m.at("chartHash"));
+    }
     if(timing){
       timingOffset(c.at("inputOffsetMs"));
       timingOffset(c.at("visualOffsetMs"));
@@ -679,7 +698,8 @@ inline void validateTrace(const Records &records) {
   insist(records.size() >= 2, "TraceIncomplete", "Missing header/summary");
   insist(records.front().at("kind").value=="header","TraceIncomplete","Missing header");
   const auto& config=records.front().at("captureConfig");
-  const bool timing=config.at("policy").str()=="v0.1.3-timing";
+  const bool multi=config.at("policy").str()=="v0.1.4-mania";
+  const bool timing=multi || config.at("policy").str()=="v0.1.3-timing";
   const bool extended=timing || config.at("policy").value=="v0.1.2-runtime";
   std::set<std::string> hints, results, dropped, failures;
   std::set<std::pair<size_t,uint64_t>> failedFrames;
@@ -689,7 +709,7 @@ inline void validateTrace(const Records &records) {
   const int64_t bias=timing ? timingOffset(config.at("inputOffsetMs"))*1000000LL : 0;
   for (size_t i = 0; i < records.size(); ++i) {
     try {
-      schema(records[i], extended, timing);
+      schema(records[i], extended, timing, multi);
       insist(uintValue(records[i].at("recordSequence")) == i + 1,
              "TraceInvalidValue", "Non-contiguous records", records[i],
              "recordSequence");

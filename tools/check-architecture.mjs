@@ -7,7 +7,7 @@ const rules=[['TC-ARCH-001','src/kernel',/games\/|\b(pjsk|arcaea|phigros|mania|t
 let failures=0;
 for(const [id,dir,pattern] of rules){const list=files(path.join(root,dir));const bad=list.filter(f=>(id!=='TC-ARCH-005'||f.endsWith('.h'))&&pattern.test(fs.readFileSync(f,'utf8')));if(!list.length||bad.length){console.error(`${id} FAIL ${bad.join(', ')}`);failures++;}else console.log(`${id} PASS (${list.length} files)`);}
 const cmake=fs.readFileSync(path.join(root,'CMakeLists.txt'),'utf8');
-for(const [target,forbidden] of [['hrk_base',/hrk_(?:time|game|platform|runtime)/],['hrk_game_reference',/hrk_platform/],['hrk_platform_headless',/hrk_game/],['hrk_platform_harmony',/hrk_game/]]){
+for(const [target,forbidden] of [['hrk_base',/hrk_(?:time|game|platform|runtime)/],['hrk_game_reference',/hrk_platform/],['hrk_game_mania',/hrk_platform/],['hrk_platform_headless',/hrk_game/],['hrk_platform_harmony',/hrk_game/]]){
  const line=cmake.split('\n').find(l=>l.startsWith(`hrk_library(${target} `)||l.trimStart().startsWith(`hrk_library(${target} `));
  if(!line||forbidden.test(line.replace(target,''))){console.error(`TARGET FAIL ${target}`);failures++;}
 }

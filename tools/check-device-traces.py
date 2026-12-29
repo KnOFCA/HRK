@@ -13,7 +13,6 @@ parser.add_argument('--bin', type=Path, default=Path('build/host/Release'))
 parser.add_argument('--jobs', type=int, default=3)
 args = parser.parse_args()
 assets = Path('src/app/harmony/entry/src/main/resources/rawfile')
-chart, audio = assets/'simple_sequence.json', assets/'short_test.wav'
 
 def verify(trace):
     run = trace.stem
@@ -23,13 +22,40 @@ def verify(trace):
     summary = rows[-1]
     assert rows[0]['runId'] == run and summary['complete'] and summary['captureDropped']=='0'
     accepted = [r for r in rows if r.get('disposition')=='accepted']
-    time_key = ('correctedSongTime' if rows[0]['captureConfig']['policy'] == 'v0.1.3-timing'
+    policy = rows[0]['captureConfig']['policy']
+    mania = policy == 'v0.1.4-mania'
+    chart = assets/('mania_mixed.json' if mania else 'simple_sequence.json')
+    audio = assets/('mania_clicks.wav' if mania else 'short_test.wav')
+    time_key = ('correctedSongTime' if mania or policy == 'v0.1.3-timing'
                 else 'mappedSongTime')
-    assert replay.read_bytes()[32:] == b''.join(struct.pack('<qIIff', int(e[time_key]),
-        e['pointerId'], e['rawPhase'], e['position']['x'], e['position']['y']) for e in accepted)
-    head = subprocess.check_output([args.bin/'hrk_headless',chart,audio,replay])
-    assert json.loads(head)==device
-    matrix = subprocess.check_output([args.bin/'hrk_replay_matrix',chart,audio,replay,expected],text=True)
+    def encode(e):
+        return struct.pack('<qIIff', int(e[time_key]), e['pointerId'], e['rawPhase'],
+                           e['position']['x'], e['position']['y'])
+    if mania:
+        # Follow outcome counts so discarded branches do not leak into the comparison.
+        records = []
+        for row in rows:
+            if row.get('disposition') == 'accepted':
+                records.append(bytes(4) + encode(row))
+            if row.get('phase') == 'outcome':
+                count, last = int(row['committedRecords']), int(row['lastInterrupt'])
+                del records[count:]
+                if count and last == count:
+                    records[last-1:] = [struct.pack('<Iq16x', 1, int(row['interruptTime']))]
+                assert len(records) == count
+        assert replay.read_bytes()[32:] == b''.join(records)
+        assert len(records) == int(device['committedRecords'])
+    else:
+        assert replay.read_bytes()[32:] == b''.join(map(encode, accepted))
+    head = subprocess.check_output([args.bin/'hrk_headless', *(['--replay','mania'] if mania else []),
+                                    chart, audio, replay])
+    if mania and int(device['watermark']) < 8_000_000_000:
+        # CLI plays to EOF. The matrix below stops exactly at the captured watermark.
+        assert json.loads(head)['judgments'][:len(device['judgments'])] == device['judgments']
+    else:
+        assert json.loads(head)=={k:v for k,v in device.items() if k not in ('watermark','committedRecords')}
+    matrix = subprocess.check_output([args.bin/'hrk_replay_matrix',chart,audio,replay,expected,
+                                      *(['mania'] if mania else [])],text=True)
     def trial(_):
         with tempfile.TemporaryDirectory() as folder:
             result = Path(folder)/'result.json'
@@ -37,6 +63,8 @@ def verify(trace):
                             '--audio',audio,'--out',result],check=True)
             return json.loads(result.read_bytes())
     first = trial(0)
+    if mania:
+        assert all(first[k] == device[k] for k in ('committedRecords','watermark'))
     assert first['score']==dict(value=str(device['score']),perfect=device['perfect'],miss=device['miss'])
     assert first['judgments']==[dict(entity=str(j['id']),type=j['type'],
         **{k:str(j[k]) for k in ('targetTime','inputTime','error')}) for j in device['judgments']]

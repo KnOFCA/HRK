@@ -9,7 +9,8 @@ enum class FaultCause : uint8_t {
   EofPause,
   Pause,
   Start,
-  Resume
+  Resume,
+  Recording
 };
 enum class RuntimeMode : uint8_t { Play, Replay, AutoPlay };
 enum class SessionState : uint8_t {
@@ -38,6 +39,8 @@ inline const char *faultName(FaultCause cause) {
     return "start";
   case FaultCause::Resume:
     return "resume";
+  case FaultCause::Recording:
+    return "recording";
   }
   return "none";
 }

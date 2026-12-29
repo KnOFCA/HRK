@@ -62,6 +62,8 @@ Feature 使用 `PROD-<NAME>` / `ENG-<NAME>` / `PROC-<NAME>`。条款使用 `<Fea
 
 ## 10. 功能索引
 
+[v0.1.4 Mania 多轨参考规则与长按](product/mania-reference/spec.md)S1 已批准，S4 验证 PASS，未签收。
+
 [v0.1.3 时钟精度、校准与低延迟反馈](product/timing-calibration/spec.md)已通过 S4 主机和真机验证，S5 已签收归档，未发布。
 
 [v0.1.2 运行时可靠性与异常恢复](product/runtime-reliability/spec.md)已完成 TASK-001～008，验收 PASS，签收 Accepted，未发布。

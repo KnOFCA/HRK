@@ -72,7 +72,7 @@ function intervals(events, from, to, config, complete, sharedClock) {
 export function analyze(records, { sharedClock=false, output='unknown' } = {}) {
   const header = records[0], summary = records.at(-1), c = header?.captureConfig;
   if (header?.kind !== 'header' || header.traceVersion !== 1 ||
-      c?.policy !== 'v0.1.3-timing' || header.provenance?.policyVersion !== c.policy)
+      !['v0.1.3-timing','v0.1.4-mania'].includes(c?.policy) || header.provenance?.policyVersion !== c.policy)
     throw Error('TraceUnsupportedVersion');
   if (summary?.kind !== 'summary' || typeof summary.complete !== 'boolean')
     throw Error('TraceIncomplete');

@@ -1,5 +1,7 @@
 # 产品规格
 
+[HRK v0.1.4 Mania 多轨参考规则与长按](mania-reference/spec.md)（PROD-MANIA），[任务计划](mania-reference/tasks.md)中 S4 已完成。Approved / Approved / Complete / PASS / NotAccepted。
+
 [HRK v0.1.3 时钟精度、校准与低延迟反馈](timing-calibration/spec.md)（PROD-TIMING-CALIBRATION），[任务计划](timing-calibration/tasks.md)已完成 S5，已签收归档，未发布。Approved / Approved / Complete / PASS / Accepted。
 
 [HRK v0.1.0](rhythm-kernel/spec.md)（PROD-HRK），状态以其 front matter 为准。

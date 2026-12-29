@@ -52,6 +52,11 @@ struct TraceOutcome {
   bool pauseFailed;
 };
 enum class RuntimePhase { Backend, Platform, Baseline, Check, Outcome };
+// Stored only on outer operation outcomes, outside the full boundary payload.
+struct RecordingPosition {
+  uint64_t count, lastInterrupt;
+  TimeNs watermark, interruptTime;
+};
 struct RuntimeRecord {
   RuntimePhase phase;
   TraceOperation method;
@@ -61,6 +66,7 @@ struct RuntimeRecord {
   TimeNs host, song, baseHost, baseSong;
   const char* decision;
   TraceOutcome outcome;
+  RecordingPosition recording;
 };
 struct TraceBoundary {
   TraceOutcome snapshot;
@@ -85,6 +91,9 @@ static_assert(std::is_trivially_copyable_v<TraceRecord>);
 struct TraceSlot { TraceRecord record; std::atomic<bool> ready{false}; };
 static_assert(sizeof(TraceSlot)<=256, "S1 record budget");
 struct TraceHeader {
+  std::string moduleKey;
+  uint32_t gameId=0,ruleVersion=0,replayVersion=0;
+  uint64_t chartHash=0;
   TimingSettings settings{};
   std::string runId, sourceRevision, specRevision, policyVersion="v0.1.0-observe", buildMode;
   std::string deviceModel, osVersion, chartSha256, audioSha256, origin;
@@ -163,6 +172,7 @@ public:
   bool runtime() const { return runtime_ && active(); }
   bool timing() const { return timing_ && active(); }
   void bindSettings(TimingSettings);
+  void bindModule(GameId id,uint32_t rule,uint32_t format,uint64_t hash);
   void preview(uint64_t event, uint64_t frame, FrameSubmission);
   void failedFrame() { if (timing()) next(failedFrames_); }
   void runtimeRecord(RuntimeRecord record);
@@ -179,7 +189,7 @@ public:
     Scope(InputTrace*,TraceOperation,TimeNs host,TimeNs target=0,bool update=false);
     ~Scope();
     Scope(const Scope&)=delete; Scope& operator=(const Scope&)=delete;
-    void finish(Error,const std::array<uint32_t,32>&,uint32_t,TimeNs before=0,TimeNs after=0,TimeNs now=0,bool hasTimes=false,TraceOutcome snapshot={});
+    void finish(Error,const std::array<uint32_t,32>&,uint32_t,TimeNs before=0,TimeNs after=0,TimeNs now=0,bool hasTimes=false,TraceOutcome snapshot={},RecordingPosition recording={});
   };
   // Poll transfer is an action without a control boundary or audio query.
   struct Transfer {

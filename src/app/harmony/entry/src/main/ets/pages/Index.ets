@@ -21,6 +21,10 @@ struct Index {
     fps: 0, frames: 0, inputs: 0, rejected: 0, overflow: 0, error: 'Ok', faultCause: 'none', pauseFailed: false };
   @State message: string = '正在加载测试资源';
   @State ready: boolean = false;
+  @State mania: boolean = false;
+  @State hasManiaReplay: boolean = false;
+  private maniaReplay: ArrayBuffer = new ArrayBuffer(0);
+  private referenceReplay: ArrayBuffer = new ArrayBuffer(0);
   @State surfaceVisible: boolean = true;
   @State compactSurface: boolean = false;
   @State editing: boolean = false;
@@ -48,16 +52,29 @@ struct Index {
   }
   aboutToDisappear(): void { this.loadGeneration++; clearTimeout(this.baselineTimer); clearInterval(this.timer); hrk.command('stop'); }
 
+  switchModule(): void {
+    const next = !this.mania;
+    this.message = hrk.selectGame(next ? 'mania' : 'reference');
+    if (this.message !== 'Ok') { return; }
+    this.mania = next;
+    this.saved = next ? this.maniaReplay : this.referenceReplay;
+    this.load(0);
+  }
+
   async load(mode: number, performance: boolean = false): Promise<void> {
     const generation = ++this.loadGeneration;
     clearTimeout(this.baselineTimer);
-    if (mode === 1 && this.saved.byteLength > 0) { performance = this.savedPerformance; }
+    if (this.mania && (performance || (mode === 1 && this.saved.byteLength === 0))) {
+      this.message = '请先保存本模块的 Replay';
+      return;
+    }
+    if (!this.mania && mode === 1 && this.saved.byteLength > 0) { performance = this.savedPerformance; }
     this.currentPerformance = performance;
     this.ready = false;
     try {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const chart = await context.resourceManager.getRawFileContent(performance ? 'performance.json' : 'simple_sequence.json');
-      const audio = await context.resourceManager.getRawFileContent(performance ? 'performance.wav' : 'short_test.wav');
+      const chart = await context.resourceManager.getRawFileContent(this.mania ? 'mania_mixed.json' : performance ? 'performance.json' : 'simple_sequence.json');
+      const audio = await context.resourceManager.getRawFileContent(this.mania ? 'mania_clicks.wav' : performance ? 'performance.wav' : 'short_test.wav');
       let replay = this.saved;
       if (mode === 1 && replay.byteLength === 0) {
         replay = (await context.resourceManager.getRawFileContent('mixed.replay')).buffer as ArrayBuffer;
@@ -78,14 +95,21 @@ struct Index {
   act(name: string, value: number = 0): void { if (name === 'stop') { clearTimeout(this.baselineTimer); } this.message = hrk.command(name, value); }
   save(): void {
     try {
-      this.saved = hrk.exportReplay();
-      this.savedPerformance = this.currentPerformance;
+      const snapshot = hrk.exportSnapshot();
+      this.saved = snapshot.replay;
+      if (this.mania) {
+        this.maniaReplay = this.saved;
+        this.hasManiaReplay = true;
+      } else {
+        this.referenceReplay = this.saved;
+        this.savedPerformance = this.currentPerformance;
+      }
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
       const path = context.filesDir + '/session.replay';
       const file = fileIo.openSync(path, fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);
       try { fileIo.writeSync(file.fd, this.saved); } finally { fileIo.closeSync(file); }
       const result = fileIo.openSync(context.filesDir + '/session-result.json', fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);
-      try { fileIo.writeSync(result.fd, hrk.exportResult()); } finally { fileIo.closeSync(result); }
+      try { fileIo.writeSync(result.fd, snapshot.result); } finally { fileIo.closeSync(result); }
       const metrics = fileIo.openSync(context.filesDir + '/frame-metrics.json', fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);
       try { fileIo.writeSync(metrics.fd, hrk.exportMetrics()); } finally { fileIo.closeSync(metrics); }
       this.message = 'Replay 已保存：' + path;
@@ -166,7 +190,19 @@ struct Index {
             .onClick(() => { this.openTiming(); })
         }
       }
-      Text('v0.1.3 · ReferenceGame').fontSize(13).fontColor('#80aaa0')
+      Row({ space: 10 }) {
+        Text(this.mania ? 'v0.1.4 · Mania · 4 轨' : 'v0.1.3 · ReferenceGame').fontSize(13).fontColor('#80aaa0')
+        if (!this.editing) {
+          Button(this.info.state === 2 || this.info.state === 3 || this.info.state === 4 ?
+            '停止后切换' : this.mania ? '切换至 Reference' : '切换至 Mania').fontSize(13).height(30)
+            .enabled((this.info.state === 0 || this.info.state === 5) && this.info.faultCause === 'none')
+            .onClick(() => { this.switchModule(); })
+        }
+      }
+      if (this.mania && !this.editing) {
+        Text('120 BPM · 预备 2 拍 → 按住第 1、3 轨 → 点第 2 轨 → 同放 → 点第 4 轨 → 空 2 拍')
+          .fontSize(12).fontColor('#e8f7f3')
+      }
       Row({ space: 20 }) {
         Text(this.info.time.toFixed(3) + ' s').fontColor('#d7f5e9').fontSize(14)
         Text('PERFECT ' + this.info.perfect).fontColor('#d7f5e9').fontSize(14)
@@ -186,7 +222,7 @@ struct Index {
         ' · 迟到 ' + this.info.rejected + ' · 溢出 ' + this.info.overflow).fontColor('#80aaa0').fontSize(12)
       Row({ space: 8 }) {
         Button('Play').onClick(() => { this.load(0); })
-        Button('Replay').onClick(() => { this.load(1); })
+        Button('Replay').enabled(!this.mania || this.hasManiaReplay).onClick(() => { this.load(1); })
         Button('AutoPlay').onClick(() => { this.load(2); })
         Button('开始').enabled(this.ready).onClick(() => { this.act('start'); })
       }
@@ -197,9 +233,9 @@ struct Index {
       }
       Row({ space: 8 }) {
         Button('停止').onClick(() => { this.act('stop'); })
-        Button('保存 Replay').onClick(() => { this.save(); })
+        Button('保存 Replay').enabled(this.ready).onClick(() => { this.save(); })
         Button('120 Hz').onClick(() => { this.act('120hz'); })
-        Button('60s 基线').onClick(() => { this.load(2, true); })
+        Button('60s 基线').enabled(!this.mania).onClick(() => { this.load(2, true); })
       }
       Row({ space: 8 }) {
         Button('重建画面').onClick(() => {
@@ -208,7 +244,7 @@ struct Index {
         })
         Button('调整尺寸').onClick(() => { this.compactSurface = !this.compactSurface; })
       }
-      Text(this.message === 'Ok' ? (this.info.state === 3 ? '播放中' : this.info.state === 4 ? '已暂停' : this.info.state === 5 ? '已结束' : '就绪') + ' · 音符到达横线时点击对应位置' : this.message)
+      Text(this.message === 'Ok' ? (this.info.state === 3 ? '播放中' : this.info.state === 4 ? '已暂停' : this.info.state === 5 ? '已结束' : '就绪') + (this.mania ? ' · 青色点按，紫色按住，金色尾端到线时松开' : ' · 音符到达横线时点击对应位置') : this.message)
         .fontSize(12).fontColor('#a9c7c0').maxLines(3)
       Text(this.info.faultCause === 'none' ? 'Native: ' + this.info.error :
         '播放异常 ' + this.info.faultCause + (this.info.pauseFailed ? ' · 暂停失败' : '') + ' · 请重新加载').fontSize(11).fontColor('#80aaa0')

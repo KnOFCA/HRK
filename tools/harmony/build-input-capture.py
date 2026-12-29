@@ -1,6 +1,7 @@
 """Build an isolated TASK-007 debug HAP using the local Harmony signing profile."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -12,6 +13,8 @@ app = root / 'src/app/harmony'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--deveco', type=Path, required=True)
 parser.add_argument('--injected', action='store_true', help='label automated runs separately')
+parser.add_argument('--hold-controls', action='store_true', help='pause and seek during injected holds')
+parser.add_argument('--mania', action='store_true', help='capture the four-track exercise')
 parser.add_argument('--timing', action='store_true', help='capture v0.1.3 timing observations with confirmed settings')
 parser.add_argument('--switch-during-touch', action='store_true', help='schedule a rate command during injected Play')
 parser.add_argument('--baseline', choices=['on','off'], help='AutoPlay with trace enabled or disabled')
@@ -24,12 +27,16 @@ if args.hz not in (60,120) and not args.baseline:
     parser.error('30/90 Hz probes are baseline-only')
 if args.cancel_gesture and (not args.injected or args.baseline):
     parser.error('--cancel-gesture requires --injected Play')
+if args.hold_controls and (not args.mania or not args.injected or args.baseline or args.switch_during_touch):
+    parser.error('--hold-controls requires injected Mania Play without a rate switch')
 ide = args.deveco.resolve()
 base = root / 'build'
 base.mkdir(exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='capture-', dir=base))
 print(work, flush=True)
-for name in subprocess.check_output(['git', 'ls-files', '.'], cwd=app, text=True).splitlines():
+names = set(subprocess.check_output(['git', 'ls-files', '.'], cwd=app, text=True).splitlines())
+names.update('entry/src/main/resources/rawfile/' + item for item in ('mania_clicks.wav', 'mania_mixed.json'))
+for name in sorted(names):
     (work / name).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(app / name, work / name)
 
@@ -52,6 +59,9 @@ def source_revision():
 revision = source_revision()
 policy = 'v0.1.3-timing' if args.timing else 'v0.1.2-runtime'
 spec_file = 'timing-calibration' if args.timing else 'runtime-reliability'
+if args.mania:
+    policy = 'v0.1.4-mania'
+    spec_file = 'mania-reference'
 origin = 'synthetic' if args.baseline else ('injected' if args.injected else 'human')
 source = page.read_text(encoding='utf-8')
 def insert(marker, replacement):
@@ -87,7 +97,7 @@ insert('    const generation = ++this.loadGeneration;', """
     const generation = ++this.loadGeneration;""")
 insert('      this.message = hrk.initialize', """      if (this.run || !this.capture()) { return; }
       this.message = hrk.initialize""")
-insert('      this.saved = hrk.exportReplay();', """
+insert('      const snapshot = hrk.exportSnapshot();', """
       if (!this.run) { return; }
       if (!this.frozen) {
         this.message = hrk.endCapture();
@@ -95,7 +105,7 @@ insert('      this.saved = hrk.exportReplay();', """
         this.frozen = true;
       }
       this.ready = false;
-      this.saved = hrk.exportReplay();""")
+      const snapshot = hrk.exportSnapshot();""")
 insert("context.filesDir + '/session.replay'", "context.filesDir + '/' + this.run + '.replay'")
 insert("context.filesDir + '/session-result.json'", "context.filesDir + '/' + this.run + '.json'")
 source = source[:source.index('      const metrics =')] + """
@@ -109,6 +119,25 @@ insert('v0.1.3 · ReferenceGame', policy + ' · ' + origin)
 if args.timing and not args.baseline:
     # Configure before capture so the trial never appears in the formal trace.
     insert('this.load(0);\n    this.timer', 'this.openTiming();\n    this.timer')
+if args.mania:
+    insert(digest(raw/'simple_sequence.json'),digest(raw/'mania_mixed.json'))
+    insert(digest(raw/'short_test.wav'),digest(raw/'mania_clicks.wav'))
+    insert('  aboutToAppear(): void {', """  aboutToAppear(): void {
+    this.message = hrk.selectGame('mania');
+    if (this.message !== 'Ok') { return; }
+    this.mania = true;""")
+if args.hold_controls:
+    # Another OS touch injector cancels the gesture before the command arrives.
+    # Use the existing ArkTS control path with the original pointers still down.
+    insert("this.act('start'); })", """this.act('start');
+          if (this.message === 'Ok') {
+            this.baselineTimer = setTimeout(() => {
+              this.act('pause');
+              this.act('seek', 1.15);
+              this.act('resume');
+            }, 1400);
+          }
+        })""")
 if args.switch_during_touch:
     # A second system pointer injector cancels the active gesture. Schedule
     # the same ArkTS command from the test page instead.
@@ -120,8 +149,30 @@ if args.switch_during_touch:
 if args.baseline:
     insert('this.load(0);\n    this.timer', 'this.load(2, true);\n    this.timer')
     insert('Number(mode) !== 0 || performance', 'Number(mode) !== 2 || !performance')
-    insert(digest(raw/'simple_sequence.json'),digest(raw/'performance.json'))
-    insert(digest(raw/'short_test.wav'),digest(raw/'performance.wav'))
+    if args.mania:
+        # Only the isolated test package uses the eight-track 64 s chart.
+        notes = []
+        for t in range(500, 63500, 500):
+            for lane in range(8):
+                hold = (lane + t // 500) % 2 == 0
+                note = dict(type='hold' if hold else 'tap', lane=lane, startMs=t)
+                if hold:
+                    note['endMs'] = t + 300
+                notes.append(note)
+        chart = raw / 'mania_performance.json'
+        chart.write_text(json.dumps(dict(format='hrk-mania-1', lanes=8, notes=notes),
+                                    separators=(',', ':')), encoding='utf-8')
+        insert("this.mania && (performance ||", "this.mania && (")
+        insert("'mania_mixed.json'", "'mania_performance.json'")
+        insert("'mania_clicks.wav'", "'performance.wav'")
+        insert("v0.1.4 · Mania · 4 轨", "Mania · 8 轨 · AutoPlay")
+        insert("120 BPM · 预备 2 拍 → 按住第 1、3 轨 → 点第 2 轨 → 同放 → 点第 4 轨 → 空 2 拍",
+               "性能采样 · 八轨和弦与长按 · 1008 个对象")
+        insert(digest(raw/'mania_mixed.json'),digest(chart))
+        insert(digest(raw/'mania_clicks.wav'),digest(raw/'performance.wav'))
+    else:
+        insert(digest(raw/'simple_sequence.json'),digest(raw/'performance.json'))
+        insert(digest(raw/'short_test.wav'),digest(raw/'performance.wav'))
     insert("this.run = 'synthetic-'", f"this.run = 'baseline-{args.baseline}-{args.hz}-'")
     if args.hz in (30,90):
         # Override only the isolated probe's requested rate. Keep the production
@@ -134,7 +185,7 @@ if args.baseline:
             raise RuntimeError('Unexpected rate request')
         probe.write_text(original.replace(marker, 'range{' + ','.join([str(args.hz)]*3) + '}'), encoding='utf-8')
         with cmake.open('a', encoding='utf-8') as config:
-            config.write(f'\nset_property(TARGET hrk_entry PROPERTY SOURCES "{probe.as_posix()}" "{root.as_posix()}/src/app/composition.cpp")\n')
+            config.write(f'\nset_property(TARGET hrk_entry PROPERTY SOURCES "{probe.as_posix()}")\n')
     if args.hz != 60:
         insert("this.ready = true; this.act('start');", "this.ready = true; this.act('120hz'); this.act('start');")
     insert('      this.message = hrk.exportCapture', """      const metrics = fileIo.openSync(context.filesDir + '/' + this.run + '.metrics.json', fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);

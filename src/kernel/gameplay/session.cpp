@@ -7,10 +7,20 @@ struct GameplaySession::Observation {
   GameplaySession& session; InputTrace::Scope scope; Error error=Error::Ok;
   TimeNs before,now=0;bool hasTimes=false;
   Observation(GameplaySession& s,TraceOperation op,TimeNs host,TimeNs target=0,bool update=false):session(s),scope(s.trace_,op,host,target,update),before(s.watermark_){}
-  ~Observation(){if(scope.trace){std::array<uint32_t,32> ids{};auto n=session.pointers_.snapshot(ids);scope.finish(error,ids,n,before,session.watermark_,now,hasTimes,session.snapshot());}}
+  ~Observation(){if(scope.trace){std::array<uint32_t,32> ids{};auto n=session.pointers_.snapshot(ids);scope.finish(error,ids,n,before,session.watermark_,now,hasTimes,session.snapshot(),session.recordingPosition());}}
   Error result(Error e){error=e;return e;}
 };
-void GameplaySession::finishTrace(InputTrace::Scope& scope,Error result) const{if(scope.trace){std::array<uint32_t,32> ids{};auto n=pointers_.snapshot(ids);scope.finish(result,ids,n,0,0,0,false,snapshot());}}
+RecordingPosition GameplaySession::recordingPosition() const {
+  RecordingPosition position{committedRecords(),0,watermark_,0};
+  const auto count = mode_==RuntimeMode::Play ? replay_.interruptions.size() : replayCursor_.controls;
+  if(count){
+    const auto& last=replay_.interruptions[count-1];
+    position.lastInterrupt=last.inputsBefore+count;
+    position.interruptTime=last.time;
+  }
+  return position;
+}
+void GameplaySession::finishTrace(InputTrace::Scope& scope,Error result) const{if(scope.trace){std::array<uint32_t,32> ids{};auto n=pointers_.snapshot(ids);scope.finish(result,ids,n,0,0,0,false,snapshot(),recordingPosition());}}
 TimeNs GameplaySession::time() const{InputTrace::Scope scope(trace_,TraceOperation::Status,trace_ && trace_->active()?monotonicNow():0);auto t=clock_.now();finishTrace(scope);return t;}
 void GameplaySession::cancelHint(const TraceInput& i){
   if(i.event.raw.phase!=InputPhase::Down)return;
@@ -37,7 +47,7 @@ GameplaySession::GameplaySession(IGameModule& g, IAudioBackend& a, ControlPolicy
       renderer_(g.createRenderer()), policy_(policy),
       progress_(policy == ControlPolicy::Runtime ? progressClock : nullptr), clock_(audio_) {}
 GameplaySession::~GameplaySession(){audio_.stop();}
-void GameplaySession::resetResults(){rules_->reset(*chart_);score_->reset();judgments_.clear();pointers_.clear();replayCursor_=0;watermark_=0;diagnostics_.inputs=diagnostics_.judgments=0;}
+void GameplaySession::resetResults(){rules_->reset(*chart_);score_->reset();judgments_.clear();pointers_.clear();replayCursor_={};watermark_=0;diagnostics_.inputs=diagnostics_.judgments=0;}
 Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pcm,RuntimeMode mode,const Replay* replay,TimingSettings settings){
   Observation observe(*this,TraceOperation::Load,trace_ && trace_->active()?monotonicNow():0,0,false);
   if (trace_ && trace_->runtime()) {
@@ -69,19 +79,43 @@ Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pc
       hints_.reset(new(std::nothrow) Hint[pendingLimit]);
       require(hints_!=nullptr,Error::BackendFailure);
     }
-    Replay candidate; const auto descriptor=game_.descriptor(); candidate.header.gameId=descriptor.id; candidate.header.ruleVersion=descriptor.ruleVersion; candidate.header.chartHash=c->hash();
-    if(mode==RuntimeMode::Replay){require(replay!=nullptr,Error::ReplayInvalid);validateReplay(*replay,c->hash(),descriptor.id,descriptor.ruleVersion);candidate=*replay;}
+    Replay candidate; const auto descriptor=game_.descriptor(); candidate.header.formatVersion=descriptor.replayVersion;candidate.header.gameId=descriptor.id; candidate.header.ruleVersion=descriptor.ruleVersion; candidate.header.chartHash=c->hash();
+    if(mode==RuntimeMode::Replay){require(replay!=nullptr,Error::ReplayInvalid);validateReplay(*replay,c->hash(),descriptor.id,descriptor.ruleVersion,descriptor.replayVersion);
+      if(!replay->interruptions.empty()){
+        require(replay->interruptions.back().time<=pcm.duration() && replay->interruptions.size()<=c->size(),Error::ReplayInvalid);
+        // Validate semantics in a private state, before replacing the session.
+        struct Ignore final : IJudgmentSink { void emit(const JudgmentResult&) override {} } sink;
+        auto check=game_.createRules();
+        check->reset(*c);
+        size_t input=0;
+        for(const auto& control:replay->interruptions){
+          while(input<control.inputsBefore)check->input(replay->events[input++],sink);
+          check->advance(control.time,sink);
+          require(check->hasContinuousState(),Error::ReplayInvalid);
+          check->interrupt(control.time,sink);
+        }
+      }
+      candidate=*replay;}
     else if(mode==RuntimeMode::AutoPlay) candidate.events=game_.createInput()->autoPlay(*c);
     require(candidate.events.empty() || candidate.events.back().songTime<=pcm.duration(),Error::ReplayInvalid);
+    if(mode==RuntimeMode::Play){
+      candidate.events.reserve(maxEvents);
+      if(descriptor.replayVersion==2)candidate.interruptions.reserve(c->size());
+    }
+    judgments_.reserve(c->size());
     auto result=audio_.load(pcm);require(result==Error::Ok,result);
-    chart_=std::move(c);mode_=mode;replay_=std::move(candidate);replay_.events.reserve(maxEvents);judgments_.reserve(chart_->size());
+    chart_=std::move(c);mode_=mode;replay_=std::move(candidate);replayCursor_={};
     settings_=settings;
     duration_=pcm.duration();
     nextHint_=frame_=0;
-    if(trace_)trace_->bindSettings(settings);
+    if(trace_){
+      trace_->bindModule(descriptor.id,descriptor.ruleVersion,descriptor.replayVersion,chart_->hash());
+      trace_->bindSettings(settings);
+    }
     fault_=FaultCause::None;pauseFailed_=false;clock_.stop();
     diagnostics_={};previousFrame_=0;resetResults();state_=SessionState::Ready;return observe.result(Error::Ok);
-  }catch(const Failure& e){audio_.stop();state_=SessionState::Created;return observe.result(e.error);}
+  }catch(const std::bad_alloc&){audio_.stop();state_=SessionState::Created;return observe.result(Error::BackendFailure);}
+  catch(const Failure& e){audio_.stop();state_=SessionState::Created;return observe.result(e.error);}
 }
 Error GameplaySession::launchFailure(Error result, FaultCause cause) {
   if (policy_ == ControlPolicy::LegacyTrace || audio_.launchFailureRetrySafe()) return result;
@@ -109,6 +143,28 @@ Error GameplaySession::start(TimeNs host){
   resetProgress(song);
   return observe.result(Error::Ok);
 }
+void GameplaySession::releaseContinuous(){
+  if(chart_ && rules_->hasContinuousState())rules_->reset(*chart_);
+}
+Error GameplaySession::interruptPlay(){
+  if(mode_!=RuntimeMode::Play || !rules_->hasContinuousState())return Error::Ok;
+  auto& controls=replay_.interruptions;
+  if(controls.size()>=controls.capacity() || controls.size()>=maxInterruptions)
+    return terminateFault(FaultCause::Recording);
+  controls.push_back({watermark_,replay_.events.size()});
+  rules_->interrupt(watermark_,*this);
+  return Error::Ok;
+}
+void GameplaySession::replayThrough(TimeNs t){
+  auto& cursor=replayCursor_;
+  while(cursor.due(replay_,t)){
+    if(cursor.control(replay_)){
+      const auto time=replay_.interruptions[cursor.controls++].time;
+      rules_->advance(time,*this);
+      rules_->interrupt(time,*this);
+    }else feed(replay_.events[cursor.inputs++]);
+  }
+}
 Error GameplaySession::pause(){
   Observation observe(*this,TraceOperation::Pause,trace_ && trace_->active()?monotonicNow():0,0,false);
   if(state_!=SessionState::Playing)return observe.result(Error::InvalidState);
@@ -122,7 +178,7 @@ Error GameplaySession::pause(){
   clearInputs();
   pointers_.clear();
   state_ = SessionState::Paused;
-  return observe.result(Error::Ok);
+  return observe.result(interruptPlay());
 }
 Error GameplaySession::resume(TimeNs host){
   Observation observe(*this,TraceOperation::Resume,host,0,false);
@@ -136,6 +192,7 @@ Error GameplaySession::resume(TimeNs host){
 }
 Error GameplaySession::terminateFault(FaultCause cause) {
   // Preserve the cached position without querying a failed renderer.
+  releaseContinuous();
   clock_.freeze();
   audio_.stop();
   clearInputs();
@@ -150,6 +207,7 @@ Error GameplaySession::terminateFault(FaultCause cause) {
 void GameplaySession::stop() {
   Observation observe(*this,TraceOperation::Stop,trace_ && trace_->active()?monotonicNow():0);
   audio_.stop();
+  releaseContinuous();
   if (fault_ == FaultCause::None) clock_.stop();
   clearInputs();
   pointers_.clear();
@@ -191,9 +249,14 @@ Error GameplaySession::seek(TimeNs t,TimeNs host){
   }
   clearInputs();
   if(mode_==RuntimeMode::Play) replay_.events.erase(std::upper_bound(replay_.events.begin(),replay_.events.end(),t,[](TimeNs time,const InputEvent& e){return time<e.songTime;}),replay_.events.end());
+  if(mode_==RuntimeMode::Play){
+    auto& controls=replay_.interruptions;
+    while(!controls.empty() && controls.back().time>t)controls.pop_back();
+  }
   resetResults();
-  while(replayCursor_<replay_.events.size() && replay_.events[replayCursor_].songTime<=t)feed(replay_.events[replayCursor_++]);
+  replayThrough(t);
   rules_->advance(t,*this);watermark_=t;clock_.seek(t);mapper_.anchor(host,t);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,t);pointers_.clear();
+  if(interruptPlay()!=Error::Ok)return observe.result(Error::BackendFailure);
   if (state_ == SessionState::Playing) resetProgress(t);
   return observe.result(Error::Ok);
 }
@@ -394,7 +457,7 @@ Error GameplaySession::advance(Observation& observe){
       if(replay_.events.size()==maxEvents){i.stage=TraceStage::Terminal;i.disposition=TraceDisposition::Rejected;i.reason=TraceReason::ReplayFull;i.error=Error::ReplayFull;if(trace_)trace_->input(TraceSource::Session,i);pause();return observe.result(Error::ReplayFull);}
       replay_.events.push_back(event);feed(event);watermark_=event.songTime;i.after=watermark_;i.stage=TraceStage::Terminal;i.disposition=TraceDisposition::Accepted;if(trace_)trace_->input(TraceSource::Session,i);
     }
-  }else while(replayCursor_<replay_.events.size() && replay_.events[replayCursor_].songTime<=now)feed(replay_.events[replayCursor_++]);
+  }else replayThrough(now);
   const TimeNs horizon=finished?now:std::max(TimeNs{0},now-grace);
   rules_->advance(horizon,*this);watermark_=std::max(watermark_,horizon);
   return observe.result(finished ? finishEof(result, false) : result);

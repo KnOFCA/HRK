@@ -1,5 +1,7 @@
 # HRK 系统设计
 
+v0.1.4 [Mania 设计评审稿](specs/product/mania-reference/design.md)讨论第二模块的装配、轨道与持有状态、逻辑中断和回放兼容。S1 已批准，S3 已接入通用中断接口、双版本回放及原调度重建。
+
 需求来源：[系统规格](SPEC.md) 与 [产品规格](specs/product/rhythm-kernel/spec.md)。
 
 v0.1.3 [设计（含 S3 试校与重现）](specs/product/timing-calibration/design.md)讨论音频采样、局前试校、判定与绘制时间分离、触摸提示及历史轨迹重现。现有架构未改变。

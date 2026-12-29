@@ -1,5 +1,9 @@
 # HRK 测试策略
 
+## v0.1.4 规划
+
+[Mania 测试计划](specs/product/mania-reference/test-plan.md)覆盖多轨判定、触点归属、长按中断、回放和双模块回归。验收见[规格 §6](specs/product/mania-reference/spec.md)。TEST-001 已评审，TEST-002～004 已完成主机对照，TEST-005、006 主机集成及 TEST-007 场景准备完成，S4 真机、性能及完整回归结果见[验证记录](specs/product/mania-reference/validation.md)。
+
 ## v0.1.3 S4
 
 [时钟与校准测试计划](specs/product/timing-calibration/test-plan.md)覆盖漂移及延迟复算、试校、时间补偿、提示隔离、跨版本回放与真机性能。验收见[规格 §6](specs/product/timing-calibration/spec.md)。TEST-001～008 PASS，见[验证记录](specs/product/timing-calibration/validation.md)。

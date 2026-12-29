@@ -6,10 +6,13 @@ class Composition {
   InputTrace trace_;
   TimingSettings settings_{};
   bool monitor_;
+  const MonotonicClock* progressClock_;
   IAudioBackend& audio_;
   std::unique_ptr<IGameModule> game_; std::unique_ptr<GameplaySession> session_;
 public:
   explicit Composition(IAudioBackend&, const MonotonicClock* progressClock = nullptr);
+  Error selectGame(const std::string& name, bool trial=false);
+  GameDescriptor descriptor() const { return game_->descriptor(); }
   Error load(const std::string& chart,const std::vector<uint8_t>& audio,RuntimeMode mode,const std::vector<uint8_t>& replay);
   bool idle() const {
     return session_->state()==SessionState::Created ||

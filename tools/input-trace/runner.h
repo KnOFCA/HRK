@@ -1,6 +1,7 @@
 #pragma once
 #include "app/runtime_control.h"
 #include "games/reference/reference.h"
+#include "games/mania/mania.h"
 #include "kernel/audio/audio.h"
 #include "kernel/gameplay/session.h"
 #include "platform/headless/headless.h"
@@ -116,7 +117,8 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
   using namespace hrk;
   validateTrace(source);
   const auto& config=source.front().at("captureConfig");
-  const bool timing=config.at("policy").value=="v0.1.3-timing";
+  const bool multi=config.at("policy").value=="v0.1.4-mania";
+  const bool timing=multi || config.at("policy").value=="v0.1.3-timing";
   Records decisions;
   TimingSettings settings;
   if(timing){
@@ -176,7 +178,9 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
       intValue(input.front().at("captureConfig").at("inputDeliveryGrace")),
       extended || input.front().at("captureConfig").at("policy").value ==
                       "v0.1.1-reorder");
-  reference::ReferenceGame game;
+  reference::ReferenceGame original;
+  mania::ManiaGame alternate;
+  IGameModule& game=multi ? static_cast<IGameModule&>(alternate) : original;
   InputTrace trace;
   GameplaySession session(game, audio,
                           extended ? ControlPolicy::Runtime
@@ -199,6 +203,14 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
                   std::string("Asset decode: ") + e.what());
   }
   TraceHeader header;
+  if(multi){
+    insist(chart->hash()==uintValue(config.at("mania").at("chartHash")),
+           "TraceInvalidValue","Compiled chart identity differs");
+    header.moduleKey="mania";
+    header.gameId=game.descriptor().id;
+    header.ruleVersion=game.descriptor().ruleVersion;
+    header.replayVersion=game.descriptor().replayVersion;
+  }
   header.runId = input.front().at("runId").value;
   header.sourceRevision = provenance.at("sourceRevision").value;
   header.specRevision = provenance.at("specRevision").value;
@@ -611,6 +623,18 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
                        {"targetTime", std::to_string(j.targetTime)},
                        {"inputTime", std::to_string(j.inputTime)},
                        {"error", std::to_string(j.error)}}));
+  if(multi){
+    Json controls=Json::list();
+    size_t offset=0;
+    for(const auto& c:session.replay().interruptions){
+      const auto ordinal=c.inputsBefore+(++offset);
+      if(ordinal>session.committedRecords())break;
+      controls.array.push_back(Json::obj({{"recordSequence",std::to_string(ordinal)},{"songTime",std::to_string(c.time)}}));
+    }
+    result.object.emplace("interruptions",std::move(controls));
+    result.object.emplace("committedRecords",std::to_string(session.committedRecords()));
+    result.object.emplace("watermark",std::to_string(session.committedTime()));
+  }
   auto score = session.score();
   result.at("score") = Json::obj({{"value", std::to_string(score.value)},
                                   {"perfect", Json::number(score.perfect)},
