@@ -10,6 +10,8 @@ v0.1.0 已完成实现与本轮验收（Accepted，未对外发布）：主机 9
 
 [v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md)已通过主机和真机验证，S5 已签收归档，未发布。见[签收记录](specs/product/mania-reference/validation.md)、[任务计划](specs/product/mania-reference/tasks.md)和[路线图](docs/ROADMAP.md)。
 
+当前迭代 [v0.1.4fix Mania 真人可玩性与判定反馈](specs/product/mania-feedback/spec.md)聚焦[两局全 MISS 调查](specs/product/mania-feedback/investigation.md)、持有提示与结算说明。真人对照已执行，反馈可读性待复测，S5 已带阻塞项签收。
+
 在仓库根目录运行四轨示例（Windows Release 构建）
 
 ```powershell

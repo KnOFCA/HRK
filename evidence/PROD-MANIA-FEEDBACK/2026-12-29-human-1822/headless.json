@@ -1,0 +1,35 @@
+{
+  "score": 200,
+  "perfect": 2,
+  "miss": 2,
+  "judgments": [
+    {
+      "id": 3,
+      "type": 2,
+      "targetTime": 1000000000,
+      "inputTime": 1050000001,
+      "error": 50000001
+    },
+    {
+      "id": 4,
+      "type": 1,
+      "targetTime": 1500000000,
+      "inputTime": 1510876487,
+      "error": 10876487
+    },
+    {
+      "id": 2,
+      "type": 1,
+      "targetTime": 2000000000,
+      "inputTime": 2040639362,
+      "error": 40639362
+    },
+    {
+      "id": 1,
+      "type": 2,
+      "targetTime": 2500000000,
+      "inputTime": 2550000001,
+      "error": 50000001
+    }
+  ]
+}

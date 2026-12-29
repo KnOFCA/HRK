@@ -20,6 +20,7 @@ class GameplaySession : public IJudgmentSink {
   Diagnostics diagnostics_; TimeNs watermark_=0, previousFrame_=0;
   InputEvent pending_{}; bool hasPending_=false;
   InputTrace* trace_=nullptr;TraceInput pendingTrace_{};uint64_t mappingSample_=0;TimeNs epochHost_=0;
+  bool showFeedback_=true, endedNormally_=false;
   TimingSettings settings_{};
   TimeNs duration_=0;
   struct Hint {uint64_t event; Vec2 position;};
@@ -63,6 +64,12 @@ public:
   SessionState state() const { return state_; } TimeNs time() const;
   FaultCause faultCause() const { return fault_; }
   bool pauseFailed() const { return pauseFailed_; }
+  void showFeedback(bool enabled) { if(state_==SessionState::Ready) showFeedback_=enabled; }
+  IGameFeedback* feedback() const { return rules_->feedback(); }
+  std::string feedbackPage(size_t index) const {
+    auto view=feedback();
+    return view ? view->page(index,endedNormally_) : std::string{};
+  }
   Score score() const { return score_->score(); }
   const Diagnostics& diagnostics() const { return diagnostics_; }
   const std::vector<JudgmentResult>& judgments() const { return judgments_; }

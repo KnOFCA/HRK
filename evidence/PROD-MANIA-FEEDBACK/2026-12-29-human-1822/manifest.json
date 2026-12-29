@@ -1,0 +1,27 @@
+{
+  "feature_id": "PROD-MANIA-FEEDBACK",
+  "baseline": "02f7848571a133deb9e04ba48d4038d9ea974bbe",
+  "specification_revision": "7c104a6b21bfef41cb064f0a752b1525d04ce8a544268efb1302f41be9a2b385",
+  "design_revision": "d44c3f082138dfb196e805c023e889791acc2ef2f4bbfc1d1acdfc4f51f02257",
+  "implementation_revision": "4bfb91ce6c4309734b8540c66621108732b4165abbc07fc8db5c2228b31096ce",
+  "validator_revision": "1ecc210ecf3f8657bdd7b9c6569541f74595f8bdad4d2debf3ec35cfbbcfa941",
+  "hap_sha256": "a62e8d484a50615b9b5cab48c05bd475b4d19181b4981762d0c6a6c462febe3a",
+  "run_id": "2026-12-29-human-1822",
+  "recorded_at": "2026-12-29T18:25:02.268752+08:00",
+  "overall": "BLOCKED",
+  "source": "S4 standard package, device DAL-W20. User reports one human play per setting. Current Play screen showed feedback on, 291 inputs, 0 late, 0 overflow. Feedback flag is not encoded in Replay.",
+  "on": "PASS: device judgments and score equal hrk_headless --replay mania with mania_mixed.json and mania_clicks.wav. Four UI pages match Linux fix-pages.",
+  "off": "BLOCKED: no matching stored recording or results among 228 app files. Previous session files match pre-test backup. No score inferred.",
+  "previous_session": {
+    "session.replay": "5b4e6660a4f6dfcab2dbf06060ddc153513e3e959c60315c0a0fad5bccfa3dd8",
+    "session-result.json": "92d606fb34241ccb4225cd11f0f1beef582d009e470aefd4713aebd59b513e3a",
+    "frame-metrics.json": "54a061b205c1022820e38dbca6f5cfa993b33ca7c17b5b6f44634e0d15da2296"
+  },
+  "artifacts": {
+    "events.json": "c12c6104f021652f7a476fa52d7d5efdd7f76742e80555e8fd3d0c28a399bc46",
+    "headless.json": "234016a9ec61c5010657d124df12077630f1a37a8c9656576c213289599f3d1e",
+    "on-pages.json": "f9d7ba5267b4203196f6d3ad7e4def4ab5c7dad79997180ddd1e3f2ea72c9022",
+    "on-result.json": "9f72f690a6d137107d59eb638aec423d2ebae6bb6ab4d8261d3650b416760493",
+    "on.replay": "6c4e7d49b14aced92b615a0867abb6e6b7c95cedb4528003d5c520dee5988cb7"
+  }
+}

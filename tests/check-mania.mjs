@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {mkdtempSync, readFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {join} from 'node:path';
 
 const [integration, trace, headless, build] = process.argv.slice(2);
@@ -31,4 +32,19 @@ for (const bias of [-30, 0, 30]) {
       inputTime: Number(j.inputTime), error: Number(j.error)});
   }
   execFileSync(process.execPath, ['tools/input-trace/timing.mjs', base + '.jsonl']);
+}
+
+// Compare every recorded judgment, including the generated timeout timestamps.
+const archive = 'evidence/PROD-MANIA/2026-12-29-s4';
+for (const id of ['human-first', 'human-2']) {
+  const path = join(dir, id + '.replay');
+  const bytes = gunzipSync(readFileSync(join(archive, id + '.replay.gz')));
+  writeFileSync(path, bytes);
+  const {committedRecords, watermark, ...expected} = JSON.parse(
+    gunzipSync(readFileSync(join(archive, id + '-result.json.gz'))));
+  assert.equal(bytes.readUInt32LE(28), Number(committedRecords));
+  const result = JSON.parse(execFileSync(headless, ['--replay', 'mania', chart, audio, path]));
+  assert.deepEqual(result, expected);
+  assert.equal(result.miss, 4);
+  assert.ok(result.judgments.every(j => j.inputTime <= Number(watermark)));
 }

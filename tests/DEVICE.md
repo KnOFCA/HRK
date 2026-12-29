@@ -1,5 +1,11 @@
 # Harmony 设备验收执行步骤
 
+## v0.1.4fix 判定反馈
+
+1. 普通包停止后切至 Mania，确认「判定反馈 · 开」。先运行 AutoPlay 检查双轨金色框、第二轨短按、双释放和末次点击，结束逐项翻页。保存 Replay 后回放，对照每项时间和原因。点击「再练一次」应开始真人 Play，确认不会遗留演示计分。
+2. 执行[真人对照](../specs/product/mania-feedback/test-plan.md)。仅在就绪或结束时切换，切换会装载下一局 Play。每局结束先记录玩家原话及各页结果、保存 Replay 并依照下节取回文件，再开始另一局。触摸提示和校准保持一致。若未出现实际持有，另开一局补测。
+3. 沿用下节双模块流程。性能包的 --baseline off 表示关闭轨迹采集。Mania 默认开启判定反馈，再加 --no-feedback 生成关闭组。分别在 60 和 120 Hz 请求下核验实际 activeMode、帧桶、p95、判定和录制字节。结束后恢复普通包。
+
 ## v0.1.4 Mania 双模块对照
 
 以下是 S4 操作步骤，判据见[规格 §4～6](../specs/product/mania-reference/spec.md)，拍点见[样例表](../specs/product/mania-reference/design.md)。

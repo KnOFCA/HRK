@@ -67,6 +67,47 @@ struct Run : IJudgmentSink {
     CHECK(results.at(i) == expected);
   }
 };
+void explanations() {
+  auto text = chart(hold(0));
+  for (auto t : {1950 * ms - 1, 1950 * ms, 2050 * ms, 2050 * ms + 1}) {
+    Run r(text);
+    r.send(950 * ms, 0);
+    r.send(t, 1, 0, Phase::Up);
+    r.finish();
+    auto page = r.rules->feedback()->page(0, true);
+    CHECK(page.find("-50.000000 ms") != std::string::npos);
+    CHECK(page.find(t < 1950 * ms   ? "提前释放"
+                    : t > 2050 * ms ? "尾窗内无有效释放"
+                                    : "释放命中") != std::string::npos);
+    CHECK((page.find("放 无有效输入") != std::string::npos) == (t > 2050 * ms));
+  }
+  for (int kind = 0; kind < 3; ++kind) {
+    Run r(text);
+    r.send(1050 * ms, 0);
+    r.send(1200 * ms, 0, 9, Phase::Up);
+    if (kind == 2)
+      r.rules->interrupt(1300 * ms, r);
+    else
+      r.send(1300 * ms, 0, 0, kind ? Phase::Cancel : Phase::Up);
+    r.rules->interrupt(1300 * ms, r);
+    r.finish();
+    auto page = r.rules->feedback()->page(0, true);
+    CHECK(page.find(kind == 2 ? "持有中断"
+                    : kind    ? "触摸取消"
+                              : "提前释放") != std::string::npos);
+    CHECK((page.find("-700.000000 ms") != std::string::npos) == (kind == 0));
+  }
+  Run r(chart(tap(1) + "," + hold(0) + "," + tap(2)));
+  r.send(950 * ms - 1, 0);
+  r.send(950 * ms, .3f);
+  r.send(1050 * ms + 1, .6f);
+  r.finish();
+  auto *view = r.rules->feedback();
+  CHECK(view->page(0, true).find("PERFECT 点击命中") != std::string::npos);
+  CHECK(view->page(1, true).find("MISS 未成功起按") != std::string::npos);
+  CHECK(view->page(2, true).find("MISS 点击未命中") != std::string::npos);
+  CHECK(view->page(2, true).find("50.000001") == std::string::npos);
+}
 void parsing() {
   auto s = sample();
   auto base = load(s);
@@ -273,6 +314,7 @@ void composition() {
 } // namespace
 int main() {
   try {
+    explanations();
     parsing();
     composition();
     std::cout << "TEST-002 OK\n";

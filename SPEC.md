@@ -22,10 +22,13 @@ HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceG
 | PROD-RUNTIME-RELIABILITY | product | [v0.1.2 运行时可靠性与异常恢复](specs/product/runtime-reliability/spec.md) | P0/P1，TASK-001～008 完成，验收 PASS，已签收，未发布 |
 | PROD-TIMING-CALIBRATION | product | [v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md) | P0/P1，S4 验证 PASS，S5 已签收归档，未发布 |
 | PROD-MANIA | product | [v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md) | P0/P1，Approved，S4 PASS，S5 已签收归档，未发布 |
+| PROD-MANIA-FEEDBACK | product | [v0.1.4fix Mania 真人可玩性与判定反馈](specs/product/mania-feedback/spec.md) | P0/P1，Approved，AC-006 BLOCKED，S5 已带阻塞项签收 |
 
 v0.1.1 S4 已定稿，Play 行为差异和旧版兼容范围见功能规格 §4.9～4.10。TASK-008 已归档并签收，v0.1.0 签收基线保留。
 
 ## 4. 系统接口与验收
+
+v0.1.4fix 扩展呈现与判定解释。[调查底稿](specs/product/mania-feedback/investigation.md)记录八项历史判定复现与观测边界，现行规则和 Replay 契约继续以 v0.1.4 为准。
 
 v0.1.4 [模块选择、持有中断与录制兼容规格](specs/product/mania-reference/spec.md)已批准，ReferenceGame 保留原有行为。
 

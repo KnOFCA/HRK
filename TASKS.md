@@ -1,5 +1,9 @@
 # HRK 任务索引
 
+## v0.1.4fix Mania 真人可玩性与判定反馈（S5 已带阻塞项签收）
+
+2026-12-29 用户确定选题与版本号，后续授权实施至 S4。[规格](specs/product/mania-feedback/spec.md)与[设计](specs/product/mania-feedback/design.md)已评审。[TASK-001～008](specs/product/mania-feedback/tasks.md)中 001～006 已实施，007 待复测反馈可读性，008 已归档阶段材料，产品验收待 AC-006 通过。见[两局调查底稿](specs/product/mania-feedback/investigation.md)、[测试计划](specs/product/mania-feedback/test-plan.md)与[验证记录](specs/product/mania-feedback/validation.md)。
+
 ## v0.1.4 Mania 多轨参考规则与长按（S5 已完成，已签收）
 
 2026-12-28 S1 已批准。[规格](specs/product/mania-reference/spec.md)与[设计](specs/product/mania-reference/design.md)对应的[任务计划](specs/product/mania-reference/tasks.md)已完成 TASK-001～008，2026-12-29 用户签收，已归档，未发布。关联[测试计划](specs/product/mania-reference/test-plan.md)和[验证记录](specs/product/mania-reference/validation.md)。

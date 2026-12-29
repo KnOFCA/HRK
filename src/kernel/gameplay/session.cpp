@@ -64,7 +64,7 @@ Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pc
   }
   if(state_==SessionState::Playing || state_==SessionState::Paused) return observe.result(Error::InvalidState);
   if(!settings.valid())return observe.result(Error::InvalidArgument);
-  stop(); state_=SessionState::Loading;
+  stop(); endedNormally_=false; state_=SessionState::Loading;
   try {
     require(c!=nullptr && pcm.frames()>0 && pcm.duration()>=c->endTime(),Error::InvalidArgument);
     static_assert(sizeof(InputTrace)+InputTrace::capacity+4098*sizeof(TraceContext)
@@ -144,7 +144,8 @@ Error GameplaySession::start(TimeNs host){
   return observe.result(Error::Ok);
 }
 void GameplaySession::releaseContinuous(){
-  if(chart_ && rules_->hasContinuousState())rules_->reset(*chart_);
+  if(chart_ && rules_->hasContinuousState())rules_->discardContinuous(*chart_);
+  if(auto view=feedback())view->clearMarkers();
 }
 Error GameplaySession::interruptPlay(){
   if(mode_!=RuntimeMode::Play || !rules_->hasContinuousState())return Error::Ok;
@@ -257,6 +258,7 @@ Error GameplaySession::seek(TimeNs t,TimeNs host){
   replayThrough(t);
   rules_->advance(t,*this);watermark_=t;clock_.seek(t);mapper_.anchor(host,t);epochHost_=host;if(trace_)mappingSample_=trace_->anchor(host,t);pointers_.clear();
   if(interruptPlay()!=Error::Ok)return observe.result(Error::BackendFailure);
+  if(auto view=feedback())view->clearMarkers();
   if (state_ == SessionState::Playing) resetProgress(t);
   return observe.result(Error::Ok);
 }
@@ -283,6 +285,7 @@ Error GameplaySession::finishEof(Error result, bool timedOut) {
     if (timedOut) fault_ = FaultCause::EofTimeout;
   }
   clock_.pause();
+  endedNormally_=!timedOut && result==Error::Ok;
   state_ = SessionState::Finished;
   return timedOut ? Error::BackendFailure : result;
 }
@@ -465,8 +468,11 @@ Error GameplaySession::advance(Observation& observe){
 void GameplaySession::render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission){
   Observation observe(*this,TraceOperation::Render,host);
   if(!chart_ || !output.begin())return;
-  const auto display=std::clamp(clock_.now()+settings_.visualMs*ms,TimeNs{0},duration_);
+  const auto song=clock_.now();
+  const auto display=std::clamp(song+settings_.visualMs*ms,TimeNs{0},duration_);
   renderer_->render(*chart_,display,output);
+  auto view=showFeedback_ && (state_==SessionState::Playing || state_==SessionState::Paused) ? feedback() : nullptr;
+  if(view)view->draw(output,song);
   ++frame_;
   for(size_t n=0;n<hintCount_;++n){
     const auto p=hints_[n].position;
@@ -474,6 +480,7 @@ void GameplaySession::render(IRenderBackend& output,TimeNs host,const FrameSubmi
     output.sprite({p,{.006f,.046f},{.83f,.94f,1.f,1.f}});
   }
   output.end();
+  if(view && (!submission || submission->success))view->presented(song);
   if(hintCount_){
     const auto result=submission?*submission:FrameSubmission{true,monotonicNow()};
     if(trace_ && trace_->timing())

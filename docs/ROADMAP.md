@@ -1,6 +1,6 @@
 # HRK 后续路线
 
-更新于 2026-12-29。v0.1.4 已签收归档，未发布。v0.2.0 及以后为候选，需分别规格化和审批。
+更新于 2026-12-29。v0.1.4 已签收归档，未发布。v0.1.4fix 已完成真人开关对照，反馈可读性待复测，S5 已带阻塞项签收。v0.2.0 及以后为候选，需分别规格化和审批。
 
 ## 已签收基线
 
@@ -12,17 +12,17 @@
 | v0.1.3 | 时钟与时延统计、节拍试校、时间补偿及触摸提示 | [签收记录](../specs/product/timing-calibration/validation.md) |
 | v0.1.4 | Mania 多轨和弦、长按中断、双版本回放与双模块回归 | [签收记录](../specs/product/mania-reference/validation.md) |
 
-## v0.1.4 Mania 多轨参考规则与长按
+## v0.1.4fix Mania 真人可玩性与判定反馈
 
-本轮增加第二个 Game Module，用多轨和弦、Tap 与 Hold 检查内核能否复用时间、输入、生命周期和回放能力。保留 ReferenceGame 默认入口，Headless 和 Harmony 已运行同一规则。
+v0.1.4 已验证多轨和弦、长按中断及双端回放。两局真人均为 4 MISS，其中两局的双 Hold 起点都已命中。本轮已调查八项判定并改善局前说明、局内持有标记和局后解释。保持原判定窗、校准与计分，分别核对软件结果和玩家实际理解。
 
 | 顺序 | 阶段工作 | 交付依据 |
 |---|---|---|
-| S1 已批准 | 定稿谱面、判定窗口、触点归属、中断和录制兼容方案 | [规格](../specs/product/mania-reference/spec.md)、[设计](../specs/product/mania-reference/design.md) |
-| S2 已完成 | 装配模块，建立多轨、Tap、Hold 与 AutoPlay 主机对照 | [任务计划](../specs/product/mania-reference/tasks.md) |
-| S3 已完成 | 集成生命周期、回放、离线工具与 Harmony 操作场景 | [任务计划](../specs/product/mania-reference/tasks.md) |
-| S4 验证通过 | 双端核对判定和录制，回归旧模块、历史数据及真机性能 | [测试计划](../specs/product/mania-reference/test-plan.md) |
-| S5 已签收归档 | 登记真实签收依据、架构改动及遗留限制 | [验证记录](../specs/product/mania-reference/validation.md) |
+| S1 已批准 | 定稿原因分类、显示语义与真人对照方案 | [规格](../specs/product/mania-feedback/spec.md)、[设计](../specs/product/mania-feedback/design.md) |
+| S2 已实施 | 复现两局，核对八项事件链与规则解释 | [调查底稿](../specs/product/mania-feedback/investigation.md) |
+| S3 已实施 | 接入反馈、结算、重试与生命周期处理 | [任务计划](../specs/product/mania-feedback/tasks.md) |
+| S4 待复测 | 真人开关对照、双模块兼容与设备性能回归 | [测试计划](../specs/product/mania-feedback/test-plan.md) |
+| S5 已带阻塞项签收 | 阶段材料已归档，AC-006 保留至可读性复测 | [验证记录](../specs/product/mania-feedback/validation.md) |
 
 已验证暂停或 seek 打断长按后的结果重建。沿用 v0.1.3 校准。DAL-W20 请求 120 Hz 后仍为 60 Hz，持续 120 FPS 待验证。示例谱面明确预备拍、空拍与音符对应关系。软件绘制提交数据不能证明屏幕实际显示延迟。自动时钟纠偏与按音频设备保存配置留待取得测量证据后再决定。
 

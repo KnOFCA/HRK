@@ -1,5 +1,7 @@
 # HRK 系统设计
 
+v0.1.4fix [设计](specs/product/mania-feedback/design.md)讨论如何从正式规则状态派生持有标记和逐对象解释，保持显示、输入与计分相互独立。
+
 v0.1.4 [Mania 设计](specs/product/mania-reference/design.md)讨论第二模块的装配、轨道与持有状态、逻辑中断和回放兼容。S1 已批准，S3 已接入通用中断接口、双版本回放及原调度重建。架构边界及回归见[S5 签收记录](specs/product/mania-reference/validation.md)。
 
 需求来源：[系统规格](SPEC.md) 与 [产品规格](specs/product/rhythm-kernel/spec.md)。

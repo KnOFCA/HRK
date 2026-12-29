@@ -62,6 +62,8 @@ Feature 使用 `PROD-<NAME>` / `ENG-<NAME>` / `PROC-<NAME>`。条款使用 `<Fea
 
 ## 10. 功能索引
 
+[v0.1.4fix Mania 真人可玩性与判定反馈](product/mania-feedback/spec.md)已批准，真人对照发现反馈辨识困难，S5 已带阻塞项签收。
+
 [v0.1.4 Mania 多轨参考规则与长按](product/mania-reference/spec.md)S1 已批准，S4 验证 PASS，S5 已签收归档，未发布。
 
 [v0.1.3 时钟精度、校准与低延迟反馈](product/timing-calibration/spec.md)已通过 S4 主机和真机验证，S5 已签收归档，未发布。

@@ -1,5 +1,10 @@
 # 变更记录
 
+## 2026-12-29 v0.1.4fix S5 带阻塞项签收
+
+- 新增 [Mania 真人可玩性与判定反馈](../../specs/product/mania-feedback/spec.md)五件套及[两局全 MISS 调查底稿](../../specs/product/mania-feedback/investigation.md)，记录八项判定与对应输入。
+- 更新系统索引与[后续路线](../ROADMAP.md)，保留 v0.1.4 签收基线。已复现两局录制，增加局前说明、可关闭的持有与终态标记、逐项结算和重试。规则与 Replay 格式保持不变。真人对照发现反馈难以看清，[S5 阶段签收](../acceptance/v0.1.4fix.md)保留 AC-006，产品验收仍为 BLOCKED，未发布。
+
 ## 2026-12-29 v0.1.4 S5 签收归档
 
 - 用户批准 S4 验收，TASK-008 完成。已核对 S2～S4 证据，建立本地验证标签，更新[签收记录](../../specs/product/mania-reference/validation.md)和[路线图](../ROADMAP.md)。未发布。

@@ -1,5 +1,7 @@
 #include "games/mania/mania.h"
 #include <algorithm>
+#include <iomanip>
+#include <sstream>
 #include <tuple>
 
 namespace hrk::mania {
@@ -180,8 +182,70 @@ struct TrackState {
   size_t cursor = 0;
   bool holding = false;
   uint32_t owner = 0;
+  TimeNs down = -1;
 };
-class Rules final : public IGameRules {
+enum Reason {
+  Tap,
+  MissTap,
+  MissHead,
+  Release,
+  Early,
+  Cancel,
+  Timeout,
+  Interrupted,
+  ReasonCount
+};
+constexpr const char *labels[] = {
+    "点击命中", "点击未命中", "未成功起按",       "释放命中",
+    "提前释放", "触摸取消",   "尾窗内无有效释放", "持有中断"};
+struct Detail {
+  size_t index;
+  TimeNs down, up;
+  Reason reason;
+};
+static_assert(sizeof(Detail) <= 48);
+struct Marker {
+  JudgmentId result = 0;
+  TimeNs since = -1;
+};
+
+// 3x5 glyphs in a strip below the line. Merge adjacent pixels per row.
+void label(IRenderContext &out, float x, float width, bool hit) {
+  constexpr unsigned good[] = {0x7be4, 0x79e7, 0x6bad, 0x79e4,
+                               0x79e7, 0x7927, 0x7492};
+  constexpr unsigned bad[] = {0x5fed, 0x7497, 0x79cf, 0x79cf};
+  const auto *glyphs = hit ? good : bad;
+  const int count = hit ? 7 : 4;
+  const float dx = width / 31.f;
+  const Color ink = hit ? Color{.3f, 1, .81f, 1} : Color{1, .48f, .36f, 1};
+  out.sprite({{x, .936f}, {width * .96f, .084f}, {.02f, .04f, .09f, 1}});
+  for (int i = 0; i < count; ++i)
+    for (int row = 0; row < 5; ++row) {
+      auto bits = (glyphs[i] >> (12 - 3 * row)) & 7u;
+      for (int col = 0; col < 3;) {
+        if (!(bits & (4u >> col))) {
+          ++col;
+          continue;
+        }
+        int left = col++;
+        while (col < 3 && (bits & (4u >> col)))
+          ++col;
+        float offset =
+            static_cast<float>(4 * i - 2 * count) + .5f * (left + col + 1);
+        out.sprite({{x + dx * offset, .91f + .009f * row},
+                    {dx * (col - left), .009f},
+                    ink});
+      }
+    }
+  for (int i = 0; i < (hit ? 1 : 2); ++i)
+    out.sprite(
+        {{x, .958f + .009f * i}, {width * (hit ? .72f : .4f), .005f}, ink});
+}
+class Rules final : public IGameRules, public IGameFeedback {
+  std::unique_ptr<Detail[]> details;
+  size_t capacity = 0;
+  std::array<size_t, ReasonCount> counts{};
+  std::array<Marker, 8> markers{};
   const Chart *chart = nullptr;
   std::array<TrackState, 8> states{};
   size_t done = 0;
@@ -190,11 +254,18 @@ class Rules final : public IGameRules {
     auto i = states[lane].cursor;
     return i < indices.size() ? &chart->notes[indices[i]] : nullptr;
   }
-  void finish(uint32_t lane, JudgmentId result, TimeNs time,
-              IJudgmentSink &sink) {
+  void finish(uint32_t lane, Reason reason, TimeNs time, IJudgmentSink &sink) {
     auto &state = states[lane];
     auto &n = *current(lane);
     auto target = state.holding ? n.end : n.start;
+    const auto result = reason == Tap || reason == Release ? perfect : miss;
+    if (details) {
+      details[done] = {
+          chart->tracks[lane][state.cursor], reason == Tap ? time : state.down,
+          reason == Release || reason == Early ? time : -1, reason};
+      ++counts[reason];
+      markers[lane] = {result, -1};
+    }
     state = {state.cursor + 1, false, 0};
     ++done;
     sink.emit({n.id, result, target, time, time - target});
@@ -204,6 +275,12 @@ public:
   void reset(const IRuntimeChart &c) override {
     chart = dynamic_cast<const Chart *>(&c);
     require(chart != nullptr, Error::InvalidArgument);
+    if (capacity != chart->size()) {
+      details.reset(new (std::nothrow) Detail[chart->size()]);
+      capacity = chart->size();
+    }
+    counts = {};
+    clearMarkers();
     states = {};
     done = 0;
   }
@@ -225,7 +302,11 @@ public:
       }
       if (lane == chart->lanes)
         return;
-      finish(lane, miss, first, sink);
+      finish(lane,
+             states[lane].holding    ? Timeout
+             : current(lane)->hold() ? MissHead
+                                     : MissTap,
+             first, sink);
     }
   }
   void input(const InputEvent &e, IJudgmentSink &sink) override {
@@ -238,7 +319,11 @@ public:
       if (e.phase == InputPhase::Up || e.phase == InputPhase::Cancel) {
         bool hit =
             e.phase == InputPhase::Up && e.songTime >= current(i)->end - window;
-        finish(i, hit ? perfect : miss, e.songTime, sink);
+        finish(i,
+               hit                             ? Release
+               : e.phase == InputPhase::Cancel ? Cancel
+                                               : Early,
+               e.songTime, sink);
       }
       return;
     }
@@ -254,8 +339,9 @@ public:
     if (n->hold()) {
       state.holding = true;
       state.owner = e.pointerId;
+      state.down = e.songTime;
     } else
-      finish(lane, perfect, e.songTime, sink);
+      finish(lane, Tap, e.songTime, sink);
   }
   bool hasContinuousState() const override {
     for (const auto &state : states)
@@ -266,10 +352,79 @@ public:
   void interrupt(TimeNs time, IJudgmentSink &sink) override {
     for (uint32_t i = 0; i < chart->lanes; ++i)
       if (states[i].holding)
-        finish(i, miss, time, sink);
+        finish(i, Interrupted, time, sink);
+  }
+  IGameFeedback *feedback() override { return this; }
+  void discardContinuous(const IRuntimeChart &) override { states = {}; }
+  void clearMarkers() override { markers = {}; }
+  void presented(TimeNs song) override {
+    for (auto &m : markers)
+      if (m.result && m.since < 0)
+        m.since = song;
+  }
+  void draw(IRenderContext &out, TimeNs song) const override {
+    if (!details)
+      return;
+    float w = 1.f / static_cast<float>(chart->lanes);
+    for (uint32_t lane = 0; lane < chart->lanes; ++lane) {
+      float x = (static_cast<float>(lane) + .5f) * w;
+      if (states[lane].holding) {
+        for (float side : {-1.f, 1.f})
+          out.sprite({{x + side * w * .455f, .8f},
+                      {w * .055f, .09f},
+                      {1, .85f, .23f, 1}});
+        out.sprite({{x, .843f}, {w * .95f, .009f}, {1, .85f, .23f, 1}});
+      }
+      const auto &m = markers[lane];
+      if (m.result && (m.since < 0 || song - m.since < 300 * ms))
+        label(out, x, w, m.result == perfect);
+    }
+  }
+  std::string page(size_t index, bool ended) const override {
+    if (!details)
+      return "判定反馈不可用";
+    std::ostringstream out;
+    out.imbue(std::locale::classic());
+    out << (ended && complete() ? "已结算 " : "未完成 · 已结算 ") << done << "/"
+        << chart->size();
+    for (size_t i = 0; i < counts.size(); ++i)
+      if (counts[i])
+        out << "  " << labels[i] << " ×" << counts[i];
+    if (index >= done)
+      return out.str();
+    const auto &d = details[index];
+    const auto &n = chart->notes[d.index];
+    out << "\n"
+        << index + 1 << "/" << done << "  #" << n.id << " 第" << n.lane + 1
+        << "轨 " << (n.hold() ? "Hold " : "Tap ") << n.start / ms;
+    if (n.hold())
+      out << "–" << n.end / ms;
+    out << " ms · "
+        << (d.reason == Tap || d.reason == Release ? "PERFECT " : "MISS ")
+        << labels[d.reason];
+    auto timing = [&](TimeNs actual, TimeNs target) {
+      if (actual < 0) {
+        out << "无有效输入";
+        return;
+      }
+      auto diff = actual - target;
+      auto magnitude = std::abs(diff);
+      out << std::fixed << std::setprecision(6) << milliseconds(actual)
+          << " ms (" << (diff < 0 ? "-" : "+") << milliseconds(magnitude)
+          << " ms)";
+    };
+    out << "\n按 ";
+    timing(d.down, n.start);
+    if (n.hold() && d.down >= 0) {
+      out << "\n放 ";
+      timing(d.up, n.end);
+    }
+    return out.str();
   }
   bool complete() const override { return chart && done == chart->size(); }
 };
+
+static_assert(sizeof(Rules) <= 4096);
 
 class Scoring final : public IScoreSystem {
   Score value;

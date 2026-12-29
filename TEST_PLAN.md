@@ -1,5 +1,9 @@
 # HRK 测试策略
 
+## v0.1.4fix S4
+
+[真人可玩性与反馈测试计划](specs/product/mania-feedback/test-plan.md)覆盖两局全 MISS 复现、反馈准确性、真人理解、双模块及性能对照。验收见[规格 §5](specs/product/mania-feedback/spec.md)，进度见[验证记录](specs/product/mania-feedback/validation.md)。
+
 ## v0.1.4 验收
 
 [Mania 测试计划](specs/product/mania-reference/test-plan.md)覆盖多轨判定、触点归属、长按中断、回放和双模块回归。验收见[规格 §6](specs/product/mania-reference/spec.md)。TEST-001～008 已完成，AC-001～006 PASS。S4 真机、性能及完整回归结果和 S5 签收依据见[验证记录](specs/product/mania-reference/validation.md)。

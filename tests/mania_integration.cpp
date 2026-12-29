@@ -46,6 +46,7 @@ struct Fixture {
 void replayMatrix(const Replay &replay,
                   const std::vector<JudgmentResult> &expected) {
   Fixture f;
+  std::vector<std::string> pages;
   auto bytes = serializeReplay(replay);
   auto r = deserializeReplay(bytes);
   CHECK(serializeReplay(r) == bytes);
@@ -57,6 +58,12 @@ void replayMatrix(const Replay &replay,
         f.frame(second / hz);
       CHECK(f.s.state() == SessionState::Finished &&
             f.s.judgments() == expected);
+      for (size_t i = 0; i < expected.size(); ++i) {
+        auto page = f.s.feedbackPage(i);
+        if (pages.size() == i)
+          pages.push_back(page);
+        CHECK(page == pages[i]);
+      }
       auto hits = static_cast<uint32_t>(
           std::count_if(expected.begin(), expected.end(),
                         [](auto &j) { return j.type == 1; }));
@@ -64,6 +71,119 @@ void replayMatrix(const Replay &replay,
       CHECK(score.perfect == hits && score.value == 100 * hits &&
             score.miss == expected.size() - hits);
     }
+}
+void feedbackFrames() {
+  struct Screen : IRenderBackend {
+    int holds = 0, labels = 0;
+    bool begin() override { return true; }
+    void end() override {}
+    void clear(Color) override { holds = labels = 0; }
+    void sprite(const SpriteDrawCommand &s) override {
+      holds += s.position.y == .843f;
+      labels += s.position.y == .936f;
+    }
+  } screen;
+  Fixture f;
+  auto &s = f.s;
+  std::vector<uint8_t> bytes;
+  std::vector<JudgmentResult> results;
+  for (bool enabled : {false, true}) {
+    CHECK(s.load(f.chart, f.pcm, RuntimeMode::Play) == Error::Ok);
+    s.showFeedback(enabled);
+    CHECK(s.start(0) == Error::Ok);
+    f.send(second, 1, 0);
+    f.send(second, 2, .6f);
+    f.send(1100 * ms, 1, .9f, Phase::Move);
+    s.render(screen, 0);
+    CHECK(!screen.holds && !screen.labels);
+    f.frame(1200 * ms);
+    s.render(screen, 0);
+    CHECK(screen.holds == (enabled ? 2 : 0) && !screen.labels);
+    f.send(1500 * ms, 3, .3f);
+    f.send(1500 * ms, 3, .3f, Phase::Up);
+    f.frame(300 * ms);
+    FrameSubmission failed{};
+    s.render(screen, 0, &failed);
+    f.frame(350 * ms);
+    s.render(screen, 0);
+    CHECK(screen.labels == int(enabled));
+    f.send(2 * second, 1, 0, Phase::Up);
+    f.send(2 * second, 2, .6f, Phase::Up);
+    f.frame(300 * ms);
+    s.render(screen, 0);
+    CHECK(!screen.holds && screen.labels == (enabled ? 2 : 0));
+    f.frame(6 * second);
+    CHECK(s.score().value == 300);
+    if (!enabled) {
+      bytes = serializeReplay(s.replay());
+      results = s.judgments();
+    }
+    CHECK(bytes == serializeReplay(s.replay()) && results == s.judgments());
+  }
+  f.start(RuntimeMode::AutoPlay);
+  f.frame(1600 * ms);
+  CHECK(s.pause() == Error::Ok);
+  s.render(screen, 0);
+  CHECK(screen.holds == 2 && screen.labels == 1);
+  CHECK(s.seek(1600 * ms, 0) == Error::Ok);
+  s.render(screen, 0);
+  CHECK(screen.holds == 2 && !screen.labels);
+  s.stop();
+  s.render(screen, 0);
+  CHECK(!screen.holds && !screen.labels &&
+        s.feedbackPage(0).find("未完成 · 已结算 1/4") != std::string::npos);
+}
+void stoppedAfterLastNote() {
+  Fixture f;
+  f.start(RuntimeMode::AutoPlay);
+  f.frame(3 * second);
+  CHECK(f.s.score().perfect == 4);
+  f.s.stop();
+  CHECK(f.s.feedbackPage(0).find("未完成 · 已结算 4/4") == 0);
+  f.start(RuntimeMode::AutoPlay);
+  f.frame(8 * second);
+  CHECK(f.s.feedbackPage(0).find("已结算 4/4") == 0);
+}
+void denseFeedback() {
+  struct Canvas : IRenderContext {
+    unsigned labels = 0;
+    void clear(Color) override {}
+    void sprite(const SpriteDrawCommand &s) override {
+      if (s.position.y == .936f) {
+        CHECK(s.size.x < .125f);
+        ++labels;
+      }
+    }
+  } canvas;
+  std::string text = R"({"format":"hrk-mania-1","lanes":8,"notes":[)";
+  for (int lane = 0; lane < 8; ++lane) {
+    if (lane)
+      text += ",";
+    for (int start : {1000, 1101}) {
+      if (start != 1000)
+        text += ",";
+      text += R"({"type":"tap","lane":)" + std::to_string(lane) +
+              R"(,"startMs":)" + std::to_string(start) + "}";
+    }
+  }
+  Fixture f;
+  f.chart = f.game.createChartLoader()->load(text + "]}");
+  f.start();
+  for (unsigned i = 0; i < 8; ++i)
+    f.send(second, i, static_cast<float>(i) / 8.f);
+  f.frame(1200 * ms);
+  auto view = f.s.feedback();
+  CHECK(f.s.score().perfect == 8 && f.s.score().miss == 8);
+  CHECK(f.s.feedbackPage(15).find("16/16") != std::string::npos);
+  view->draw(canvas, 1200 * ms);
+  CHECK(canvas.labels == 8);
+  view->presented(1200 * ms);
+  canvas.labels = 0;
+  view->draw(canvas, 1500 * ms - 1);
+  CHECK(canvas.labels == 8);
+  canvas.labels = 0;
+  view->draw(canvas, 1500 * ms);
+  CHECK(canvas.labels == 0);
 }
 void geometry() {
   struct Canvas : IRenderContext {
@@ -361,6 +481,9 @@ int main(int argc, char **argv) {
   try {
     CHECK(argc == 2);
     CHECK(tracecli::readFile(raw + "mania_mixed.json") == chartText);
+    stoppedAfterLastNote();
+    denseFeedback();
+    feedbackFrames();
     geometry();
     wire();
     controls();

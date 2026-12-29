@@ -14,6 +14,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--deveco', type=Path, required=True)
 parser.add_argument('--injected', action='store_true', help='label automated runs separately')
 parser.add_argument('--hold-controls', action='store_true', help='pause and seek during injected holds')
+parser.add_argument('--no-feedback', action='store_true', help='disable judgment display in the isolated comparison build')
 parser.add_argument('--mania', action='store_true', help='capture the four-track exercise')
 parser.add_argument('--timing', action='store_true', help='capture v0.1.3 timing observations with confirmed settings')
 parser.add_argument('--switch-during-touch', action='store_true', help='schedule a rate command during injected Play')
@@ -89,7 +90,7 @@ insert('  aboutToAppear()', f"""  private run: string = '';
     return true;
   }}
   aboutToAppear()""")
-insert('this.info = JSON.parse(hrk.status()) as RuntimeStatus;', """
+insert('        this.info = JSON.parse(hrk.status()) as RuntimeStatus;', """
       this.info = JSON.parse(hrk.status()) as RuntimeStatus;
       if (this.info.state === 5 && this.run && this.ready) { this.save(); }""")
 insert('    const generation = ++this.loadGeneration;', """
@@ -126,6 +127,8 @@ if args.mania:
     this.message = hrk.selectGame('mania');
     if (this.message !== 'Ok') { return; }
     this.mania = true;""")
+if args.no_feedback:
+    insert('@State feedback: boolean = true;', '@State feedback: boolean = false;')
 if args.hold_controls:
     # Another OS touch injector cancels the gesture before the command arrives.
     # Use the existing ArkTS control path with the original pointers still down.
@@ -165,7 +168,7 @@ if args.baseline:
         insert("this.mania && (performance ||", "this.mania && (")
         insert("'mania_mixed.json'", "'mania_performance.json'")
         insert("'mania_clicks.wav'", "'performance.wav'")
-        insert("v0.1.4 · Mania · 4 轨", "Mania · 8 轨 · AutoPlay")
+        insert("v0.1.4fix · Mania · 4 轨", "Mania · 8 轨 · AutoPlay")
         insert("120 BPM · 预备 2 拍 → 按住第 1、3 轨 → 点第 2 轨 → 同放 → 点第 4 轨 → 空 2 拍",
                "性能采样 · 八轨和弦与长按 · 1008 个对象")
         insert(digest(raw/'mania_mixed.json'),digest(chart))

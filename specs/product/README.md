@@ -1,5 +1,7 @@
 # 产品规格
 
+[HRK v0.1.4fix Mania 真人可玩性与判定反馈](mania-feedback/spec.md)（PROD-MANIA-FEEDBACK），见[调查底稿](mania-feedback/investigation.md)及[任务计划](mania-feedback/tasks.md)。Approved / Approved / Complete / BLOCKED / NotAccepted。
+
 [HRK v0.1.4 Mania 多轨参考规则与长按](mania-reference/spec.md)（PROD-MANIA），[任务计划](mania-reference/tasks.md)已完成 S5，已签收归档，未发布。Approved / Approved / Complete / PASS / Accepted。
 
 [HRK v0.1.3 时钟精度、校准与低延迟反馈](timing-calibration/spec.md)（PROD-TIMING-CALIBRATION），[任务计划](timing-calibration/tasks.md)已完成 S5，已签收归档，未发布。Approved / Approved / Complete / PASS / Accepted。

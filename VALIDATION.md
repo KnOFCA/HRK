@@ -1,5 +1,7 @@
 # HRK 验证记录
 
+2026-12-29 [v0.1.4fix 验证记录](specs/product/mania-feedback/validation.md)记录主机回归、旧录制复现和真机采样。真人报告反馈难以看清，AC-006 仍为 BLOCKED，S5 已带阻塞项签收。
+
 2026-12-29 [v0.1.4 S5 签收](specs/product/mania-reference/validation.md)完成。AC-001～006 PASS，已签收，未发布。见[归档清单](evidence/PROD-MANIA/2026-12-29-task008/manifest.json)。
 
 2026-12-29 [v0.1.4 S4 验证](specs/product/mania-reference/validation.md)通过。Windows Debug、Release 和 Linux sanitizer 各 14/14。DAL-W20 双模块 60 秒采样达到门限，120 Hz 请求后实际为 60 Hz。

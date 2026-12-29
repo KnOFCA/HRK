@@ -22,6 +22,10 @@ struct Index {
   @State message: string = '正在加载测试资源';
   @State ready: boolean = false;
   @State mania: boolean = false;
+  @State feedback: boolean = true;
+  @State modeName: string = '';
+  @State detail: string = '';
+  @State detailIndex: number = 0;
   @State hasManiaReplay: boolean = false;
   private maniaReplay: ArrayBuffer = new ArrayBuffer(0);
   private referenceReplay: ArrayBuffer = new ArrayBuffer(0);
@@ -47,10 +51,18 @@ struct Index {
         this.trialInfo = JSON.parse(hrk.timingStatus()) as TrialStatus;
       } else {
         this.info = JSON.parse(hrk.status()) as RuntimeStatus;
+        if (this.mania && this.ready && this.feedback && this.info.state === 5 && !this.detail) {
+          this.showDetail(0);
+        }
       }
     }, 100);
   }
   aboutToDisappear(): void { this.loadGeneration++; clearTimeout(this.baselineTimer); clearInterval(this.timer); hrk.command('stop'); }
+
+  showDetail(index: number): void {
+    this.detailIndex = index;
+    this.detail = hrk.feedbackPage(index);
+  }
 
   switchModule(): void {
     const next = !this.mania;
@@ -61,7 +73,7 @@ struct Index {
     this.load(0);
   }
 
-  async load(mode: number, performance: boolean = false): Promise<void> {
+  async load(mode: number, performance: boolean = false, restart: boolean = false): Promise<void> {
     const generation = ++this.loadGeneration;
     clearTimeout(this.baselineTimer);
     if (this.mania && (performance || (mode === 1 && this.saved.byteLength === 0))) {
@@ -69,6 +81,9 @@ struct Index {
       return;
     }
     if (!this.mania && mode === 1 && this.saved.byteLength > 0) { performance = this.savedPerformance; }
+    this.detail = '';
+    this.modeName = '';
+    if (restart) { this.act('stop'); }
     this.currentPerformance = performance;
     this.ready = false;
     try {
@@ -81,8 +96,14 @@ struct Index {
       }
       if (generation !== this.loadGeneration || this.editing) { return; }
       this.message = hrk.initialize(util.TextDecoder.create('utf-8').decodeToString(chart),
-        audio.buffer as ArrayBuffer, mode, replay);
+        audio.buffer as ArrayBuffer, mode, replay, this.feedback);
       this.ready = this.message === 'Ok';
+      if (this.ready) {
+        this.modeName = mode === 0 ? '真人 Play' : mode === 1 ? '回放 Replay' : '演示 AutoPlay';
+        if (restart) { this.act('start'); }
+        const loaded = JSON.parse(hrk.status()) as RuntimeStatus;
+        this.info = loaded;
+      }
       if (performance && this.ready) {
         this.ready = false;
         this.message = '资源已准备，3 秒后开始基线';
@@ -191,7 +212,7 @@ struct Index {
         }
       }
       Row({ space: 10 }) {
-        Text(this.mania ? 'v0.1.4 · Mania · 4 轨' : 'v0.1.3 · ReferenceGame').fontSize(13).fontColor('#80aaa0')
+        Text(this.mania ? 'v0.1.4fix · Mania · 4 轨' : 'v0.1.3 · ReferenceGame').fontSize(13).fontColor('#80aaa0')
         if (!this.editing) {
           Button(this.info.state === 2 || this.info.state === 3 || this.info.state === 4 ?
             '停止后切换' : this.mania ? '切换至 Reference' : '切换至 Mania').fontSize(13).height(30)
@@ -200,14 +221,39 @@ struct Index {
         }
       }
       if (this.mania && !this.editing) {
-        Text('120 BPM · 预备 2 拍 → 按住第 1、3 轨 → 点第 2 轨 → 同放 → 点第 4 轨 → 空 2 拍')
+        Row({ space: 8 }) {
+          Text(this.modeName).fontColor('#9ae4d0').fontSize(14)
+          Button(this.feedback ? '判定反馈 · 开' : '判定反馈 · 关').fontSize(13).height(30)
+            .enabled(this.ready && (this.info.state === 2 || this.info.state === 5))
+            .onClick(() => {
+              const current = JSON.parse(hrk.status()) as RuntimeStatus;
+              if (current.state !== 2 && current.state !== 5) { return; }
+              this.feedback = !this.feedback;
+              this.load(0);
+            })
+        }
+        if (this.detail) {
+          Text(this.detail).fontSize(13).fontColor('#e8f7f3').width('100%')
+          Row({ space: 8 }) {
+            Button('上一项').enabled(this.detailIndex > 0).onClick(() => { this.showDetail(this.detailIndex - 1); })
+            Button('下一项').enabled(this.detailIndex + 1 < this.info.perfect + this.info.miss)
+              .onClick(() => { this.showDetail(this.detailIndex + 1); })
+            Button('再练一次').onClick(() => { this.load(0, false, true); })
+          }
+        } else {
+          Text('从左到右 1–4 轨 · 青色到白线点按，紫色按住，金色尾端到线松手')
+            .fontSize(12).fontColor('#9ae4d0')
+          Text('120 BPM · 预备 2 拍 → 按住第 1、3 轨 → 点第 2 轨 → 同放 → 点第 4 轨 → 空 2 拍')
           .fontSize(12).fontColor('#e8f7f3')
       }
+      }
+      if (!this.mania || this.ready) {
       Row({ space: 20 }) {
         Text(this.info.time.toFixed(3) + ' s').fontColor('#d7f5e9').fontSize(14)
         Text('PERFECT ' + this.info.perfect).fontColor('#d7f5e9').fontSize(14)
         Text('MISS ' + this.info.miss).fontColor('#d7f5e9').fontSize(14)
         Text('Score ' + this.info.score).fontColor('#d7f5e9').fontSize(14)
+      }
       }
       Column() {
         if (this.surfaceVisible) {
@@ -218,6 +264,9 @@ struct Index {
       if (this.editing) {
         this.settingsPanel()
       } else {
+      if (this.mania && this.ready && this.info.state === 5 && !this.feedback) {
+        Button('再练一次').onClick(() => { this.load(0, false, true); })
+      }
       Text('FPS ' + this.info.fps.toFixed(0) + ' · 输入 ' + this.info.inputs +
         ' · 迟到 ' + this.info.rejected + ' · 溢出 ' + this.info.overflow).fontColor('#80aaa0').fontSize(12)
       Row({ space: 8 }) {
