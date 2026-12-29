@@ -8,7 +8,7 @@ v0.1.0 已完成实现与本轮验收（Accepted，未对外发布）：主机 9
 
 [v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md)已通过 [S4 主机与真机验证](specs/product/timing-calibration/validation.md)，已签收归档，未发布。
 
-[v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md)已完成 S4 主机和真机验证，待签收。见[验证记录](specs/product/mania-reference/validation.md)。见[任务计划](specs/product/mania-reference/tasks.md)和[路线图](docs/ROADMAP.md)。
+[v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md)已通过主机和真机验证，S5 已签收归档，未发布。见[签收记录](specs/product/mania-reference/validation.md)、[任务计划](specs/product/mania-reference/tasks.md)和[路线图](docs/ROADMAP.md)。
 
 在仓库根目录运行四轨示例（Windows Release 构建）
 

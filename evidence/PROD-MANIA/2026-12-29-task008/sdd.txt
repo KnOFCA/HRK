@@ -1,0 +1,6 @@
+tools/sdd/check.sh (summary)
+features=5 markdown=71 links=531 manifests=24
+链接检查: 已检查=531 失效=0 输入缺失=0
+Evidence manifests=24; failures=0
+===== summary: PASS=43 FAIL=0 BLOCKED=0 =====
+===== FAIL=0 BLOCKED=0 =====

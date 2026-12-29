@@ -1,8 +1,8 @@
 # HRK 任务索引
 
-## v0.1.4 Mania 多轨参考规则与长按（S4 已完成）
+## v0.1.4 Mania 多轨参考规则与长按（S5 已完成，已签收）
 
-2026-12-28 S1 已批准。[规格](specs/product/mania-reference/spec.md)与[设计](specs/product/mania-reference/design.md)对应的[任务计划](specs/product/mania-reference/tasks.md)已完成 TASK-001～007，TASK-008 待明确签收。关联[测试计划](specs/product/mania-reference/test-plan.md)和[验证记录](specs/product/mania-reference/validation.md)。
+2026-12-28 S1 已批准。[规格](specs/product/mania-reference/spec.md)与[设计](specs/product/mania-reference/design.md)对应的[任务计划](specs/product/mania-reference/tasks.md)已完成 TASK-001～008，2026-12-29 用户签收，已归档，未发布。关联[测试计划](specs/product/mania-reference/test-plan.md)和[验证记录](specs/product/mania-reference/validation.md)。
 
 ## v0.1.3 时钟精度、校准与低延迟反馈（S5 已完成，已签收）
 

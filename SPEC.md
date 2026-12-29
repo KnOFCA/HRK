@@ -3,7 +3,7 @@
 ## 1. 目标与范围
 
 HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceGame 在 Headless 与 Harmony Backend 中组合运行，及相同谱面、规则版本和 Replay 的确定性。
-具体范围、非目标、接口和验收均由下方功能规格定义。v0.1.0～v0.1.3 已签收，v0.1.4 已完成 S4 验证，待签收。
+具体范围、非目标、接口和验收均由下方功能规格定义。v0.1.0～v0.1.4 已签收，v0.1.4 未发布。
 
 ## 2. 跨功能约束
 
@@ -21,7 +21,7 @@ HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceG
 | PROD-INPUT-RELIABILITY | product | [v0.1.1 输入可靠性](specs/product/input-reliability/spec.md) | P1，确认核心正确性缺陷后升级 P0 | TASK-001～008 完成，AC-001～006 及工具验证 PASS；整体状态以 front matter 为准 |
 | PROD-RUNTIME-RELIABILITY | product | [v0.1.2 运行时可靠性与异常恢复](specs/product/runtime-reliability/spec.md) | P0/P1，TASK-001～008 完成，验收 PASS，已签收，未发布 |
 | PROD-TIMING-CALIBRATION | product | [v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md) | P0/P1，S4 验证 PASS，S5 已签收归档，未发布 |
-| PROD-MANIA | product | [v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md) | P0/P1，Approved，S4 PASS，未签收 |
+| PROD-MANIA | product | [v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md) | P0/P1，Approved，S4 PASS，S5 已签收归档，未发布 |
 
 v0.1.1 S4 已定稿，Play 行为差异和旧版兼容范围见功能规格 §4.9～4.10。TASK-008 已归档并签收，v0.1.0 签收基线保留。
 

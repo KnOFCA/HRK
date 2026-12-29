@@ -1,5 +1,9 @@
 # 变更记录
 
+## 2026-12-29 v0.1.4 S5 签收归档
+
+- 用户批准 S4 验收，TASK-008 完成。已核对 S2～S4 证据，建立本地验证标签，更新[签收记录](../../specs/product/mania-reference/validation.md)和[路线图](../ROADMAP.md)。未发布。
+
 ## 2026-12-29 v0.1.4 S4 验证
 
 - [主机与真机验证](../../specs/product/mania-reference/validation.md)通过。增加 Mania 实时路径分配检查、录制前缀重建、设备轨迹核对和八轨性能场景。

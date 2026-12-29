@@ -7,10 +7,10 @@ spec_status: Approved
 approval: Approved
 approver: 当前会话用户
 approval_date: 2026-12-28
-approval_evidence: 用户明确回复“批准 S1 规格，进入 S2，完成后等待”，随后要求“进入 S3，完成后等待”和“继续完成S3”，此后要求“进入 S4，完成后等待”，授权至 S4，不含签收或发布
+approval_evidence: 用户明确回复“批准 S1 规格，进入 S2，完成后等待”，随后要求“进入 S3，完成后等待”和“继续完成S3”，此后要求“进入 S4，完成后等待”。2026-12-29 用户回复“批准 S4 验收，进入 S5 签收归档，完成后等待”，未授权发布
 implementation_status: Complete
 validation_status: PASS
-release_status: NotAccepted
+release_status: Accepted
 canonical_spec: specs/product/mania-reference/spec.md
 requirements_version: 2
 ---

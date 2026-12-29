@@ -1,6 +1,8 @@
 # HRK 验证记录
 
-2026-12-29 [v0.1.4 S4 验证](specs/product/mania-reference/validation.md)通过。Windows Debug、Release 和 Linux sanitizer 各 14/14。DAL-W20 双模块 60 秒采样达到门限，120 Hz 请求后实际为 60 Hz。未签收、未发布。
+2026-12-29 [v0.1.4 S5 签收](specs/product/mania-reference/validation.md)完成。AC-001～006 PASS，已签收，未发布。见[归档清单](evidence/PROD-MANIA/2026-12-29-task008/manifest.json)。
+
+2026-12-29 [v0.1.4 S4 验证](specs/product/mania-reference/validation.md)通过。Windows Debug、Release 和 Linux sanitizer 各 14/14。DAL-W20 双模块 60 秒采样达到门限，120 Hz 请求后实际为 60 Hz。
 
 2026-12-29 [v0.1.4 S3 集成验证](specs/product/mania-reference/validation.md)通过 Windows Debug、Release 各 14/14，完成标准和注入采集 HAP 构建及包内样例核验。未进行真机验收。
 
