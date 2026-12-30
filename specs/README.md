@@ -62,6 +62,8 @@ Feature 使用 `PROD-<NAME>` / `ENG-<NAME>` / `PROC-<NAME>`。条款使用 `<Fea
 
 ## 10. 功能索引
 
+[v0.3.0 Slide、Flick、Trace 与多指换手](product/gesture-reference/spec.md)已完成 [S5 阶段签收](../docs/acceptance/v0.3.0.md)，AC-006 真人辨识仍阻塞产品验收。
+
 [v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](product/arc-reference/spec.md)S1 已批准，S4 验收 PASS，S5 已签收归档，未发布。
 
 [v0.1.4fix Mania 真人可玩性与判定反馈](product/mania-feedback/spec.md)已批准，真人对照发现反馈辨识困难，S5 已带阻塞项签收。

@@ -1,5 +1,7 @@
 # HRK 验证记录
 
+2026-12-30 [v0.3.0 验证记录](specs/product/gesture-reference/validation.md)已登记 S3 批准与 S4 检查。AC-001～005 PASS，AC-006 真人辨识未通过，整体 FAIL。[S5 阶段已签收](docs/acceptance/v0.3.0.md)，AC-006 仍为开放阻塞项。历史签收与阻塞项仍归原版本。
+
 2026-12-30 [v0.2.0 Arc 验证记录](specs/product/arc-reference/validation.md)已完成 S4 六项验收，第二轮真人录制与 500 次对照一致。S5 已签收归档，未发布。见[签收清单](evidence/PROD-ARC/2026-12-30-task008/manifest.json)。前版阻塞项保留在原记录中。
 
 2026-12-29 [v0.1.4fix 验证记录](specs/product/mania-feedback/validation.md)记录主机回归、旧录制复现和真机采样。真人报告反馈难以看清，AC-006 仍为 BLOCKED，S5 已带阻塞项签收。

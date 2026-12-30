@@ -1,0 +1,38 @@
+Internal ctest changing into directory: D:/Source/harmonyOSAPP/HRK/build/host
+Test project D:/Source/harmonyOSAPP/HRK/build/host
+      Start  1: hrk_gesture_tests
+ 1/16 Test  #1: hrk_gesture_tests ................   Passed    1.55 sec
+      Start  2: hrk_arc_tests
+ 2/16 Test  #2: hrk_arc_tests ....................   Passed    1.93 sec
+      Start  3: hrk_runtime_faults
+ 3/16 Test  #3: hrk_runtime_faults ...............   Passed    0.50 sec
+      Start  4: hrk_tests
+ 4/16 Test  #4: hrk_tests ........................   Passed    1.08 sec
+      Start  5: hrk_mania_integration
+ 5/16 Test  #5: hrk_mania_integration ............   Passed    3.52 sec
+      Start  6: hrk_mania_tests
+ 6/16 Test  #6: hrk_mania_tests ..................   Passed    1.01 sec
+      Start  7: hrk_mania_assets
+ 7/16 Test  #7: hrk_mania_assets .................   Passed    0.06 sec
+      Start  8: hrk_calibration_tests
+ 8/16 Test  #8: hrk_calibration_tests ............   Passed    4.00 sec
+      Start  9: hrk_timing_trace
+ 9/16 Test  #9: hrk_timing_trace .................   Passed    0.35 sec
+      Start 10: hrk_input_trace_tests
+10/16 Test #10: hrk_input_trace_tests ............   Passed   10.21 sec
+      Start 11: hrk_runtime_trace
+11/16 Test #11: hrk_runtime_trace ................   Passed    4.88 sec
+      Start 12: hrk_replay_matrix
+12/16 Test #12: hrk_replay_matrix ................   Passed    0.07 sec
+      Start 13: hrk_policy_test
+13/16 Test #13: hrk_policy_test ..................   Passed   41.98 sec
+      Start 14: hrk_trace_cli
+14/16 Test #14: hrk_trace_cli ....................   Passed   67.53 sec
+      Start 15: hrk_architecture
+15/16 Test #15: hrk_architecture .................   Passed    0.10 sec
+      Start 16: hrk_headless_fixture
+16/16 Test #16: hrk_headless_fixture .............   Passed    0.10 sec
+
+100% tests passed, 0 tests failed out of 16
+
+Total Test time (real) = 138.87 sec

@@ -15,3 +15,7 @@ docs/archive/** -text
 # Preserve Arc chart hashes across host and Harmony checkouts.
 tests/data/charts/arc_cross.json -text
 src/app/harmony/entry/src/main/resources/rawfile/arc_motion.json -text
+
+# Keep the Gesture chart byte-identical on both platforms.
+tests/data/charts/gesture_mixed.json -text
+src/app/harmony/entry/src/main/resources/rawfile/gesture_mixed.json -text

@@ -3,6 +3,7 @@
 #include "games/reference/reference.h"
 #include "games/mania/mania.h"
 #include "games/arc/arc.h"
+#include "games/gesture/gesture.h"
 #include "kernel/audio/audio.h"
 #include "kernel/gameplay/session.h"
 #include "platform/headless/headless.h"
@@ -118,7 +119,8 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
   using namespace hrk;
   validateTrace(source);
   const auto& config=source.front().at("captureConfig");
-  const bool spatial=config.at("policy").value=="v0.2.0-arc";
+  const bool hand=config.at("policy").value=="v0.3.0-gesture";
+  const bool spatial=hand || config.at("policy").value=="v0.2.0-arc";
   const bool multi=spatial || config.at("policy").value=="v0.1.4-mania";
   const bool timing=multi || config.at("policy").value=="v0.1.3-timing";
   Records decisions;
@@ -182,8 +184,9 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
                       "v0.1.1-reorder");
   reference::ReferenceGame original;
   mania::ManiaGame alternate;
+  gesture::GestureGame mixed;
   arc::ArcGame continuous;
-  IGameModule& game=spatial ? static_cast<IGameModule&>(continuous) : multi ? static_cast<IGameModule&>(alternate) : original;
+  IGameModule& game=hand ? static_cast<IGameModule&>(mixed) : spatial ? static_cast<IGameModule&>(continuous) : multi ? static_cast<IGameModule&>(alternate) : original;
   InputTrace trace;
   GameplaySession session(game, audio,
                           extended ? ControlPolicy::Runtime
@@ -207,9 +210,9 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
   }
   TraceHeader header;
   if(multi){
-    insist(chart->hash()==uintValue(config.at(spatial ? "arc" : "mania").at("chartHash")),
+    insist(chart->hash()==uintValue(config.at(hand ? "gesture" : spatial ? "arc" : "mania").at("chartHash")),
            "TraceInvalidValue","Compiled chart identity differs");
-    header.moduleKey=spatial ? "arc" : "mania";
+    header.moduleKey=hand ? "gesture" : spatial ? "arc" : "mania";
     header.gameId=game.descriptor().id;
     header.ruleVersion=game.descriptor().ruleVersion;
     header.replayVersion=game.descriptor().replayVersion;

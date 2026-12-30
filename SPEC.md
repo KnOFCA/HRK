@@ -24,10 +24,13 @@ HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceG
 | PROD-MANIA | product | [v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md) | P0/P1，Approved，S4 PASS，S5 已签收归档，未发布 |
 | PROD-MANIA-FEEDBACK | product | [v0.1.4fix Mania 真人可玩性与判定反馈](specs/product/mania-feedback/spec.md) | P0/P1，Approved，AC-006 BLOCKED，S5 已带阻塞项签收 |
 | PROD-ARC | product | [v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](specs/product/arc-reference/spec.md) | P0/P1，Approved，S4 验收 PASS，S5 已签收归档，未发布 |
+| PROD-GESTURE | product | [v0.3.0 Slide、Flick、Trace 与多指换手](specs/product/gesture-reference/spec.md) | P0/P1，Approved，S5 已带阻塞项签收，AC-006 FAIL，产品未通过验收 |
 
 v0.1.1 S4 已定稿，Play 行为差异和旧版兼容范围见功能规格 §4.9～4.10。TASK-008 已归档并签收，v0.1.0 签收基线保留。
 
 ## 4. 系统接口与验收
+
+v0.3.0 [手势参考模块](specs/product/gesture-reference/spec.md)涉及触点仲裁、换手和手势重建。S1 已批准，沿用公共接口，已签收模块的契约保持有效。
 
 v0.2.0 [Arc 参考模块](specs/product/arc-reference/spec.md)涉及连续判定、投影和录制兼容。S1 已批准。S2 复用 Replay v2。S3 增加可选几何接口与独立采集策略。
 

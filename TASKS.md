@@ -1,5 +1,9 @@
 # HRK 任务索引
 
+## v0.3.0 Slide、Flick、Trace 与多指换手（S5）
+
+2026-12-30 用户要求分阶段迭代。[规格](specs/product/gesture-reference/spec.md)和[设计](specs/product/gesture-reference/design.md)已获 S1 批准。[TASK-001～008](specs/product/gesture-reference/tasks.md)中 TASK-001～006 已通过 S1～S3 阶段检查，TASK-007 的 AC-006 未通过，TASK-008 已完成[带阻塞项的 S5 阶段签收与归档](docs/acceptance/v0.3.0.md)。关联[测试计划](specs/product/gesture-reference/test-plan.md)及[验证记录](specs/product/gesture-reference/validation.md)。
+
 ## v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景（S5 已签收）
 
 2026-12-29 S1 已批准。[规格](specs/product/arc-reference/spec.md)与[设计](specs/product/arc-reference/design.md)见功能目录。[TASK-001～008](specs/product/arc-reference/tasks.md)中 TASK-001～008 已完成，S4 验收 PASS，2026-12-30 S5 已签收归档，关联[测试计划](specs/product/arc-reference/test-plan.md)和[验证记录](specs/product/arc-reference/validation.md)。前版反馈可读性复测单独跟踪。

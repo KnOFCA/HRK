@@ -15,6 +15,7 @@ parser.add_argument('--deveco', type=Path, required=True)
 parser.add_argument('--injected', action='store_true', help='label automated runs separately')
 parser.add_argument('--hold-controls', action='store_true', help='pause and seek during injected holds')
 parser.add_argument('--no-feedback', action='store_true', help='disable judgment display in the isolated comparison build')
+parser.add_argument('--gesture', action='store_true', help='capture mixed gestures')
 parser.add_argument('--arc', action='store_true', help='capture the spatial exercise')
 parser.add_argument('--mania', action='store_true', help='capture the four-track exercise')
 parser.add_argument('--timing', action='store_true', help='capture v0.1.3 timing observations with confirmed settings')
@@ -23,7 +24,7 @@ parser.add_argument('--baseline', choices=['on','off'], help='AutoPlay with trac
 parser.add_argument('--hz', type=int, choices=[30,60,90,120], default=60)
 parser.add_argument('--cancel-gesture', action='store_true', help='use a competing parent pan gesture for injected cancellation')
 args = parser.parse_args()
-if args.arc and args.mania:
+if sum((args.arc, args.mania, args.gesture)) > 1:
     parser.error('select one module')
 if args.switch_during_touch and (not args.injected or args.baseline):
     parser.error('--switch-during-touch requires --injected Play')
@@ -39,7 +40,7 @@ base.mkdir(exist_ok=True)
 work = Path(tempfile.mkdtemp(prefix='capture-', dir=base))
 print(work, flush=True)
 names = set(subprocess.check_output(['git', 'ls-files', '.'], cwd=app, text=True).splitlines())
-names.update('entry/src/main/resources/rawfile/' + item for item in ('mania_clicks.wav', 'mania_mixed.json', 'arc_motion.json'))
+names.update('entry/src/main/resources/rawfile/' + item for item in ('mania_clicks.wav', 'mania_mixed.json', 'arc_motion.json', 'gesture_mixed.json'))
 for name in sorted(names):
     (work / name).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(app / name, work / name)
@@ -63,6 +64,9 @@ def source_revision():
 revision = source_revision()
 policy = 'v0.1.3-timing' if args.timing else 'v0.1.2-runtime'
 spec_file = 'timing-calibration' if args.timing else 'runtime-reliability'
+if args.gesture:
+    policy = 'v0.3.0-gesture'
+    spec_file = 'gesture-reference'
 if args.arc:
     policy = 'v0.2.0-arc'
     spec_file = 'arc-reference'
@@ -126,6 +130,13 @@ insert('v0.1.3 · ReferenceGame', policy + ' · ' + origin)
 if args.timing and not args.baseline:
     # Configure before capture so the trial never appears in the formal trace.
     insert('this.load(0);\n    this.timer', 'this.openTiming();\n    this.timer')
+if args.gesture:
+    insert(digest(raw/'simple_sequence.json'), digest(raw/'gesture_mixed.json'))
+    insert(digest(raw/'short_test.wav'), digest(raw/'mania_clicks.wav'))
+    insert('  aboutToAppear(): void {', """  aboutToAppear(): void {
+    this.message = hrk.selectGame('gesture');
+    if (this.message !== 'Ok') { return; }
+    this.gestureMode = true;""")
 if args.arc:
     insert(digest(raw/'simple_sequence.json'),digest(raw/'arc_motion.json'))
     insert(digest(raw/'short_test.wav'),digest(raw/'mania_clicks.wav'))
@@ -165,7 +176,25 @@ if args.switch_during_touch:
 if args.baseline:
     insert('this.load(0);\n    this.timer', 'this.load(2, true);\n    this.timer')
     insert('Number(mode) !== 0 || performance', 'Number(mode) !== 2 || !performance')
-    if args.arc:
+    if args.gesture:
+        insert("this.info.state === 0) { this.load(0); }",
+               "this.info.state === 0) { this.load(2, true); }")
+        sample = raw / 'gesture_mixed.json'
+        notes = json.loads(sample.read_bytes())['notes']
+        repeated = []
+        for offset in range(0, 60000, 5000):
+            for original in notes:
+                note = json.loads(json.dumps(original))
+                for point in note.get('points', [note]):
+                    point['tMs'] += offset
+                repeated.append(note)
+        chart = raw / 'gesture_performance.json'
+        chart.write_text(json.dumps(dict(format='hrk-gesture-1', notes=repeated)), encoding='utf-8')
+        insert("'gesture_mixed.json'", "'gesture_performance.json'")
+        insert("'mania_clicks.wav'", "'performance.wav'")
+        insert(digest(sample), digest(chart))
+        insert(digest(raw/'mania_clicks.wav'),digest(raw/'performance.wav'))
+    elif args.arc:
         insert("this.info.state === 0) { this.load(0); }",
                "this.info.state === 0) { this.load(2, true); }")
         paths = []

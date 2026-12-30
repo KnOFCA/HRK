@@ -2,6 +2,7 @@
 #include "games/reference/reference.h"
 #include "games/mania/mania.h"
 #include "games/arc/arc.h"
+#include "games/gesture/gesture.h"
 #include "kernel/audio/audio.h"
 namespace hrk {
 Composition::Composition(IAudioBackend &audio,
@@ -13,13 +14,15 @@ Composition::Composition(IAudioBackend &audio,
   session_->setTrace(&trace_);
 }
 Error Composition::selectGame(const std::string &name, bool trial) {
-  if (name != "reference" && name != "mania" && name != "arc")
+  if (name != "reference" && name != "mania" && name != "arc" && name != "gesture")
     return Error::InvalidArgument;
   if (!idle() || trial || trace_.active())
     return Error::InvalidState;
   try {
     std::unique_ptr<IGameModule> next;
-    if (name == "arc")
+    if (name == "gesture")
+      next = std::make_unique<gesture::GestureGame>();
+    else if (name == "arc")
       next = std::make_unique<arc::ArcGame>();
     else if (name == "mania")
       next = std::make_unique<mania::ManiaGame>();
@@ -37,12 +40,13 @@ Error Composition::selectGame(const std::string &name, bool trial) {
 }
 CaptureError Composition::beginCapture(TraceHeader header) {
   const auto module = descriptor();
+  const bool hand = header.policyVersion == "v0.3.0-gesture";
   const bool spatial = header.policyVersion == "v0.2.0-arc";
-  const bool multi = spatial || header.policyVersion == "v0.1.4-mania";
-  if (module.id != (spatial ? 3u : multi ? 2u : 1u) || !header.moduleKey.empty())
+  const bool multi = hand || spatial || header.policyVersion == "v0.1.4-mania";
+  if (module.id != (hand ? 4u : spatial ? 3u : multi ? 2u : 1u) || !header.moduleKey.empty())
     return CaptureError::CaptureInvalidState;
   if (multi) {
-    header.moduleKey = spatial ? "arc" : "mania";
+    header.moduleKey = hand ? "gesture" : spatial ? "arc" : "mania";
     header.gameId = module.id;
     header.ruleVersion = module.ruleVersion;
     header.replayVersion = module.replayVersion;

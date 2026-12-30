@@ -36,6 +36,32 @@ for (const bias of [-30, 0, 30]) {
       assert.throws(()=>replayArc(bad,bad+'.result'));
     }
   }
+  {
+    const spatial = join(dir, 'gesture-' + bias);
+    const motion = 'src/app/harmony/entry/src/main/resources/rawfile/gesture_mixed.json';
+    const replayGesture = (input, output) => execFileSync(trace, ['replay', '--trace', input,
+      '--chart', motion, '--audio', audio, '--out', output], {stdio:'pipe'});
+    replayGesture(spatial+'.jsonl', spatial+'.json');
+    const summary = JSON.parse(readFileSync(spatial+'.json','utf8'));
+    assert.deepEqual(summary.reasons, ['StartTimeout','Interrupted']);
+    assert.equal(summary.committedRecords, '13');
+    assert.equal(summary.watermark, String((1560-Math.max(0,bias))*1e6));
+    execFileSync(trace,['compare','--expected',spatial+'.json','--actual',spatial+'.json','--out',spatial+'.diff']);
+    const completed=JSON.parse(execFileSync(headless,['--replay','gesture',motion,audio,spatial+'.replay']));
+    assert.equal(completed.miss,8);
+    if(!bias){
+      const lines=readFileSync(spatial+'.jsonl','utf8').split('\n');
+      for(const [name,mutate] of Object.entries({
+        missing:c=>delete c.gesture, mixed:c=>c.arc=c.gesture, module:c=>c.gesture.gameId=2,
+        hash:c=>c.gesture.chartHash='0', policy:c=>c.policy='v0.1.4-mania'
+      })){
+        const header=JSON.parse(lines[0]);mutate(header.captureConfig);
+        const bad=spatial+name+'.jsonl';
+        writeFileSync(bad,[JSON.stringify(header),...lines.slice(1)].join('\n'));
+        assert.throws(()=>replayGesture(bad,bad+'.result'));
+      }
+    }
+  }
   const base = join(dir, 'mania-' + bias);
   const result = base + '.json';
   execFileSync(trace, ['replay', '--trace', base + '.jsonl', '--chart', chart,

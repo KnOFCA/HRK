@@ -1,6 +1,10 @@
 # HRK 测试策略
 
-## v0.2.0 规划
+## v0.3.0 S4
+
+[手势模块测试计划](specs/product/gesture-reference/test-plan.md)覆盖三类手势、同刻换手、控制重建、真人辨识和四模块回归。通过条件见[规格 §5](specs/product/gesture-reference/spec.md)，TEST-001 已评审，TEST-002～005 主机规则部分通过，S3 已验证双端构建、主机绘制与重建，S4 已执行真机注入、四模块性能及设备回放矩阵，三轮真人结果见功能验证记录。
+
+## v0.2.0 已签收
 
 [Arc 测试计划](specs/product/arc-reference/test-plan.md)涵盖轨迹插值、双指归属、投影、分支重建、真人辨识和三模块回归。验收见[规格 §5](specs/product/arc-reference/spec.md)，TEST-001 已评审，TEST-002～008 已执行主机和真机对照，结果见[验收记录](specs/product/arc-reference/validation.md)。
 

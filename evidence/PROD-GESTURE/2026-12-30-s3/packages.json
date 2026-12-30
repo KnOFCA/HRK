@@ -1,0 +1,25 @@
+{
+  "regular": {
+    "sha256": "e43372ddc7f056726890873144cd03bb3831ffd52f22a28c1b36985798b2783b",
+    "assets": {
+      "gesture_mixed.json": "36983c76ee372fc2072d6e900418c24a1d54954d89fa4d9aa427b60d5ddd7be8",
+      "mania_clicks.wav": "98057a61a63d81927d865085068627303e33e62400bfff1ecc8b6ebaee60486d"
+    }
+  },
+  "injected": {
+    "sha256": "709f3190d00c53f3dc0bb8bd5ce4df9c3b8b33ae448a8668a5413c6ecd0e65aa",
+    "assets": {
+      "gesture_mixed.json": "36983c76ee372fc2072d6e900418c24a1d54954d89fa4d9aa427b60d5ddd7be8",
+      "mania_clicks.wav": "98057a61a63d81927d865085068627303e33e62400bfff1ecc8b6ebaee60486d"
+    }
+  },
+  "baseline": {
+    "sha256": "de7bbc127e2ef6fe644313d6d564e89a638f071e187d3915162a3f7ba58f72f4",
+    "assets": {
+      "gesture_mixed.json": "36983c76ee372fc2072d6e900418c24a1d54954d89fa4d9aa427b60d5ddd7be8",
+      "mania_clicks.wav": "98057a61a63d81927d865085068627303e33e62400bfff1ecc8b6ebaee60486d",
+      "gesture_performance.json": "20851854f781e3955f4f25409681c9bf8058bd8921a8218113268d67b560271f",
+      "performance.wav": "26c80eb4bd475cf985a1a3506d93a59857ad4346b4ed8b5ec36560be360f2f47"
+    }
+  }
+}

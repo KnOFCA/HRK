@@ -1,5 +1,7 @@
 # HRK 系统设计
 
+v0.3.0 [手势模块 S3 设计](specs/product/gesture-reference/design.md)讨论连续跟踪、主动换手、方向位移和滑过触发，记录 Replay 重建、采集隔离与双端绘制。公共接口不变。
+
 v0.2.0 [Arc 设计](specs/product/arc-reference/design.md)评估连续跟踪、双指中断、带状几何和固定相机投影，选用 CPU 投影与可选深度三角形批次。S2 已实现轨迹编译与规则，复用 Session 和 Replay v2，S3 共用场景投影，接入 GLES 与 Headless 批次记录。S4 修正判定框提示与视口比例，判定窗口不变。
 
 v0.1.4fix [设计](specs/product/mania-feedback/design.md)讨论如何从正式规则状态派生持有标记和逐对象解释，保持显示、输入与计分相互独立。

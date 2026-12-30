@@ -411,7 +411,7 @@ int main(int argc, char **argv) {
       std::string replay;
       if (args.count("--replay")) {
         insist(oneOf(records.front().at("captureConfig").at("policy"),
-                       "v0.1.2-runtime v0.1.3-timing v0.1.4-mania v0.2.0-arc") &&
+                       "v0.1.2-runtime v0.1.3-timing v0.1.4-mania v0.2.0-arc v0.3.0-gesture") &&
                    std::any_of(records.begin(), records.end(),
                                [](const auto &r) {
                                  return r.object.count("mode") &&

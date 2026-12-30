@@ -1,0 +1,58 @@
+{
+  "run": "test",
+  "repeats": 100,
+  "matrix": [
+    "30 Hz x 100 PASS",
+    "60 Hz x 100 PASS",
+    "90 Hz x 100 PASS",
+    "120 Hz x 100 PASS"
+  ],
+  "summary": {
+    "kind": "summary",
+    "recordSequence": "84",
+    "countsByPhaseAndReason": [
+      {
+        "phase": "DOWN",
+        "disposition": "accepted",
+        "reason": null,
+        "count": "2"
+      },
+      {
+        "phase": "MOVE",
+        "disposition": "accepted",
+        "reason": null,
+        "count": "9"
+      },
+      {
+        "phase": "UP",
+        "disposition": "accepted",
+        "reason": null,
+        "count": "1"
+      }
+    ],
+    "captureDropped": "0",
+    "captureDroppedBySource": {
+      "platform": "0",
+      "session": "0"
+    },
+    "platformQueueDropped": "0",
+    "sessionQueueDropped": "0",
+    "ingressCount": "12",
+    "acceptedCount": "12",
+    "rejectedCount": "0",
+    "clearedCount": "0",
+    "pendingAtEnd": "0",
+    "pendingEventSequences": [],
+    "previewDropped": "0",
+    "failedFrames": "0",
+    "complete": true,
+    "incompleteReasons": []
+  },
+  "maxPointers": 1,
+  "score": {
+    "miss": 2,
+    "perfect": 0,
+    "value": "0"
+  },
+  "late": []
+}

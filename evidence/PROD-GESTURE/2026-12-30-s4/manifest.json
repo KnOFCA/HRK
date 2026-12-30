@@ -1,0 +1,133 @@
+{
+  "feature_id": "PROD-GESTURE",
+  "run_id": "2026-12-30-s4",
+  "recorded_at": "2026-12-30T15:03:16.032611+08:00",
+  "baseline": "a14c867a12cf56ec28848ac01b3c5433161d1805",
+  "specification_revision": "2a431471572a0c78a5f785251f6b119fd08bad24999da68f19b762c77244b06d",
+  "design_revision": "95aba623004d775d486f21bd3d4a5d2cc36d003d219a14cc0c1226f8f3b69cd7",
+  "implementation_revision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516",
+  "validator_revision": "a07282b8588141a6953364177cb2a50dfb6d738f343bf821bb9bfbb598025a80",
+  "commands": [
+    "cmake --build build/host --config <Debug|Release> --parallel 6",
+    "ctest --test-dir build/host -C <Debug|Release> -j 4 --output-on-failure",
+    "cmake -S . -B build/gesture-s4/linux -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DHRK_SANITIZE=ON -DCMAKE_EXE_LINKER_FLAGS=-no-pie",
+    "cmake --build build/gesture-s4/linux -j 6",
+    "ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/gesture-s4/linux -j 4 --output-on-failure",
+    "python tools/check-device-traces.py <three injected jsonl files>",
+    "python build/gesture-s4/matrix.py --deveco <IDE> --gesture",
+    "python build/gesture-s4/perf.py dense arc60 mania60 ref60 off120",
+    "python build/gesture-s4/standard.py",
+    "python build/gesture-s4/gates.py"
+  ],
+  "packages": {
+    "dense": {
+      "sha256": "784c45b8b54d234accd0d2dcedff7003992a3cbcf0457149cdde888f928d2e57",
+      "sourceRevision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516"
+    },
+    "arc60": {
+      "sha256": "fb10c5ab523da6803f3a4daa12ebabc2b33fa3809b9a41e7ce4e7edf9f6ed129",
+      "sourceRevision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516"
+    },
+    "mania60": {
+      "sha256": "9753949db74d07228f154f2f08ee02af9d180755d243666e0dde9216b8997f65",
+      "sourceRevision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516"
+    },
+    "ref60": {
+      "sha256": "6421c4191aebf7e454a1d1c23bbf82075d02be3ac330304f61925420bafbd458",
+      "sourceRevision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516"
+    },
+    "off120": {
+      "sha256": "e4054eda9d38815080d9640dbd6131728f2d18286cc3cddb08bb31842c43ab0b",
+      "sourceRevision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516"
+    },
+    "injected": {
+      "sha256": "ceac5c6806328e96c75b807d797f5c6b412811685996d252e3e9db2c4355faa8",
+      "sourceRevision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516"
+    },
+    "matrix": {
+      "sha256": "e2b8e0a96fcebc0e8cd4bfd9860cedc4aa592981f8b53f8b50386294fa9bc9b0",
+      "sourceRevision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516"
+    },
+    "human": {
+      "sha256": "bc0153090ad94f0231cb66fec64aea3d3aea7926ff26e3ba5109254e9ff41398",
+      "sourceRevision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516"
+    },
+    "standard": {
+      "sha256": "e43372ddc7f056726890873144cd03bb3831ffd52f22a28c1b36985798b2783b"
+    }
+  },
+  "sha256": {
+    "specs/product/gesture-reference/design.md": "95aba623004d775d486f21bd3d4a5d2cc36d003d219a14cc0c1226f8f3b69cd7",
+    "specs/product/gesture-reference/spec.md": "2a431471572a0c78a5f785251f6b119fd08bad24999da68f19b762c77244b06d",
+    "specs/product/gesture-reference/tasks.md": "42e5195499511861877311efeaab1c54770d0bec0da8ec41dd73e2970ce5079f",
+    "specs/product/gesture-reference/test-plan.md": "6d1923152d9f3c58df275f5365dce8660f58cb85f51a536aee1947fd2cdd8d00",
+    "specs/product/gesture-reference/validation.md": "32bb4841f60636d60772bb95e1649549df154be8600bb8bc47eaea417128d051",
+    "tests/gesture_tests.cpp": "a07282b8588141a6953364177cb2a50dfb6d738f343bf821bb9bfbb598025a80",
+    "tests/replay_matrix.cpp": "00a4589f31b2cdd8a823850f7abd9ea8b744d56f5a037e1fb01bd75d2a389419",
+    "tests/hrk_tests.cpp": "308c90b34e4fdb0b077a3db5c2f3d3d025456af28ee0911782688cf9a90099f4",
+    "tests/allocation_probe.h": "a64653da9fb95f623346e697871eaeee074f65b4add0b4d25e965d1323c2544c",
+    "tests/mania_integration.cpp": "d1dce7ca3c7b7943688a425430e7c4326e8645673e4feb5a91095be3c082e704",
+    "tests/check-mania.mjs": "9158b6022ed768906fe835130291542a624222dd16760b96fcd8c475a86e2ae1",
+    "tests/DEVICE.md": "7aa59f389935511aee87c94c9ce2f584de7d104a14f143db221a7ea1c207508a",
+    "tools/harmony/build-input-capture.py": "88f2748a6fa31bfd4d8eac7cbbd8a045fca6abeede16445c05381f8bb8566490",
+    "tools/check-device-traces.py": "8e339c0950857f70d708c42cb0d03d7d27b74d9ef62ff837f3a0924682a34945",
+    "tools/check-architecture.mjs": "16fa1c7b2d40f2248814c317f8977a0eee8c236c1c16cccba1ac2db5cc8d73e7",
+    "src/games/gesture/gesture.cpp": "24c0f93bd81cb5aa031408fb55518f309af9a88b8ba2b785a3655f49638fd2b2",
+    "CMakeLists.txt": "21c14a6e387008be599d0839674dc39bb60b0a5d2078548bbd62ce18900f67cb",
+    "evidence/PROD-GESTURE/2026-12-30-s4/arc60-summary.json": "043b60cc4e9dd0e87f39dad35e9bfb6456b0ade834bd564a96e4bc404357cb5b",
+    "evidence/PROD-GESTURE/2026-12-30-s4/arc60.json": "7ec91e124440c0b621053973e0472fb4a96920236ba01ba4643e341e08498ece",
+    "evidence/PROD-GESTURE/2026-12-30-s4/arc60.replay": "5f29bfb5751fde9d1e1bde67323fa48cb0908c3b7602a10c7b6ea89a3626b309",
+    "evidence/PROD-GESTURE/2026-12-30-s4/arm-tests.log": "1e5d04f0ed6a0c4eabc5084121c7a7bc51b571f701f676a63a766cf59405ea47",
+    "evidence/PROD-GESTURE/2026-12-30-s4/auto-matrix.log": "4f5350ad39e6f36f57915c6b6b887fe41abe899cf4bb41715c9dfeb44344634c",
+    "evidence/PROD-GESTURE/2026-12-30-s4/auto-metrics.json": "be7af4010dfcb87f190d58330be1d02accdb26256d88c3404dea409545da2c9e",
+    "evidence/PROD-GESTURE/2026-12-30-s4/auto-result.json": "36a799d9a9982e4cfe7e151245ce1bc7c68a65e7c9d0319930b3e226e58abb9f",
+    "evidence/PROD-GESTURE/2026-12-30-s4/auto.replay": "e72ba1d71d92fda7015f4c23d1001187a12cf5176436369ee4dde0b996652af1",
+    "evidence/PROD-GESTURE/2026-12-30-s4/Debug-rt.log": "fd8e8ab5ec16e09d3c22cb471bb688a1aabfdd746b94faa65029a4f2c8bbfda8",
+    "evidence/PROD-GESTURE/2026-12-30-s4/Debug-tests.log": "41b23ba411019a3ae5d3cf72950962a4da54ad8d68e3a5d30ff83c78c5eff126",
+    "evidence/PROD-GESTURE/2026-12-30-s4/dense-matrix.log": "4f5350ad39e6f36f57915c6b6b887fe41abe899cf4bb41715c9dfeb44344634c",
+    "evidence/PROD-GESTURE/2026-12-30-s4/dense-recomputed.json.gz": "bd6a65b9b10b5e680b13015b4df8e4f3059994688364532e8842dee93014dd77",
+    "evidence/PROD-GESTURE/2026-12-30-s4/dense-summary.json": "f78c4ef93db41dc66f0cba26dd41db3c86068cdfba7fa81f6b237e36d2d1f1b5",
+    "evidence/PROD-GESTURE/2026-12-30-s4/dense.json": "5458cc6789dffca5474ec391167be0d51caba9fe9673ca20cbc564ef7dd5c7fe",
+    "evidence/PROD-GESTURE/2026-12-30-s4/dense.jsonl.gz": "cae4cf091fa6524bf4b6322bbc649f3f71761b471d95cb6f4517b1e9855871a3",
+    "evidence/PROD-GESTURE/2026-12-30-s4/dense.replay": "841f30a74a0ace9cfa0f7af45d8f46311eac25abea84684c082afd919abd6f3e",
+    "evidence/PROD-GESTURE/2026-12-30-s4/gates.py": "f51556ba99e05b7619fadc13d49bb406c00774907fe16e2182e8ddcd8a165bf4",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798599059661.json": "388c1591d16ffb6dc57d39d5e41a75c077aa7d02aa00c96578bd4a6256fd10fc",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798599059661.jsonl.gz": "6114e746eea759bb61e46258c1b6471a029c2ebfe927b6eea8bf715b35793c40",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798599059661.replay": "3757338861a2b69281604d8fb854183b21946b1bd18615287d2623bd9b09498a",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798599059661.verified.json": "5b4255d6678c4a86ca3f22515973c8d0c4548b189fea72cc2229ec46379624d8",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798613874846.json": "7195bc7ae206046edbc5c1b87302a36bf10a6b37def0e09b7fb4d3276f4ec802",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798613874846.jsonl.gz": "84ea4304b7687a4fff0432153137afd17b3c09f73649d1fc1c0617cf632ecf5b",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798613874846.replay": "ac129b2529ec8fbde68cf8fac277e229c06ae18faeaa71daaf4da17ce5eb5999",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798613874846.verified.json": "01ce1fd244d508a9d5deedb64814eb1d772dbc0249e33999e47c0d4920ada335",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798613905994.json": "18c3114b1024955fcf8133ccdf0832d097ad15c19971eb14524d9a5c1a00ec3f",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798613905994.jsonl.gz": "828e01de16f7ce6ca06a28512ebc3a443e56344c41c2f7a661aaeb2373cded09",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798613905994.replay": "77a9b91c8f3de4afae22a0474fb2bb70f2df2d29eafdeade8340d7b21ab4c041",
+    "evidence/PROD-GESTURE/2026-12-30-s4/injected-1798613905994.verified.json": "d34e880f3fd40a34c57b975f507753a9b6911860115baba2af181e1b451c0e3c",
+    "evidence/PROD-GESTURE/2026-12-30-s4/linux-first.log": "94a7df6162d07cff59ae1d4985608273b010fbcc57af51e3db89430f1115493d",
+    "evidence/PROD-GESTURE/2026-12-30-s4/linux-tests.log": "a8ac0bb6c86d4d132219c17064e1458e91de3656673462e71b979c3cc0c85365",
+    "evidence/PROD-GESTURE/2026-12-30-s4/mania60-summary.json": "8e89ddb97d85e46600ab6a45ee8dc88ce17b97df5ec28ad8caa3fbc254ca808e",
+    "evidence/PROD-GESTURE/2026-12-30-s4/mania60.json": "52a82c2cc315b9096351972c2579cbff6905e7d32c4010e8bab99dc1d7742fa7",
+    "evidence/PROD-GESTURE/2026-12-30-s4/mania60.replay": "75d97bd0eab7a76ddc0159d6ca36d7b5255027342f77a383e871e1cdc4bde99e",
+    "evidence/PROD-GESTURE/2026-12-30-s4/matrix-layout.json": "2e98e29f613dda89835b62ef55f7124206bfefde49a7ab3fa81756e5681d8b3a",
+    "evidence/PROD-GESTURE/2026-12-30-s4/matrix.py": "4f57a245ca3896684cce34c57414bec3edda9efa46741375643f1635cf454544",
+    "evidence/PROD-GESTURE/2026-12-30-s4/off120-summary.json": "0fae876b60f80e7a49daa7dcafbe0e3f8592269d75d0eaf51338e9f0c88ba9ca",
+    "evidence/PROD-GESTURE/2026-12-30-s4/off120.json": "5458cc6789dffca5474ec391167be0d51caba9fe9673ca20cbc564ef7dd5c7fe",
+    "evidence/PROD-GESTURE/2026-12-30-s4/off120.replay": "841f30a74a0ace9cfa0f7af45d8f46311eac25abea84684c082afd919abd6f3e",
+    "evidence/PROD-GESTURE/2026-12-30-s4/projection.json": "f1932e0afceb2389ff33d25e79d663b993f35586f8e598f368cefce562ccb198",
+    "evidence/PROD-GESTURE/2026-12-30-s4/ref60-summary.json": "d0d5040e28afb760383e7e6c0cc1d5c349e882d45542bee98abb9ca245059b06",
+    "evidence/PROD-GESTURE/2026-12-30-s4/ref60.json": "f8957844f18db2aeca478fcf9a381943dba3264d4eddc2defef8f0700a0a18c9",
+    "evidence/PROD-GESTURE/2026-12-30-s4/ref60.replay": "7d837f78a8ebf20c918cee6182867fc45f00c608514e331f0b84dbf094767e1e",
+    "evidence/PROD-GESTURE/2026-12-30-s4/Release-rt.log": "34970d811a254b535832ab502d3c41df93f769ee56264a25ce0e909e295f2e88",
+    "evidence/PROD-GESTURE/2026-12-30-s4/Release-tests.log": "decab2987d5ea88c494f9979044297a556a1bbdeb35250dd4da11ded4601269a",
+    "evidence/PROD-GESTURE/2026-12-30-s4/replayed-metrics.json": "5566a1a768bde21b8ea5fba60dfc2ce21b05fcb9bfbe02a28ea06673380f3023",
+    "evidence/PROD-GESTURE/2026-12-30-s4/replayed-result.json": "36a799d9a9982e4cfe7e151245ce1bc7c68a65e7c9d0319930b3e226e58abb9f",
+    "evidence/PROD-GESTURE/2026-12-30-s4/replayed.replay": "e72ba1d71d92fda7015f4c23d1001187a12cf5176436369ee4dde0b996652af1",
+    "evidence/PROD-GESTURE/2026-12-30-s4/standard.log": "4f432ac9c3467499c095f9332a3937fc233d658e35d5ff338adb1611bc4136bc",
+    "evidence/PROD-GESTURE/2026-12-30-s4/summary.json": "c43861c65c9adf4d705c19bbccc8fd63ade2a20da8e7df74ff3532634ed62a0e",
+    "evidence/PROD-GESTURE/2026-12-30-s4/transfer-device.log": "c3cf3dd5efea85f2ee408c01ccb238d99cf9ed8d25d545c86a367c0619c666ce",
+    "evidence/PROD-GESTURE/2026-12-30-s4/transfer-host.log": "4f5350ad39e6f36f57915c6b6b887fe41abe899cf4bb41715c9dfeb44344634c",
+    "evidence/PROD-GESTURE/2026-12-30-s4/transfer.json": "a66064dc656d7dffd5fb905ccf9cf8b5f3bfde2fd6cd35a4374ad42d968d5d29",
+    "evidence/PROD-GESTURE/2026-12-30-s4/transfer.py": "51c0c57b574d380ec32a8c820b5ddc931623caae47c8e8dacbffb604cd90dd2d",
+    "evidence/PROD-GESTURE/2026-12-30-s4/transfer.replay": "a29a649b0e812bbb4009c1e9070fb9ebc67516f0e7f384fef84b59e307c4a397"
+  }
+}

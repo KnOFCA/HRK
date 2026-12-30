@@ -1,0 +1,42 @@
+[
+  {
+    "run": "human-1798614725916",
+    "answers": [
+      "移动和显示速度过快导致看不清"
+    ],
+    "score": {
+      "miss": 8,
+      "perfect": 0,
+      "value": "0"
+    },
+    "accepted": "298",
+    "rejected": "0"
+  },
+  {
+    "run": "human-1798614884599",
+    "answers": [
+      "可以看清判定",
+      "第一条显示perfect，交叉后miss"
+    ],
+    "score": {
+      "miss": 6,
+      "perfect": 2,
+      "value": "200"
+    },
+    "accepted": "334",
+    "rejected": "0"
+  },
+  {
+    "run": "human-1798615022014",
+    "answers": [
+      "左触点进行移动，对象一交叉前可以跟踪，交叉后丢失"
+    ],
+    "score": {
+      "miss": 8,
+      "perfect": 0,
+      "value": "0"
+    },
+    "accepted": "313",
+    "rejected": "0"
+  }
+]

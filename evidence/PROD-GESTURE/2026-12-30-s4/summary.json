@@ -1,0 +1,139 @@
+{
+  "device": "DAL-W20",
+  "os": "OpenHarmony-7.0.0.130",
+  "origin": "automated only",
+  "physicalResolution": [
+    3036,
+    1952
+  ],
+  "performance": [
+    {
+      "module": "dense",
+      "run": "baseline-on-60-1798598648736",
+      "actualHz": [
+        "60",
+        "60",
+        "60",
+        "60"
+      ],
+      "perfect": 96,
+      "minimumFps": 59,
+      "p95": 16.6412,
+      "maxGap": 34.1265
+    },
+    {
+      "module": "arc60",
+      "run": "baseline-off-60-1798598723332",
+      "actualHz": [
+        "60",
+        "60",
+        "60",
+        "60"
+      ],
+      "perfect": 38,
+      "minimumFps": 59,
+      "p95": 16.6378,
+      "maxGap": 33.2598
+    },
+    {
+      "module": "mania60",
+      "run": "baseline-off-60-1798598796254",
+      "actualHz": [
+        "60",
+        "60",
+        "60",
+        "60"
+      ],
+      "perfect": 1008,
+      "minimumFps": 59,
+      "p95": 16.637,
+      "maxGap": 33.2586
+    },
+    {
+      "module": "ref60",
+      "run": "baseline-off-60-1798598869499",
+      "actualHz": [
+        "60",
+        "60",
+        "60",
+        "60"
+      ],
+      "perfect": 124,
+      "minimumFps": 59,
+      "p95": 16.6336,
+      "maxGap": 33.2512
+    },
+    {
+      "module": "off120",
+      "run": "baseline-off-120-1798598942625",
+      "actualHz": [
+        "60",
+        "60",
+        "60",
+        "60"
+      ],
+      "perfect": 96,
+      "minimumFps": 59,
+      "p95": 16.6382,
+      "maxGap": 33.2481
+    }
+  ],
+  "injected": [
+    {
+      "run": "injected-1798599059661",
+      "perfect": 2,
+      "miss": 6,
+      "hitIds": [
+        7,
+        8
+      ],
+      "repeats": 100,
+      "matrix": [
+        "30 Hz x 100 PASS",
+        "60 Hz x 100 PASS",
+        "90 Hz x 100 PASS",
+        "120 Hz x 100 PASS"
+      ]
+    },
+    {
+      "run": "injected-1798613874846",
+      "perfect": 4,
+      "miss": 4,
+      "hitIds": [
+        3,
+        6,
+        7,
+        8
+      ],
+      "repeats": 100,
+      "matrix": [
+        "30 Hz x 100 PASS",
+        "60 Hz x 100 PASS",
+        "90 Hz x 100 PASS",
+        "120 Hz x 100 PASS"
+      ]
+    },
+    {
+      "run": "injected-1798613905994",
+      "perfect": 4,
+      "miss": 4,
+      "hitIds": [
+        1,
+        2,
+        7,
+        8
+      ],
+      "repeats": 100,
+      "matrix": [
+        "30 Hz x 100 PASS",
+        "60 Hz x 100 PASS",
+        "90 Hz x 100 PASS",
+        "120 Hz x 100 PASS"
+      ]
+    }
+  ],
+  "human": "Deferred by user",
+  "status": "BLOCKED",
+  "matrix": "transfer.replay / 30,60,90,120 x 100 each on Windows and signed Harmony test HAP",
+  "peakSamplePssKB": 136443
+}

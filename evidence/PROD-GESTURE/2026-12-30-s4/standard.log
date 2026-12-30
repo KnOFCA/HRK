@@ -1,0 +1,19 @@
+force stop process successfully.
+[Info]App install path:D:\Source\harmonyOSAPP\HRK\src\app\harmony\entry\build\default\outputs\default\entry-default-signed.hap msg:install bundle successfully. 
+AppMod finish
+start ability successfully.
+ref ['Harmony Rhythm Kernel', 'v0.1.3 · ReferenceGame', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 0 · 迟到 0 · 溢出 0', '就绪 · 音符到达横线时点击对应位置', 'Native: Ok']
+mania ['Harmony Rhythm Kernel', 'v0.1.4fix · Mania · 4 轨', '真人 Play', '从左到右 1–4 轨 · 青色到白线点按，紫色按住，金色尾端到线松手', '120 BPM · 预备 2 拍 → 按住第 1、3 轨 → 点第 2 轨 → 同放 → 点第 4 轨 → 空 2 拍', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 0 · 迟到 0 · 溢出 0', '就绪 · 青色点按，紫色按住，金色尾端到线时松开', 'Native: Ok']
+arc ['Harmony Rhythm Kernel', 'v0.2.0 · Arc', '真人 Play · 先单指，再双指交叉', '外框收至白色判定线时按下，跟随十字移动，交叉不换手。到金线松开。', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 0 · 迟到 0 · 溢出 0', '就绪 · 实框与分段框区分两指，顶部 ＋ 命中，－ 失误', 'Native: Ok']
+gesture ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '真人 Play · 跟随滑条 → 顺箭甩动 → 滑过空心环', '外圈收拢时按下，跟随十字，到终点松开。换手先按新指再松旧指。', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 0 · 迟到 0 · 溢出 0', '就绪 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+auto ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '演示 AutoPlay · 跟随滑条 → 顺箭甩动 → 滑过空心环', '外圈收拢时按下，跟随十字，到终点松开。换手先按新指再松旧指。', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 0 · 迟到 0 · 溢出 0', '就绪 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+paused ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '演示 AutoPlay · 跟随滑条 → 顺箭甩动 → 滑过空心环', '外圈收拢时按下，跟随十字，到终点松开。换手先按新指再松旧指。', '1.265 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 10 · 迟到 0 · 溢出 0', '已暂停 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+rebuilt ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '演示 AutoPlay · 跟随滑条 → 顺箭甩动 → 滑过空心环', '外圈收拢时按下，跟随十字，到终点松开。换手先按新指再松旧指。', '1.265 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 10 · 迟到 0 · 溢出 0', '已暂停 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+resized ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '演示 AutoPlay · 跟随滑条 → 顺箭甩动 → 滑过空心环', '外圈收拢时按下，跟随十字，到终点松开。换手先按新指再松旧指。', '1.265 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 10 · 迟到 0 · 溢出 0', '已暂停 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+finished ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '演示 AutoPlay · 跟随滑条 → 顺箭甩动 → 滑过空心环', '对象 1 · PERFECT · 命中', '8.000 s', 'PERFECT 8', 'MISS 0', 'Score 800', 'FPS 60 · 输入 52 · 迟到 0 · 溢出 0', '已结束 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+second ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '演示 AutoPlay · 跟随滑条 → 顺箭甩动 → 滑过空心环', '对象 2 · PERFECT · 命中', '8.000 s', 'PERFECT 8', 'MISS 0', 'Score 800', 'FPS 60 · 输入 52 · 迟到 0 · 溢出 0', '已结束 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+third ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '演示 AutoPlay · 跟随滑条 → 顺箭甩动 → 滑过空心环', '对象 3 · PERFECT · 命中', '8.000 s', 'PERFECT 8', 'MISS 0', 'Score 800', 'FPS 60 · 输入 52 · 迟到 0 · 溢出 0', '已结束 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+{"score": 800, "perfect": 8, "miss": 0, "judgmentCount": 8}
+replayed ['Harmony Rhythm Kernel', 'v0.3.0 · Gesture', '回放 Replay · 跟随滑条 → 顺箭甩动 → 滑过空心环', '对象 1 · PERFECT · 命中', '8.000 s', 'PERFECT 8', 'MISS 0', 'Score 800', 'FPS 60 · 输入 52 · 迟到 0 · 溢出 0', '已结束 · 实心标记跟随持有指，交叉不换手', 'Native: Ok']
+{"score": 800, "perfect": 8, "miss": 0, "judgmentCount": 8}
+back ['Harmony Rhythm Kernel', 'v0.1.3 · ReferenceGame', '0.000 s', 'PERFECT 0', 'MISS 0', 'Score 0', 'FPS 60 · 输入 0 · 迟到 0 · 溢出 0', '就绪 · 音符到达横线时点击对应位置', 'Native: Ok']

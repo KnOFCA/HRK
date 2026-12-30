@@ -9,10 +9,10 @@
 int main(int argc,char** argv){
   using namespace hrk;
   try{
-    const bool scene=argc==6 && std::string(argv[1])=="--scene" && std::string(argv[2])=="arc";
+    const bool scene=argc==6 && std::string(argv[1])=="--scene" && (std::string(argv[2])=="arc" || std::string(argv[2])=="gesture");
     const bool autoMode=scene || (argc==5 && std::string(argv[1])=="--auto");
     const bool explicitReplay=argc==6 && std::string(argv[1])=="--replay";
-    if(argc!=4 && !autoMode && !explicitReplay){std::cerr<<"Usage: hrk_headless chart.json audio.wav input.replay | --auto game chart.json audio.wav | --replay game chart.json audio.wav input.replay | --scene arc chart.json audio.wav timeMs\n";return 2;}
+    if(argc!=4 && !autoMode && !explicitReplay){std::cerr<<"Usage: hrk_headless chart.json audio.wav input.replay | --auto game chart.json audio.wav | --replay game chart.json audio.wav input.replay | --scene arc|gesture chart.json audio.wav timeMs\n";return 2;}
     NativeFileSystem fs;
     FakeAudioBackend audio;
     Composition app(audio);

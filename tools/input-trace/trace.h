@@ -520,24 +520,25 @@ inline void schema(const Json &r, bool extended = false, bool timing = false, bo
            "TraceInvalidValue", "Invalid refresh rate", r, "actualRefreshHz");
     const auto &c = r.at("captureConfig");
     insist((extended ? p.at("policyVersion").str()==c.at("policy").str()
-                     : !oneOf(p.at("policyVersion"),"v0.1.2-runtime v0.1.3-timing v0.1.4-mania v0.2.0-arc")),
+                     : !oneOf(p.at("policyVersion"),"v0.1.2-runtime v0.1.3-timing v0.1.4-mania v0.2.0-arc v0.3.0-gesture")),
            "TraceUnsupportedVersion", "Mixed runtime policies", r);
     insist(extended || c.at("policy").value == "v0.1.0-observe" ||
                c.at("policy").value == "v0.1.1-reorder",
            "TraceUnsupportedVersion", "Unknown input policy", r, "policy");
+    const bool hand=c.at("policy").str()=="v0.3.0-gesture";
     const bool spatial=c.at("policy").str()=="v0.2.0-arc";
-    const bool modulePolicy=spatial || c.at("policy").str()=="v0.1.4-mania";
+    const bool modulePolicy=hand || spatial || c.at("policy").str()=="v0.1.4-mania";
     keys(c,
          std::string(
              "enabled platformCapacity sessionCapacity slotBytes "
              "memoryBudgetBytes hostClock timeUnit inputDeliveryGrace policy") +
              (extended ? " stallTimeoutNs" : "") +
              (timing ? " inputOffsetMs visualOffsetMs previewEnabled" : "") +
-             (spatial ? " arc" : modulePolicy ? " mania" : ""));
+             (hand ? " gesture" : spatial ? " arc" : modulePolicy ? " mania" : ""));
     if(modulePolicy){
-      const auto& m=c.at(spatial ? "arc" : "mania");
+      const auto& m=c.at(hand ? "gesture" : spatial ? "arc" : "mania");
       keys(m,"gameId ruleVersion replayVersion chartHash");
-      insist(uintValue(m.at("gameId"),true)==(spatial ? 3u : 2u) && uintValue(m.at("ruleVersion"),true)==1 &&
+      insist(uintValue(m.at("gameId"),true)==(hand ? 4u : spatial ? 3u : 2u) && uintValue(m.at("ruleVersion"),true)==1 &&
              uintValue(m.at("replayVersion"),true)==2,"TraceInvalidValue","Invalid module identity",r);
       uintValue(m.at("chartHash"));
     }
@@ -699,7 +700,7 @@ inline void validateTrace(const Records &records) {
   insist(records.size() >= 2, "TraceIncomplete", "Missing header/summary");
   insist(records.front().at("kind").value=="header","TraceIncomplete","Missing header");
   const auto& config=records.front().at("captureConfig");
-  const bool multi=config.at("policy").str()=="v0.2.0-arc" || config.at("policy").str()=="v0.1.4-mania";
+  const bool multi=config.at("policy").str()=="v0.3.0-gesture" || config.at("policy").str()=="v0.2.0-arc" || config.at("policy").str()=="v0.1.4-mania";
   const bool timing=multi || config.at("policy").str()=="v0.1.3-timing";
   const bool extended=timing || config.at("policy").value=="v0.1.2-runtime";
   std::set<std::string> hints, results, dropped, failures;

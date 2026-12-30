@@ -14,6 +14,8 @@ v0.1.0 已完成实现与本轮验收（Accepted，未对外发布）：主机 9
 
 [v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](specs/product/arc-reference/spec.md)已通过 S4 主机与真机验收。停止当前局后可按 Reference → Mania → Arc 切换。[S5 已签收归档](specs/product/arc-reference/validation.md)，未发布。见[任务计划](specs/product/arc-reference/tasks.md)和[路线图](docs/ROADMAP.md)。
 
+当前迭代 [v0.3.0 Slide、Flick、Trace 与多指换手](specs/product/gesture-reference/spec.md)已增加第四个手势参考模块。已完成 [S5 阶段签收](docs/acceptance/v0.3.0.md)。AC-006 真人辨识仍阻塞产品验收，未发布。见[任务计划](specs/product/gesture-reference/tasks.md)。
+
 在仓库根目录运行四轨示例（Windows Release 构建）
 
 ```powershell

@@ -1,0 +1,109 @@
+{
+  "2026-12-30-s2": {
+    "manifestSha256": "c93953735a1e1af33b50eeb1097dabb03e1d9996ce0716e71ea1c7fd6fdf313e",
+    "checked": 20,
+    "matching": 9,
+    "archivedArtifactsVerified": 3,
+    "changedInputs": {
+      "specs/product/gesture-reference/spec.md": {
+        "recorded": "fbf85e9d21dd035cbaa7a2ae5c921f74e3b846a523cfed8f3aafa79d06848ac5",
+        "atS5Entry": "9cc04b7c4fa93a8d76c45374713d70409bd3a004a4ea4137090ec8d133431d4b"
+      },
+      "specs/product/gesture-reference/design.md": {
+        "recorded": "22f13b7192c6fcee787850c79539a15da98f0dadeb26e36bfb7e7ab89f816696",
+        "atS5Entry": "95aba623004d775d486f21bd3d4a5d2cc36d003d219a14cc0c1226f8f3b69cd7"
+      },
+      "specs/product/gesture-reference/test-plan.md": {
+        "recorded": "81e57ddca1a037cbf48366dd67e3aecdb69dd99efbab107fb0b586579fd2ad56",
+        "atS5Entry": "6d1923152d9f3c58df275f5365dce8660f58cb85f51a536aee1947fd2cdd8d00"
+      },
+      "CMakeLists.txt": {
+        "recorded": "e7559376a45f319caba210a21325ffb84ed4c3e478da586bc7c6d0d0bb1cff91",
+        "atS5Entry": "21c14a6e387008be599d0839674dc39bb60b0a5d2078548bbd62ce18900f67cb"
+      },
+      "src/app/composition.cpp": {
+        "recorded": "65a3d5fa1b4d9b62dbf5d6e98b6072d6516ac258a7a5648f7a9a72301c42bcb3",
+        "atS5Entry": "dcd7638e96a7636fc19e6c56be96ec3649451e76616df14ec74b3aac4af0545e"
+      },
+      "src/games/gesture/gesture.cpp": {
+        "recorded": "cfbe965307212fe503a9577b4430fdbe1344043e151af74c72c8221f769b6e02",
+        "atS5Entry": "24c0f93bd81cb5aa031408fb55518f309af9a88b8ba2b785a3655f49638fd2b2"
+      },
+      "tests/gesture_tests.cpp": {
+        "recorded": "df3ccf40380786bc081b49cd00955a4739fce014d4c80fe7060bb192a037d3de",
+        "atS5Entry": "a07282b8588141a6953364177cb2a50dfb6d738f343bf821bb9bfbb598025a80"
+      },
+      "build/host/Debug/hrk_gesture_tests.exe": {
+        "recorded": "72442a0ed5eee09ffd905fed38bdc38b09bfddbf08edd323c256afbddfa88fa2",
+        "atS5Entry": "ea551e32e5b184cd736e7061e155230b0be43725fc4c27946481714ad01ee587"
+      },
+      "build/host/Debug/hrk_headless.exe": {
+        "recorded": "29467a7c3668d5326cb6970d5d793bb04f6d90f9ad3afc2ee0ad3462cb82771e",
+        "atS5Entry": "6895c0af695f0134218fb74001146e75d5a358cd70168b17105bc1b2d7b00cc5"
+      },
+      "build/host/Release/hrk_gesture_tests.exe": {
+        "recorded": "d35174d5da8037bd50b2519923166c8fcb3655a34522424a1c04bf684e52c5cc",
+        "atS5Entry": "f7a344185aa85e225ee1f151edb12c2eceb967999b96a789967be4d6391cc7c3"
+      },
+      "build/host/Release/hrk_headless.exe": {
+        "recorded": "5b2a471c7a65ac30dc63d117031da1dfd2aa6a91890ee5a0fb22f5632696e226",
+        "atS5Entry": "f762880a11c50b1843d4e4cc0c404f47375007c43478dd8e3e7b0d77f343afc9"
+      }
+    }
+  },
+  "2026-12-30-s3": {
+    "manifestSha256": "d558e2de08452b3454ab6526044ac0348c1c8b52ff6e5bf8453c86ce3d3abab3",
+    "checked": 108,
+    "matching": 103,
+    "archivedArtifactsVerified": 9,
+    "changedInputs": {
+      "specs/product/gesture-reference/spec.md": {
+        "recorded": "a0bc64d9564de4325869217cf6fbc525e28846482bab6c6fa57464bc7f61e2e1",
+        "atS5Entry": "9cc04b7c4fa93a8d76c45374713d70409bd3a004a4ea4137090ec8d133431d4b"
+      },
+      "specs/product/gesture-reference/tasks.md": {
+        "recorded": "9e1f0663dd9818ff3fe12846b4f291ed7815efc22181f43326e9d62f6ccab9a2",
+        "atS5Entry": "60b5ae7e2cf01d4564a4e389df9fdb6dcf7887798c3172403cdb8f4d2dd5b921"
+      },
+      "specs/product/gesture-reference/validation.md": {
+        "recorded": "8402c568592cd4dc61380deb71139a533551521f7c454d456820efce2e420cf4",
+        "atS5Entry": "444548253467e1af6ef08b8fa2742143a7659a7707a9b6c3f89e2c1cc8200ec9"
+      },
+      "tests/gesture_tests.cpp": {
+        "recorded": "339873b9bf9717d2d05ec2d9a18b4bd6ce44615caeca3e99884b628538871d02",
+        "atS5Entry": "a07282b8588141a6953364177cb2a50dfb6d738f343bf821bb9bfbb598025a80"
+      },
+      "tests/replay_matrix.cpp": {
+        "recorded": "f99cbd32537467ba2713927c3f9f3661104f9c368eb4a7ec6d2de17e9d934856",
+        "atS5Entry": "00a4589f31b2cdd8a823850f7abd9ea8b744d56f5a037e1fb01bd75d2a389419"
+      }
+    }
+  },
+  "2026-12-30-s4": {
+    "manifestSha256": "924dbde4ba051eb81e52c8d593346a4ad517fb2616d4ceaffadbfb0472218f7b",
+    "checked": 72,
+    "matching": 69,
+    "archivedArtifactsVerified": 55,
+    "changedInputs": {
+      "specs/product/gesture-reference/spec.md": {
+        "recorded": "2a431471572a0c78a5f785251f6b119fd08bad24999da68f19b762c77244b06d",
+        "atS5Entry": "9cc04b7c4fa93a8d76c45374713d70409bd3a004a4ea4137090ec8d133431d4b"
+      },
+      "specs/product/gesture-reference/tasks.md": {
+        "recorded": "42e5195499511861877311efeaab1c54770d0bec0da8ec41dd73e2970ce5079f",
+        "atS5Entry": "60b5ae7e2cf01d4564a4e389df9fdb6dcf7887798c3172403cdb8f4d2dd5b921"
+      },
+      "specs/product/gesture-reference/validation.md": {
+        "recorded": "32bb4841f60636d60772bb95e1649549df154be8600bb8bc47eaea417128d051",
+        "atS5Entry": "444548253467e1af6ef08b8fa2742143a7659a7707a9b6c3f89e2c1cc8200ec9"
+      }
+    }
+  },
+  "2026-12-30-s4-human": {
+    "manifestSha256": "aafc3777688f93f43bb95b4abd268449ddee62702b6db22cc993a518304b7cba",
+    "checked": 22,
+    "matching": 22,
+    "archivedArtifactsVerified": 18,
+    "changedInputs": {}
+  }
+}

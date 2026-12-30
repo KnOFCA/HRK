@@ -1,5 +1,7 @@
 # 产品规格
 
+[HRK v0.3.0 手势参考模块](gesture-reference/spec.md)（PROD-GESTURE），见[任务计划](gesture-reference/tasks.md)。Approved / Approved / Complete / FAIL / NotAccepted。[S5 阶段签收与阻塞记录](../../docs/acceptance/v0.3.0.md)。
+
 [HRK v0.2.0 Arc 参考模块](arc-reference/spec.md)（PROD-ARC），见[任务计划](arc-reference/tasks.md)。Approved / Approved / Complete / PASS / Accepted（未发布）。
 
 [HRK v0.1.4fix Mania 真人可玩性与判定反馈](mania-feedback/spec.md)（PROD-MANIA-FEEDBACK），见[调查底稿](mania-feedback/investigation.md)及[任务计划](mania-feedback/tasks.md)。Approved / Approved / Complete / BLOCKED / NotAccepted。

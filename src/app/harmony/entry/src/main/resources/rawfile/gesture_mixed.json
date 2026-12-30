@@ -1,0 +1,75 @@
+{
+  "format": "hrk-gesture-1",
+  "notes": [
+    {
+      "type": "slide",
+      "points": [
+        {
+          "tMs": 1000,
+          "x": 2000,
+          "y": 5000
+        },
+        {
+          "tMs": 2000,
+          "x": 8000,
+          "y": 5000
+        }
+      ]
+    },
+    {
+      "type": "slide",
+      "points": [
+        {
+          "tMs": 1000,
+          "x": 8000,
+          "y": 5000
+        },
+        {
+          "tMs": 2000,
+          "x": 2000,
+          "y": 5000
+        }
+      ]
+    },
+    {
+      "type": "flick",
+      "tMs": 2500,
+      "x": 5000,
+      "y": 5000,
+      "direction": "left"
+    },
+    {
+      "type": "flick",
+      "tMs": 3000,
+      "x": 5000,
+      "y": 5000,
+      "direction": "right"
+    },
+    {
+      "type": "flick",
+      "tMs": 3500,
+      "x": 5000,
+      "y": 5000,
+      "direction": "up"
+    },
+    {
+      "type": "flick",
+      "tMs": 4000,
+      "x": 5000,
+      "y": 5000,
+      "direction": "down"
+    },
+    {
+      "type": "trace",
+      "tMs": 4500,
+      "x": 3000,
+      "y": 5000
+    },
+    {
+      "type": "trace",
+      "tMs": 4800,
+      "x": 7000,
+      "y": 5000
+    }
+  ]
+}

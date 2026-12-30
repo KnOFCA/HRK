@@ -27,7 +27,7 @@ protected:
     return true;
   }
   void expect(char c) { check(take(c)); }
-  std::string token() {
+  std::string token(size_t limit = 11) {
     expect('"');
     std::string value;
     while (peek() != '"') {
@@ -48,7 +48,7 @@ protected:
             check(false);
         }
       }
-      check(code >= 32 && code < 128 && value.size() < 11);
+      check(code >= 32 && code < 128 && value.size() < limit);
       value.push_back(static_cast<char>(code));
     }
     ++pos;

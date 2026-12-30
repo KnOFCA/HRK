@@ -23,10 +23,11 @@ def verify(trace):
     assert rows[0]['runId'] == run and summary['complete'] and summary['captureDropped']=='0'
     accepted = [r for r in rows if r.get('disposition')=='accepted']
     policy = rows[0]['captureConfig']['policy']
-    spatial = policy == 'v0.2.0-arc'
+    hand = policy == 'v0.3.0-gesture'
+    spatial = hand or policy == 'v0.2.0-arc'
     multi = spatial or policy == 'v0.1.4-mania'
-    module = 'arc' if spatial else 'mania'
-    chart = assets/('arc_motion.json' if spatial else 'mania_mixed.json' if multi else 'simple_sequence.json')
+    module = 'gesture' if hand else 'arc' if spatial else 'mania'
+    chart = assets/('gesture_mixed.json' if hand else 'arc_motion.json' if spatial else 'mania_mixed.json' if multi else 'simple_sequence.json')
     audio = assets/('mania_clicks.wav' if multi else 'short_test.wav')
     time_key = ('correctedSongTime' if multi or policy == 'v0.1.3-timing'
                 else 'mappedSongTime')

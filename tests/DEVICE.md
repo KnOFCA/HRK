@@ -2,7 +2,7 @@
 
 ## v0.2.0 Arc
 
-1. 普通包按停止、切换至 Mania、停止、切换至 Arc 进入练习。记录 XComponent 实际边界与校准。AutoPlay 双指阶段暂停，截图后重建画面并调整尺寸，核对十字与判定平面，然后恢复、检查逐项结算、保存、回放、切回 Reference。
+1. 普通包按停止、切换至 Mania、停止、切换至 Arc 进入练习。记录 XComponent 实际边界与校准。AutoPlay 双指阶段暂停，截图后重建画面并调整尺寸，核对十字与判定平面，然后恢复、检查逐项结算、保存、回放、经 Gesture 切回 Reference。
 2. 隔离采集包见[测试计划](../specs/product/arc-reference/test-plan.md)。真人与注入各自冷启动，保留同名 jsonl、json、replay。展示日志前询问持有路径、区分两指的方法及一次终态原因。不得用注入替代真人。
 3. 交叉注入使用实时布局中 XComponent 的宽高换算起点和终点。时间以 Session 接受值为准，保留未命中样例。核对原调度与四档回放。
 4. 分模块运行 60 秒性能包，核对 activeMode、帧桶、p95 和采集完整性。切换包前取回文件，结束恢复普通包。
@@ -79,3 +79,9 @@ build/host/Debug/hrk_headless.exe tests/data/charts/simple_sequence.json tests/d
 2. 同一打包命令加 `--injected`。用 `python tools/test-device-reliability.py --hdc $hd --scenario life` 执行生命周期操作。rate 请求高刷新率并注入双指滑动。cancel 在按住时切后台。要触发竞争手势，可另构建 `--injected --cancel-gesture` 包并执行 gesture。仅实际采集到的 CANCEL 计入覆盖。
 3. 另构建 `--baseline on`、`--baseline off`，分别配合 `--hz 60` 和 `--hz 120`。启动后自动准备 3 秒、播放并导出。运行中多次用 `& $hd shell hidumper -s RenderService -a screen` 保存 activeMode，对照 metrics 文件中的实际帧数、60 个桶、p95 和最大间隔。保留未达到目标刷新的结果。AutoPlay 基线只用于性能，不能作为 Play 原始输入夹具。
 4. 用 `& $hd file recv -b com.hrk.reference /data/storage/el2/base/haps/entry/files build/device` 收回文件。按 runId 选取 Play 文件，运行 `python tools/check-device-traces.py <trace.jsonl> ...`。同名 .replay 和 .json 必须在相同目录。逐轮保存 .verified.json，再核查阶段、残余拒绝、清理和 EOF pending。设备脚本不会自动确认人工操作。
+
+## v0.3.0 Gesture
+
+1. 普通包依次停止并切换到 Mania、Arc、Gesture。记录校准、设备方向和 XComponent 实际尺寸。先用 AutoPlay 确认双轨交叉、左/右/上/下箭头和两个滑过环，结算应为 8 PERFECT、800 分。暂停、调整视口、恢复，再检查保存和 Replay。
+2. 真人 Play 在 1～2 秒跟随滑条。单独练习第一轨，在交叉附近先按新指再松旧指，左右手分别接管。另录双轨不换手。收集方向、接管手及一个终态的原始回答后再查看记录。无有效换手需补采。
+3. 在 tools/harmony/build-input-capture.py 中选择 --gesture。真人不加注入参数，注入用 --injected，性能包用 --baseline on 或 off。按既有流程保存同名 jsonl、json、replay、视口与实际刷新率证据。真机采集与主机合成分开报告。

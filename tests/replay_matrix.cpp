@@ -2,6 +2,7 @@
 #include "games/reference/reference.h"
 #include "games/mania/mania.h"
 #include "games/arc/arc.h"
+#include "games/gesture/gesture.h"
 #include "kernel/audio/audio.h"
 #include "kernel/gameplay/session.h"
 #include "platform/headless/headless.h"
@@ -10,15 +11,17 @@
 int main(int argc, char **argv) {
   using namespace hrk;
   using namespace tracecli;
-  const bool spatial=argc==6 && std::string(argv[5])=="arc";
+  const bool hand=argc==6 && std::string(argv[5])=="gesture";
+  const bool spatial=hand || (argc==6 && std::string(argv[5])=="arc");
   const bool multi = spatial || (argc == 6 && std::string(argv[5]) == "mania");
   if (argc != 5 && !multi)
     return 2;
   try {
     reference::ReferenceGame original;
     mania::ManiaGame alternate;
-    arc::ArcGame continuous;
-    IGameModule &game = spatial ? static_cast<IGameModule&>(continuous) : multi ? static_cast<IGameModule &>(alternate) : original;
+    gesture::GestureGame mixed;
+  arc::ArcGame continuous;
+    IGameModule &game = hand ? static_cast<IGameModule&>(mixed) : spatial ? static_cast<IGameModule&>(continuous) : multi ? static_cast<IGameModule &>(alternate) : original;
     auto chart = game.createChartLoader()->load(readFile(argv[1]));
     const auto wav = readFile(argv[2]), bytes = readFile(argv[3]);
     const auto pcm = decodeWav({wav.begin(), wav.end()});

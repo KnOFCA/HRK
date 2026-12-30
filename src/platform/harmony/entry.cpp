@@ -72,7 +72,8 @@ struct State {
    }
  }
  FrameCapture capture;HarmonyFrameScheduler scheduler;
- MonotonicClock progressClock;Composition app{audio, &progressClock};
+ MonotonicClock progressClock;bool spatial()const{return app.descriptor().id==3 || app.descriptor().id==4;}
+ Composition app{audio, &progressClock};
  uint64_t surfaceCreates=0,surfaceDestroys=0,surfaceResizes=0;OH_NativeXComponent* component=nullptr;Error lastError=Error::Ok;std::atomic<uint64_t> skippedFrames{0};
  State(){input.setTrace(&app.inputTrace());render.setTrace(&app.inputTrace());}
 
@@ -82,7 +83,7 @@ struct State {
        endTrial(false);
      else return Error::InvalidState;
    }
-   if(app.descriptor().id==3 && (op==TraceOperation::Start || op==TraceOperation::Resume) &&
+   if(spatial() && (op==TraceOperation::Start || op==TraceOperation::Resume) &&
       (!component || !render.supportsTriangles()))return lastError=Error::BackendFailure;
    lastError = runControl(app.session(), input, op, monotonicNow(), target, [&] {
      if (op == TraceOperation::SurfaceDestroy) {
@@ -116,9 +117,9 @@ void frame(OH_NativeXComponent*,uint64_t timestamp,uint64_t){
    const auto error=s.update(&v.input.queue());
    if(error!=Error::Ok)v.lastError=error;
  }
- if(v.app.descriptor().id==3 && (!v.component || !v.render.width() || !v.render.height()))return;
+ if(v.spatial() && (!v.component || !v.render.width() || !v.render.height()))return;
  const auto draw=s.render(v.render,static_cast<TimeNs>(timestamp),&v.render.submission);
- if(v.app.descriptor().id==3 && draw!=Error::Ok){
+ if(v.spatial() && draw!=Error::Ok){
    if(s.state()!=SessionState::Finished){s.stop();v.input.clear();}
    if(v.app.inputTrace().active())v.app.inputTrace().issue(CaptureError::TraceIncomplete);
    v.lastError=draw;
@@ -135,7 +136,7 @@ void created(OH_NativeXComponent* component,void* window){
 void changed(OH_NativeXComponent* component,void* window){auto& v=state();std::lock_guard<std::mutex> guard(v.control);ControlObservation observe(v.app.session(),TraceOperation::SurfaceResize);++v.surfaceResizes;uint64_t w=0,h=0;if(OH_NativeXComponent_GetXComponentSize(component,window,&w,&h)!=OH_NATIVEXCOMPONENT_RESULT_SUCCESS){
    w=h=0;observe.result=v.lastError=Error::BackendFailure;
  }
- if(v.app.descriptor().id==3){
+ if(v.spatial()){
    v.input.clear();
    if((!w || !h) && v.app.session().state()==SessionState::Playing)v.dispatch(TraceOperation::Pause);
  }
@@ -149,7 +150,7 @@ void destroyed(OH_NativeXComponent* component,void*) {
 void touched(OH_NativeXComponent* c,void* w){
  auto& v=state();
  std::lock_guard<std::mutex> guard(v.control);
- if(!v.trying && v.app.descriptor().id==3){
+ if(!v.trying && v.spatial()){
    if(c==v.component && v.render.supportsTriangles())v.input.touch(c,w,v.render.width(),v.render.height());
  }else (v.trying.load()?v.trialInput:v.input).touch(c,w);
 }
@@ -209,7 +210,7 @@ napi_value initialize(napi_env env,napi_callback_info info){
   auto chart=readString(env,args[0]);auto bytes=readBuffer(env,args[1]);auto replay=readBuffer(env,args[3]);int32_t mode=0;require(napi_get_value_int32(env,args[2],&mode)==napi_ok && mode>=0 && mode<=2,Error::InvalidArgument);
   auto& v=state();std::lock_guard<std::mutex> guard(v.control);
   if(v.trying)return string(env,"InvalidState");
-  ControlObservation observe(v.app.session(),TraceOperation::Load);v.app.session().stop();v.input.clear();v.lastError=v.app.descriptor().id==3 && !v.render.supportsTriangles()?Error::BackendFailure:v.app.load(chart,bytes,static_cast<RuntimeMode>(mode),replay);
+  ControlObservation observe(v.app.session(),TraceOperation::Load);v.app.session().stop();v.input.clear();v.lastError=v.spatial() && !v.render.supportsTriangles()?Error::BackendFailure:v.app.load(chart,bytes,static_cast<RuntimeMode>(mode),replay);
   if(v.lastError==Error::Ok)v.app.session().showFeedback(enabled);
   observe.result=v.lastError;return string(env,errorName(v.lastError));
  }catch(const std::exception& e){return string(env,e.what());}
@@ -251,7 +252,7 @@ napi_value exportReplay(napi_env env,napi_callback_info){
 napi_value resultText(napi_env env,State& v){
  auto& s=v.app.session();auto score=s.score();
  std::ostringstream out;out<<"{";
- if(v.app.descriptor().id==3){
+ if(v.spatial()){
    out<<"\"reasons\":[";
    for(size_t i=0;i<s.judgments().size();++i){if(i)out<<',';out<<'"'<<s.feedbackPage(i)<<'"';}
    out<<"],";
@@ -287,13 +288,13 @@ napi_value feedbackPage(napi_env env,napi_callback_info info){
   auto& v=state();std::lock_guard<std::mutex> guard(v.control);
   auto& s=v.app.session();
   if(s.state()!=SessionState::Finished || !s.feedback())return string(env,"");
-  if(v.app.descriptor().id==3 && index<s.judgments().size()){
+  if(v.spatial() && index<s.judgments().size()){
     auto j=s.judgments()[index];
     const auto code=s.feedbackPage(index);
-    const char* reason=code=="Hit"?"跟踪完成":code=="StartTimeout"?"错过起点":
+    const char* reason=code=="InsufficientGesture"?"甩动距离或方向不足":code=="Hit"?(v.app.descriptor().id==4?"命中":"跟踪完成"):code=="StartTimeout"?"错过起点":
       code=="TrackingLost"?"偏离轨迹":code=="EarlyUp"?"提前松开":code=="OffTarget"?"松开位置偏离":
       code=="Cancel"?"触摸取消":code=="EndTimeout"?"未及时松开":"操作中断";
-    return string(env,"轨迹 "+std::to_string(j.entity)+(j.type==1?" · PERFECT · ":" · MISS · ")+reason);
+    return string(env,(v.app.descriptor().id==4?"对象 ":"轨迹 ")+std::to_string(j.entity)+(j.type==1?" · PERFECT · ":" · MISS · ")+reason);
   }
   return string(env,s.feedbackPage(index));
  }catch(const std::exception&){return string(env,"判定反馈不可用");}

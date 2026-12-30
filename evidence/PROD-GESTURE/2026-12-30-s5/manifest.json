@@ -1,0 +1,61 @@
+{
+  "feature_id": "PROD-GESTURE",
+  "run_id": "2026-12-30-s5",
+  "recorded_at": "2026-12-30T15:23:39.260025+08:00",
+  "baseline": "a14c867a12cf56ec28848ac01b3c5433161d1805",
+  "specification_revision": "a37e5cf0bb6a5bb8aee65201f87d36d6632e653e0914651c30960f9615735117",
+  "design_revision": "c09d42a168be16fdbd0793b4926b6b852c8c38637165f77874602cb21ff4c187",
+  "implementation_revision": "sha256:53d78511971c42b4f00adc55a5724adabdfc6c6c33d76b0c4c1891192071c516",
+  "validator_revision": "f7b2b9ada95b46699dda38ada73c442503b10e67b7d2d61773311dd2924000cf",
+  "authorization": "保留AC006的阻塞记录，然后推进到S5阶段",
+  "validation_status": "FAIL",
+  "release_status": "NotAccepted",
+  "open_blockers": [
+    "PROD-GESTURE-AC-006"
+  ],
+  "sha256": {
+    "evidence/PROD-GESTURE/2026-12-30-s2/manifest.json": "c93953735a1e1af33b50eeb1097dabb03e1d9996ce0716e71ea1c7fd6fdf313e",
+    "evidence/PROD-GESTURE/2026-12-30-s3/manifest.json": "d558e2de08452b3454ab6526044ac0348c1c8b52ff6e5bf8453c86ce3d3abab3",
+    "evidence/PROD-GESTURE/2026-12-30-s4/manifest.json": "924dbde4ba051eb81e52c8d593346a4ad517fb2616d4ceaffadbfb0472218f7b",
+    "evidence/PROD-GESTURE/2026-12-30-s4-human/manifest.json": "aafc3777688f93f43bb95b4abd268449ddee62702b6db22cc993a518304b7cba",
+    "specs/product/gesture-reference/design.md": "c09d42a168be16fdbd0793b4926b6b852c8c38637165f77874602cb21ff4c187",
+    "specs/product/gesture-reference/spec.md": "a37e5cf0bb6a5bb8aee65201f87d36d6632e653e0914651c30960f9615735117",
+    "specs/product/gesture-reference/tasks.md": "770c396891622eb31cf53196164f361abe6b2593ae2d2effb7da92b603ada59e",
+    "specs/product/gesture-reference/test-plan.md": "985852c32b2b9fd4079b5b969bb47b623d48f34d76f2b1b9e1f5522df38ae5a4",
+    "specs/product/gesture-reference/validation.md": "26d84c623e74819e9c3ea606e4cbea565193bef7c9762cd32c59f1eba89e3972",
+    "docs/acceptance/v0.3.0.md": "13a6839a43f42606d5f7d02e3ab7cf40c2ea6315b33bb38bb9d3ec23ead8bc29",
+    "docs/changes/CHANGELOG.md": "c019533e1c65e9ee8959d3f8d322744997d8362a9b0d20a40dbe00ec7babc351",
+    "docs/ROADMAP.md": "103e6578ce2bfaab5ebf8413bd9567abe71301914f2779dae5ef29fdcbc17983",
+    "README.md": "85d5ed5004a659721e9616db1c0e7821f71801611a999a2ab32e6034f8f57b6b",
+    "TASKS.md": "c30991a565c00ad20035e4a5dd71999597ec2fb31264793163cd2a8f864e9d91",
+    "SPEC.md": "e52d70e1b1e56eecf210e3277590e5ce1b315fd3ac60a5c491684ea3f1c4d4ae",
+    "VALIDATION.md": "0725d76e911998f81134b07d6062dae3879a544d03d56069e3389a3410c0e7fd",
+    "specs/README.md": "cf015b23e45122652b9cdc3737deff9636fb6871322c531cd093f72e34529507",
+    "specs/product/README.md": "e5512d0513b11a3eb3c1723f8826dfcdab1cb86590b9c4c5507cfee265b71701",
+    "tools/sdd/check.sh": "f7b2b9ada95b46699dda38ada73c442503b10e67b7d2d61773311dd2924000cf",
+    "tools/sdd/check-provenance.mjs": "bfe4efb35630f292a1ce7fd458ae3bd37f6e4305424732953d8b9011a3ec640e",
+    "evidence/PROD-GESTURE/2026-12-30-s5/s4-spec.md.gz": "b058c447dbd769b4b6afa9ba0f0d967ec846aff7bfda59dcefb3fab2e3ef4d4d",
+    "evidence/PROD-GESTURE/2026-12-30-s5/s4-tasks.md.gz": "091a884e768fd18bd45d6a1ee3bf99642c27a9caaaa3eb957aac391555a468d8",
+    "evidence/PROD-GESTURE/2026-12-30-s5/s4-validation.md.gz": "0eadbbb6a64e1dcc14ce40781183cf4fbc6d09caeeb07c3097450d40c91140ca",
+    "evidence/PROD-GESTURE/2026-12-30-s5/verification.json": "e2c0b353837263b597a6a838bf54c2bdd8ee095ea3c1bee36c968708721e83d5",
+    "evidence/PROD-GESTURE/2026-12-30-s5/inputs.json": "6a0b124c211d17c82575df939facbdd4499bcc2a616468d22c2ea7d2b1736001",
+    "evidence/PROD-GESTURE/2026-12-30-s5/before-signoff.json.gz": "bdbc1f431f75826f94a341d7f0102060f478d66a44d296342ed331239684293b",
+    "evidence/PROD-GESTURE/2026-12-30-s5/original-design.md.gz": "3311407247a0c19047fc14386d72312699cdeafd93083ba93b4330695723c040",
+    "evidence/PROD-GESTURE/2026-12-30-s5/original-test-plan.md.gz": "ed8b61b4ceafa39cec793984872bdedffc29e478afb5bfb97784051061946688"
+  },
+  "stage_signoff": {
+    "stage": "S5",
+    "date": "2026-12-30",
+    "approver": "当前会话用户",
+    "evidence": "保留AC006阻塞项，批准S5阶段签收，完成后等待",
+    "scope": "阶段实现、验证证据及遗留问题清单，保留 PROD-GESTURE-AC-006"
+  },
+  "signed_at": "2026-12-30T15:25:40.295525+08:00",
+  "pre_commit_line_endings": {
+    "original_sha256": {
+      "specs/product/gesture-reference/design.md": "95aba623004d775d486f21bd3d4a5d2cc36d003d219a14cc0c1226f8f3b69cd7",
+      "specs/product/gesture-reference/test-plan.md": "6d1923152d9f3c58df275f5365dce8660f58cb85f51a536aee1947fd2cdd8d00"
+    },
+    "normalization": "LF per .gitattributes; original bytes in original-*.md.gz"
+  }
+}
