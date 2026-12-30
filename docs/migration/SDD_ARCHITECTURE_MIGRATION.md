@@ -26,6 +26,6 @@
 
 ## 验证与局限
 
-检查条件见 [TEST_PLAN](../../TEST_PLAN.md)，实际结果见 [VALIDATION](../../VALIDATION.md)。
+[迁移任务与验收条件](../archive/migration.md)记录当时的检查范围。[原件哈希](../archive/pre-reset/snapshot-hashes.json)可用于核对快照。以下状态仅指迁移当天。
 保留原规范的全部章节，但建议和示例尚待下一轮确定为可执行契约；产品维持 Draft / Pending，不宣称已通过完整规格审查。
 历史证据限制见 [archive](../archive/README.md)。

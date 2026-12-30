@@ -2,19 +2,13 @@
 
 C++17 音游内核原型：同一 ReferenceGame 通过接口组合 Headless 和 Harmony Backend。支持音频时钟、带时间戳的输入、BPM 时间轴、PERFECT/MISS、Play / Replay / AutoPlay 和跨帧率确定性重放。
 
-v0.1.0 已完成实现与本轮验收（Accepted，未对外发布）：主机 92 项自动化测试通过，125 个原验收用例中 124 PASS、1 个条件性 120 Hz 用例记为 UNSUPPORTED_DEVICE。已完成 DevEco 模拟器验收及最终安装包的非人工真机补测，真机 60 秒基线最低 55 FPS；证据及限制见 [验证记录](VALIDATION.md)。
+## 当前进度
 
-[v0.1.2 运行时可靠性与异常恢复](specs/product/runtime-reliability/spec.md)。已完成 TASK-001～008，主机与真机验收通过，已[签收归档](specs/product/runtime-reliability/validation.md)，未对外发布。覆盖主机故障注入、定位失败恢复、时钟健康监测、命令清理、生命周期错误传递和故障轨迹重放。见[任务计划](specs/product/runtime-reliability/tasks.md)与[后续路线](docs/ROADMAP.md)。
+[四个参考模块](specs/product/README.md)包括 ReferenceGame、Mania、Arc 和 Gesture。v0.2.0 是最近通过产品验收的版本。v0.3.0 已完成 S5 阶段签收，真人手势辨识未通过。v0.1.4fix 的反馈可读性另行复测。
 
-[v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md)已通过 [S4 主机与真机验证](specs/product/timing-calibration/validation.md)，已签收归档，未发布。
+[版本与证据](VALIDATION.md) · [复测与后续路线](docs/ROADMAP.md) · [变更记录](docs/changes/CHANGELOG.md) · [历史档案](docs/archive/README.md)
 
-[v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md)已通过主机和真机验证，S5 已签收归档，未发布。见[签收记录](specs/product/mania-reference/validation.md)、[任务计划](specs/product/mania-reference/tasks.md)和[路线图](docs/ROADMAP.md)。
-
-[v0.1.4fix Mania 真人可玩性与判定反馈](specs/product/mania-feedback/spec.md)已完成[两局全 MISS 调查](specs/product/mania-feedback/investigation.md)和真人对照。S5 已带阻塞项签收，反馈可读性仍待复测，整体验收 BLOCKED。
-
-[v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](specs/product/arc-reference/spec.md)已通过 S4 主机与真机验收。停止当前局后可按 Reference → Mania → Arc 切换。[S5 已签收归档](specs/product/arc-reference/validation.md)，未发布。见[任务计划](specs/product/arc-reference/tasks.md)和[路线图](docs/ROADMAP.md)。
-
-当前迭代 [v0.3.0 Slide、Flick、Trace 与多指换手](specs/product/gesture-reference/spec.md)已增加第四个手势参考模块。已完成 [S5 阶段签收](docs/acceptance/v0.3.0.md)。AC-006 真人辨识仍阻塞产品验收，未发布。见[任务计划](specs/product/gesture-reference/tasks.md)。
+## 四轨示例
 
 在仓库根目录运行四轨示例（Windows Release 构建）
 
@@ -49,17 +43,14 @@ python tools/harmony/harmony_build.py --project src/app/harmony --deveco "<DevEc
 
 ## 阅读入口
 
-[v0.1.1 输入可靠性](specs/product/input-reliability/spec.md) 已于 2026-12-27 签收。TASK-001～008 全部完成，AC-001～006 均通过。详见[签收记录](specs/product/input-reliability/validation.md)和[证据总清单](evidence/PROD-INPUT-RELIABILITY/2026-12-27-task008/manifest.json)。
-
 | 内容 | 文档 |
 |---|---|
+| C++ 内核开发 | [接入示例](docs/developer/README.md)、[会话与类型](docs/developer/session.md)、[扩展接口](docs/developer/extensions.md) |
 | 开发协议 | [AGENTS](AGENTS.md)、[agent](agent.md)、[贡献指南](CONTRIBUTING.md) |
 | 系统规格与架构 | [SPEC](SPEC.md)、[DESIGN](DESIGN.md) |
 | 任务与验证 | [TASKS](TASKS.md)、[TEST_PLAN](TEST_PLAN.md)、[VALIDATION](VALIDATION.md) |
 | v0.1.0 契约 | [功能规格](specs/product/rhythm-kernel/spec.md)、[原始 TC](specs/product/rhythm-kernel/acceptance.md) |
 | 工具链与设备验证 | [TOOLCHAIN](docs/TOOLCHAIN.md)、[设备步骤](tests/DEVICE.md) |
-| 历史基线 | [迁移记录](docs/migration/SDD_ARCHITECTURE_MIGRATION.md) |
+| 规格导航 | [组织规则](specs/README.md)、[各版本五件套](specs/product/README.md) |
 
 治理检查：Git Bash 执行 `bash tools/sdd/check.sh`。产品测试结果不由治理检查替代。
-
-本轮已按用户授权正式签收（保留已知问题）；Git 版本与后续优先整改见 [签收记录](docs/acceptance/v0.1.0.md)。

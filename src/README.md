@@ -1,5 +1,7 @@
 # 源码
 
+[内核开发指南](../docs/developer/README.md) · [会话 API](../docs/developer/session.md) · [玩法与平台接口](../docs/developer/extensions.md)
+
 - kernel：公共类型、时间、时间轴、输入、PCM 解码、资源、Replay 与 GameplaySession。
 - interface：Game / Platform / Render 的抽象接口。
 - games/reference：只读谱面编译、判定、得分、自动输入及画面命令。

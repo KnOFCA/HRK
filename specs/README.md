@@ -62,16 +62,4 @@ Feature 使用 `PROD-<NAME>` / `ENG-<NAME>` / `PROC-<NAME>`。条款使用 `<Fea
 
 ## 10. 功能索引
 
-[v0.3.0 Slide、Flick、Trace 与多指换手](product/gesture-reference/spec.md)已完成 [S5 阶段签收](../docs/acceptance/v0.3.0.md)，AC-006 真人辨识仍阻塞产品验收。
-
-[v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](product/arc-reference/spec.md)S1 已批准，S4 验收 PASS，S5 已签收归档，未发布。
-
-[v0.1.4fix Mania 真人可玩性与判定反馈](product/mania-feedback/spec.md)已批准，真人对照发现反馈辨识困难，S5 已带阻塞项签收。
-
-[v0.1.4 Mania 多轨参考规则与长按](product/mania-reference/spec.md)S1 已批准，S4 验证 PASS，S5 已签收归档，未发布。
-
-[v0.1.3 时钟精度、校准与低延迟反馈](product/timing-calibration/spec.md)已通过 S4 主机和真机验证，S5 已签收归档，未发布。
-
-[v0.1.2 运行时可靠性与异常恢复](product/runtime-reliability/spec.md)已完成 TASK-001～008，验收 PASS，签收 Accepted，未发布。
-
-此前已签收功能包括 [HRK v0.1.0](product/rhythm-kernel/spec.md)；[v0.1.1 输入可靠性](product/input-reliability/spec.md) 已完成 TASK-001～008、AC-001～006 和离线工具验证；实现 Complete，验证 PASS，签收 Accepted。系统索引见 [SPEC](../SPEC.md)。
+[系统规格](../SPEC.md)列出 Feature ID 与优先级。[产品文档索引](product/README.md)按版本链接五件套。

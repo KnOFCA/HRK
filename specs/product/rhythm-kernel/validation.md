@@ -4,7 +4,7 @@
 
 本轮从重建代码实际执行主机与设备验证，不沿用旧实现 PASS。七项 AC 全部通过，125 个原 TC 中 124 PASS、1 UNSUPPORTED_DEVICE（原规格允许的条件性 120 Hz）。
 
-实际命令、环境、早期失败、已知限制及发布产物见 [系统验证记录](../../../VALIDATION.md)。逐项映射见 [证据矩阵](../../../evidence/PROD-HRK/2026-09-20-final/acceptance-results.json)，版本与产物哈希见 [manifest](../../../evidence/PROD-HRK/2026-09-20-final/manifest.json)。
+实际命令、环境、早期失败、已知限制及发布产物见 [v0.1.0 验证原文](../../../docs/archive/v0.1.0.md)。逐项映射见 [证据矩阵](../../../evidence/PROD-HRK/2026-09-20-final/acceptance-results.json)，版本与产物哈希见 [manifest](../../../evidence/PROD-HRK/2026-09-20-final/manifest.json)。
 
 真机声音、实际手指及旋转由用户确认；其移除后按用户指示改用 DevEco 模拟器完成最终测试。独立 60 秒基线最低 57 FPS、p95 16.6744 ms。最终模拟器结果不冒充真机性能结果。
 
