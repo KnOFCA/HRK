@@ -19,3 +19,7 @@ S5 阶段签收保留了两项未通过的 AC-006。v0.3.0 真人手势辨识失
 
 - v0.1.0 的[命令、环境、早期失败和 CI 修复](docs/archive/v0.1.0.md)、[真机清单](evidence/PROD-HRK/2026-09-20-physical-final/manifest.json)和[真人清单](evidence/PROD-HRK/2026-09-20-human-final/manifest.json)分别保留。
 - [历次阶段摘要](docs/archive/validation.md)记录 v0.1.1 起的中间结果。[重构前快照](docs/archive/README.md)只作历史参考。
+
+## 内核发布分支
+
+[ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)

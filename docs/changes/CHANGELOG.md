@@ -22,3 +22,7 @@
 | v0.1.0 | C++17 内核、ReferenceGame、Headless 与 Harmony 双端运行及确定性 Replay |
 
 [完整变更明细](../archive/changes.md)保留从文档重建到 v0.3.0 S5 的逐次记录。
+
+## 内核发布分支
+
+[ENG-KERNEL-RELEASE · P0](../../specs/engineering/kernel-release/spec.md) · [任务](../../specs/engineering/kernel-release/tasks.md) · [验证](../../specs/engineering/kernel-release/validation.md)

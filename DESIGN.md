@@ -32,3 +32,7 @@ Harmony 应用外壳采用 Stage / ArkTS / ArkUI，Native 层承载实时运行�
 | build | 忽略入库的临时检查及构建目录 |
 
 工具链见 [TOOLCHAIN](docs/TOOLCHAIN.md)，决策入口见 [ADR](docs/adr/README.md)。
+
+## 内核发布分支
+
+[ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)

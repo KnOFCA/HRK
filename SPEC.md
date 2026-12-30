@@ -36,3 +36,7 @@ HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceG
 - [Arc](specs/product/arc-reference/spec.md)复用 Replay v2，引入可选几何接口与独立采集策略。[手势模块](specs/product/gesture-reference/spec.md)沿用公共接口，已签收模块的契约保持有效。
 
 系统验收引用各功能规格的 AC 与[测试策略](TEST_PLAN.md)。文档治理检查不能替代 Headless、Harmony 或设备验证。
+
+## 内核发布分支
+
+[ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)

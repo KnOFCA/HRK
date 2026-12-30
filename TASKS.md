@@ -22,3 +22,7 @@
 
 
 [文档迁移任务](docs/archive/migration.md)和[历次迭代明细](docs/archive/changes.md)已归档。
+
+## 内核发布分支
+
+[ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)

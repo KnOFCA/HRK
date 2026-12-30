@@ -1,5 +1,7 @@
 # Harmony Rhythm Kernel（HRK）
 
+当前为完整开发分支 `dev`。仅接入 C++ 内核请使用 `master`。发布时按[分支设计](specs/engineering/kernel-release/design.md)同步，避免将完整开发树合入发布分支。
+
 C++17 音游内核原型：同一 ReferenceGame 通过接口组合 Headless 和 Harmony Backend。支持音频时钟、带时间戳的输入、BPM 时间轴、PERFECT/MISS、Play / Replay / AutoPlay 和跨帧率确定性重放。
 
 ## 当前进度
