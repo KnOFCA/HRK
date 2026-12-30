@@ -62,15 +62,17 @@ int32_t OHAudioBackend::write(OH_AudioRenderer*,void* context,void* buffer,int32
 }
 int32_t OHAudioBackend::interrupt(OH_AudioRenderer*,void* c,OH_AudioInterrupt_ForceType,OH_AudioInterrupt_Hint){static_cast<OHAudioBackend*>(c)->signals_.interrupt();return 0;}
 int32_t OHAudioBackend::error(OH_AudioRenderer*,void* c,OH_AudioStream_Result){static_cast<OHAudioBackend*>(c)->signals_.error();return 0;}
-void HarmonyInputBackend::touch(OH_NativeXComponent* component,void* window){
+void HarmonyInputBackend::touch(OH_NativeXComponent* component,void* window,uint32_t width,uint32_t height){
   // The composition owns trace storage for the lifetime of this backend.
   InputTrace::Writer writer(trace_);const bool capturing=static_cast<bool>(writer);
   const TimeNs received=capturing?monotonicNow():0;const uint64_t batch=capturing?trace_->batch():0;
   OH_NativeXComponent_TouchEvent event{};uint64_t w=0,h=0;
   if(OH_NativeXComponent_GetTouchEvent(component,window,&event)!=OH_NATIVEXCOMPONENT_RESULT_SUCCESS || OH_NativeXComponent_GetXComponentSize(component,window,&w,&h)!=OH_NATIVEXCOMPONENT_RESULT_SUCCESS || !w || !h)return;
+  if(width && (width!=w || height!=h))return;
   auto submit=[&](int32_t id,OH_NativeXComponent_TouchEventType type,float x,float y,int64_t timestamp,uint32_t point){
     InputPhase phase;bool validPhase=true;
     switch(type){case OH_NATIVEXCOMPONENT_DOWN:phase=InputPhase::Down;break;case OH_NATIVEXCOMPONENT_MOVE:phase=InputPhase::Move;break;case OH_NATIVEXCOMPONENT_UP:phase=InputPhase::Up;break;case OH_NATIVEXCOMPONENT_CANCEL:phase=InputPhase::Cancel;break;default:phase=static_cast<InputPhase>(static_cast<uint32_t>(type));validPhase=false;break;}
+    if(width && phase==InputPhase::Down && (x<0 || y<0 || x>width || y>height))return;
     RawInputEvent raw{static_cast<uint32_t>(id),phase,{std::clamp(x/static_cast<float>(w),0.f,1.f),std::clamp(y/static_cast<float>(h),0.f,1.f)},timestamp};
     if(!validPhase){queue_.rejectInvalid(raw,received,batch,point,capturing);return;}
     queue_.submit(raw,received,batch,point,capturing);
@@ -85,9 +87,14 @@ GLuint shader(GLenum kind,const char* source){GLuint s=glCreateShader(kind);glSh
 }
 bool GlesRenderBackend::create(void* window,uint32_t w,uint32_t h){
   destroy();display_=eglGetDisplay(EGL_DEFAULT_DISPLAY);if(display_==EGL_NO_DISPLAY || !eglInitialize(display_,nullptr,nullptr)){destroy();return false;}
-  const EGLint attributes[]={EGL_SURFACE_TYPE,EGL_WINDOW_BIT,EGL_RENDERABLE_TYPE,EGL_OPENGL_ES3_BIT,EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_ALPHA_SIZE,8,EGL_NONE};
+  EGLint attributes[]={EGL_SURFACE_TYPE,EGL_WINDOW_BIT,EGL_RENDERABLE_TYPE,EGL_OPENGL_ES3_BIT,EGL_RED_SIZE,8,EGL_GREEN_SIZE,8,EGL_BLUE_SIZE,8,EGL_ALPHA_SIZE,8,EGL_DEPTH_SIZE,16,EGL_NONE};
   EGLConfig config=nullptr;EGLint count=0;const EGLint contextAttributes[]={EGL_CONTEXT_CLIENT_VERSION,3,EGL_NONE};
-  if(!eglChooseConfig(display_,attributes,&config,1,&count)||!count){destroy();return false;}
+  bool depth=eglChooseConfig(display_,attributes,&config,1,&count) && count;
+  if(!depth){
+    // A sprite-only device can still run the original modules.
+    attributes[13]=0;
+    if(!eglChooseConfig(display_,attributes,&config,1,&count)||!count){destroy();return false;}
+  }
   context_=eglCreateContext(display_,config,EGL_NO_CONTEXT,contextAttributes);surface_=eglCreateWindowSurface(display_,config,reinterpret_cast<EGLNativeWindowType>(window),nullptr);
   if(context_==EGL_NO_CONTEXT||surface_==EGL_NO_SURFACE||!eglMakeCurrent(display_,surface_,surface_,context_)){destroy();return false;}
   const char* vs="#version 300 es\nlayout(location=0) in vec2 p;layout(location=1) in vec2 uv;out vec2 v;void main(){gl_Position=vec4(p,0.,1.);v=uv;}";
@@ -98,14 +105,31 @@ bool GlesRenderBackend::create(void* window,uint32_t w,uint32_t h){
   color_=glGetUniformLocation(program_,"color");glGenVertexArrays(1,&vao_);glBindVertexArray(vao_);glGenBuffers(1,&buffer_);glBindBuffer(GL_ARRAY_BUFFER,buffer_);glBufferData(GL_ARRAY_BUFFER,24*sizeof(float),nullptr,GL_DYNAMIC_DRAW);
   glEnableVertexAttribArray(0);glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,4*sizeof(float),nullptr);glEnableVertexAttribArray(1);glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,4*sizeof(float),reinterpret_cast<void*>(2*sizeof(float)));
   glGenTextures(1,&texture_);glBindTexture(GL_TEXTURE_2D,texture_);const uint8_t white[]={255,255,255,255};glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,white);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+  const char* meshVs="#version 300 es\nlayout(location=0) in vec3 p;layout(location=1) in vec4 rgba;out vec4 tint;void main(){gl_Position=vec4(2.*p.x-1.,1.-2.*p.y,1.998*p.z-1.,1.);tint=rgba;}";
+  const char* meshFs="#version 300 es\nprecision mediump float;in vec4 tint;out vec4 c;void main(){c=tint;}";
+  vertex=shader(GL_VERTEX_SHADER,meshVs);fragment=shader(GL_FRAGMENT_SHADER,meshFs);
+  if(depth && vertex && fragment){
+    mesh_=glCreateProgram();glAttachShader(mesh_,vertex);glAttachShader(mesh_,fragment);
+    glLinkProgram(mesh_);glGetProgramiv(mesh_,GL_LINK_STATUS,&linked);
+    if(linked){
+      glGenVertexArrays(1,&meshVao_);glBindVertexArray(meshVao_);
+      glGenBuffers(1,&meshBuffer_);glBindBuffer(GL_ARRAY_BUFFER,meshBuffer_);
+      glBufferData(GL_ARRAY_BUFFER,vertexLimit*sizeof(Vertex),nullptr,GL_DYNAMIC_DRAW);
+      glEnableVertexAttribArray(0);glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,sizeof(Vertex),nullptr);
+      glEnableVertexAttribArray(1);glVertexAttribPointer(1,4,GL_FLOAT,GL_FALSE,sizeof(Vertex),reinterpret_cast<void*>(offsetof(Vertex,color)));
+    }
+    if(!linked || glGetError()!=GL_NO_ERROR){glDeleteProgram(mesh_);mesh_=0;}
+  }
+  if(vertex)glDeleteShader(vertex);
+  if(fragment)glDeleteShader(fragment);
   glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);width_=w;height_=h;glViewport(0,0,static_cast<GLsizei>(w),static_cast<GLsizei>(h));const bool ok=glGetError()==GL_NO_ERROR;eglMakeCurrent(display_,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);if(!ok)destroy();return ok;
 }
 void GlesRenderBackend::destroy(){
   if(display_!=EGL_NO_DISPLAY){
-    if(context_!=EGL_NO_CONTEXT && surface_!=EGL_NO_SURFACE){eglMakeCurrent(display_,surface_,surface_,context_);if(texture_)glDeleteTextures(1,&texture_);if(buffer_)glDeleteBuffers(1,&buffer_);if(vao_)glDeleteVertexArrays(1,&vao_);if(program_)glDeleteProgram(program_);}
+    if(context_!=EGL_NO_CONTEXT && surface_!=EGL_NO_SURFACE){eglMakeCurrent(display_,surface_,surface_,context_);if(mesh_)glDeleteProgram(mesh_);if(meshBuffer_)glDeleteBuffers(1,&meshBuffer_);if(meshVao_)glDeleteVertexArrays(1,&meshVao_);if(texture_)glDeleteTextures(1,&texture_);if(buffer_)glDeleteBuffers(1,&buffer_);if(vao_)glDeleteVertexArrays(1,&vao_);if(program_)glDeleteProgram(program_);}
     eglMakeCurrent(display_,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);if(surface_!=EGL_NO_SURFACE)eglDestroySurface(display_,surface_);if(context_!=EGL_NO_CONTEXT)eglDestroyContext(display_,context_);eglTerminate(display_);
   }
-  display_=EGL_NO_DISPLAY;context_=EGL_NO_CONTEXT;surface_=EGL_NO_SURFACE;program_=buffer_=vao_=texture_=0;width_=height_=0;
+  display_=EGL_NO_DISPLAY;context_=EGL_NO_CONTEXT;surface_=EGL_NO_SURFACE;mesh_=meshBuffer_=meshVao_=program_=buffer_=vao_=texture_=0;width_=height_=0;
 }
 void GlesRenderBackend::resize(uint32_t w,uint32_t h){width_=w;height_=h;if(begin()){glViewport(0,0,static_cast<GLsizei>(w),static_cast<GLsizei>(h));eglMakeCurrent(display_,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);}}
 bool GlesRenderBackend::begin(){return display_!=EGL_NO_DISPLAY && surface_!=EGL_NO_SURFACE && eglMakeCurrent(display_,surface_,surface_,context_);}
@@ -116,6 +140,16 @@ void GlesRenderBackend::end(){
   eglMakeCurrent(display_,EGL_NO_SURFACE,EGL_NO_SURFACE,EGL_NO_CONTEXT);
 }
 void GlesRenderBackend::clear(Color c){glClearColor(c.r,c.g,c.b,c.a);glClear(GL_COLOR_BUFFER_BIT);}
+bool GlesRenderBackend::triangles(const Vertex* data,size_t n){
+  if(!supportsTriangles() || !validBatch(data,n))return false;
+  glUseProgram(mesh_);glBindVertexArray(meshVao_);glBindBuffer(GL_ARRAY_BUFFER,meshBuffer_);
+  glBufferSubData(GL_ARRAY_BUFFER,0,n*sizeof(Vertex),data);
+  if(glGetError()!=GL_NO_ERROR)return false;
+  glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LESS);glClear(GL_DEPTH_BUFFER_BIT);
+  glDrawArrays(GL_TRIANGLES,0,static_cast<GLsizei>(n));
+  glDisable(GL_DEPTH_TEST);
+  return glGetError()==GL_NO_ERROR;
+}
 void GlesRenderBackend::sprite(const SpriteDrawCommand& c){
   float left=2*c.position.x-1-c.size.x,right=left+2*c.size.x,top=1-2*c.position.y+c.size.y,bottom=top-2*c.size.y;
   const float vertices[]={left,top,0,0,left,bottom,0,1,right,bottom,1,1,left,top,0,0,right,bottom,1,1,right,top,1,0};

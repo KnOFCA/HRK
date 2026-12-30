@@ -21,9 +21,25 @@ class FakeInputBackend : public IInputBackend {
 public: bool push(const RawInputEvent& e) { return queue_.push(e); } bool poll(RawInputEvent& e) override { return queue_.pop(e); } void clear() override { queue_.clear(); }
 };
 class NullRenderBackend : public IRenderBackend {
-public: uint64_t frames = 0, sprites = 0; Color background{};
+public:
+  uint32_t width=1920,height=1080;
+  std::array<Vertex,vertexLimit> vertices{};
+  std::array<Segment,vertexLimit/3> ranges{};
+  size_t count=0,rangeCount=0;
+  bool supportsTriangles()const override{return width && height;}
+  bool triangles(const Vertex* v,size_t n)override{
+    if(!supportsTriangles()||!validBatch(v,n))return false;
+    for(size_t i=0;i<n;++i)vertices[i]=v[i];
+    count=n;return true;
+  }
+  void segments(const Segment* data,size_t n)override{
+    if(n>ranges.size())return;
+    for(size_t i=0;i<n;++i)ranges[i]=data[i];
+    rangeCount=n;
+  }
+  uint64_t frames = 0, sprites = 0; Color background{};
   bool begin() override { ++frames; return true; } void end() override {}
-  void clear(Color c) override { background = c; } void sprite(const SpriteDrawCommand&) override { ++sprites; }
+  void clear(Color c) override { background = c;count=rangeCount=0; } void sprite(const SpriteDrawCommand&) override { ++sprites; }
 };
 class FakeFrameScheduler : public IFrameScheduler {
   std::function<void(TimeNs)> callback_;

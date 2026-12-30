@@ -1,5 +1,9 @@
 # HRK 任务索引
 
+## v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景（S4 通过）
+
+2026-12-29 S1 已批准。[规格](specs/product/arc-reference/spec.md)与[设计](specs/product/arc-reference/design.md)见功能目录。[TASK-001～008](specs/product/arc-reference/tasks.md)中 TASK-001～007 已完成，S4 验收 PASS，S5 等待明确指令，关联[测试计划](specs/product/arc-reference/test-plan.md)和[验证记录](specs/product/arc-reference/validation.md)。前版反馈可读性复测单独跟踪。
+
 ## v0.1.4fix Mania 真人可玩性与判定反馈（S5 已带阻塞项签收）
 
 2026-12-29 用户确定选题与版本号，后续授权实施至 S4。[规格](specs/product/mania-feedback/spec.md)与[设计](specs/product/mania-feedback/design.md)已评审。[TASK-001～008](specs/product/mania-feedback/tasks.md)中 001～006 已实施，007 待复测反馈可读性，008 已归档阶段材料，产品验收待 AC-006 通过。见[两局调查底稿](specs/product/mania-feedback/investigation.md)、[测试计划](specs/product/mania-feedback/test-plan.md)与[验证记录](specs/product/mania-feedback/validation.md)。

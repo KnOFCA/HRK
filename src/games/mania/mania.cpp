@@ -1,3 +1,4 @@
+#include "games/chart_parser.h"
 #include "games/mania/mania.h"
 #include <algorithm>
 #include <iomanip>
@@ -8,87 +9,8 @@ namespace hrk::mania {
 namespace {
 constexpr TimeNs window = 50 * ms;
 constexpr JudgmentId perfect = 1, miss = 2;
-void check(bool valid) { require(valid, Error::ChartParseError); }
-
-// Fixed-depth grammar. All permitted keys and string values are ASCII,
-// including their JSON Unicode escape spellings.
-class Parser {
-  const std::string &text;
-  size_t pos = 0;
-  char peek() const { return pos < text.size() ? text[pos] : '\0'; }
-  char read() {
-    check(pos < text.size());
-    return text[pos++];
-  }
-  void space() {
-    while (peek() == ' ' || peek() == '\t' || peek() == '\n' || peek() == '\r')
-      ++pos;
-  }
-  bool take(char c) {
-    space();
-    if (peek() != c)
-      return false;
-    ++pos;
-    return true;
-  }
-  void expect(char c) { check(take(c)); }
-  std::string token() {
-    expect('"');
-    std::string value;
-    while (peek() != '"') {
-      unsigned code = static_cast<unsigned char>(read());
-      if (code == '\\') {
-        check(read() == 'u');
-        code = 0;
-        for (int i = 0; i < 4; ++i) {
-          char c = read();
-          code *= 16;
-          if (c >= '0' && c <= '9')
-            code += c - '0';
-          else if (c >= 'a' && c <= 'f')
-            code += c - 'a' + 10;
-          else if (c >= 'A' && c <= 'F')
-            code += c - 'A' + 10;
-          else
-            check(false);
-        }
-      }
-      check(code >= 32 && code < 128 && value.size() < 11);
-      value.push_back(static_cast<char>(code));
-    }
-    ++pos;
-    return value;
-  }
-  TimeNs number() {
-    space();
-    bool negative = peek() == '-';
-    if (negative)
-      ++pos;
-    if (peek() == '0') {
-      ++pos;
-      return 0;
-    }
-    check(!negative && peek() >= '1' && peek() <= '9');
-    TimeNs n = 0;
-    while (peek() >= '0' && peek() <= '9') {
-      n = n * 10 + (read() - '0');
-      check(n <= maxTime / ms);
-    }
-    return n;
-  }
-  template <class F> void object(F field, unsigned required) {
-    expect('{');
-    unsigned seen = 0;
-    do {
-      auto key = token();
-      expect(':');
-      unsigned bit = field(key);
-      check(bit && !(seen & bit));
-      seen |= bit;
-    } while (take(','));
-    expect('}');
-    check((seen & required) == required);
-  }
+using chart_json::check;
+class Parser : private chart_json::Parser {
   Note note(EntityId id) {
     Note n{id, 0, 0, -1};
     bool hold = false;
@@ -125,7 +47,7 @@ class Parser {
   }
 
 public:
-  explicit Parser(const std::string &s) : text(s) {}
+  explicit Parser(const std::string &s) : chart_json::Parser(s) {}
   void parse(Chart &chart) {
     auto &notes = chart.notes;
     object(

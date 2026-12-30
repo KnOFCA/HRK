@@ -12,6 +12,30 @@ execFileSync(integration, [dir], {stdio: 'inherit'});
 const chart = 'tests/data/charts/mania_mixed.json';
 const audio = 'src/app/harmony/entry/src/main/resources/rawfile/mania_clicks.wav';
 for (const bias of [-30, 0, 30]) {
+  const spatial = join(dir, 'arc-' + bias);
+  const motion = 'src/app/harmony/entry/src/main/resources/rawfile/arc_motion.json';
+  const replayArc = (input, output) => execFileSync(trace, ['replay', '--trace', input,
+    '--chart', motion, '--audio', audio, '--out', output], {stdio:'pipe'});
+  replayArc(spatial+'.jsonl', spatial+'.json');
+  const summary = JSON.parse(readFileSync(spatial+'.json','utf8'));
+  assert.deepEqual(summary.reasons, ['Interrupted']);
+  assert.equal(summary.committedRecords, '2');
+  assert.equal(summary.watermark, String((1560-Math.max(0,bias))*1e6));
+  execFileSync(trace,['compare','--expected',spatial+'.json','--actual',spatial+'.json','--out',spatial+'.diff']);
+  const completed=JSON.parse(execFileSync(headless,['--replay','arc',motion,audio,spatial+'.replay']));
+  assert.equal(completed.miss,3);
+  if(!bias){
+    const lines=readFileSync(spatial+'.jsonl','utf8').split('\n');
+    for(const [name,mutate] of Object.entries({
+      missing:c=>delete c.arc, mixed:c=>c.mania=c.arc, module:c=>c.arc.gameId=2,
+      hash:c=>c.arc.chartHash='0', policy:c=>c.policy='v0.1.4-mania'
+    })){
+      const header=JSON.parse(lines[0]);mutate(header.captureConfig);
+      const bad=spatial+name+'.jsonl';
+      writeFileSync(bad,[JSON.stringify(header),...lines.slice(1)].join('\n'));
+      assert.throws(()=>replayArc(bad,bad+'.result'));
+    }
+  }
   const base = join(dir, 'mania-' + bias);
   const result = base + '.json';
   execFileSync(trace, ['replay', '--trace', base + '.jsonl', '--chart', chart,

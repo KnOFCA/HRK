@@ -72,8 +72,16 @@ function intervals(events, from, to, config, complete, sharedClock) {
 export function analyze(records, { sharedClock=false, output='unknown' } = {}) {
   const header = records[0], summary = records.at(-1), c = header?.captureConfig;
   if (header?.kind !== 'header' || header.traceVersion !== 1 ||
-      !['v0.1.3-timing','v0.1.4-mania'].includes(c?.policy) || header.provenance?.policyVersion !== c.policy)
+      !['v0.1.3-timing','v0.1.4-mania','v0.2.0-arc'].includes(c?.policy) || header.provenance?.policyVersion !== c.policy)
     throw Error('TraceUnsupportedVersion');
+  if (c.policy === 'v0.2.0-arc') {
+    const a = c.arc;
+    if (c.mania !== undefined || !a || Object.keys(a).length !== 4 ||
+        a.gameId !== 3 || a.ruleVersion !== 1 || a.replayVersion !== 2 ||
+        typeof a.chartHash !== 'string' || !/^[0-9]{1,20}$/.test(a.chartHash) ||
+        BigInt(a.chartHash) > 18446744073709551615n)
+      throw Error('TraceInvalidSchema: arc');
+  } else if (c.arc !== undefined) throw Error('TraceInvalidSchema: unexpected arc');
   if (summary?.kind !== 'summary' || typeof summary.complete !== 'boolean')
     throw Error('TraceIncomplete');
   if (typeof c.previewEnabled !== 'boolean' || c.timeUnit !== 'ns' ||

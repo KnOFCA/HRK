@@ -389,14 +389,15 @@ struct Clock : MonotonicClock {
   TimeNs t = second;
   TimeNs now() const override { return t; }
 };
-void traceTest(int bias, const std::string &dir) {
+void traceTest(int bias, const std::string &dir, bool spatial=false) {
+  const auto& source=spatial?tracecli::readFile(raw+"arc_motion.json"):chartText;
   Clock clock;
   Audio audio(clock.t);
   Composition app(audio, &clock);
-  CHECK(app.selectGame("mania") == Error::Ok &&
+  CHECK(app.selectGame(spatial?"arc":"mania") == Error::Ok &&
         app.setTiming(bias, -bias, false) == Error::Ok);
   TraceHeader h;
-  h.policyVersion = "v0.1.4-mania";
+  h.policyVersion = spatial?"v0.2.0-arc":"v0.1.4-mania";
   h.origin = "synthetic";
   h.runId = h.sourceRevision = h.specRevision = h.osVersion = h.deviceModel =
       "test";
@@ -405,10 +406,10 @@ void traceTest(int bias, const std::string &dir) {
 #else
   h.buildMode = "Debug";
 #endif
-  h.chartSha256 = sha256(chartText);
+  h.chartSha256 = sha256(source);
   h.audioSha256 = sha256(audioBytes);
   CHECK(app.beginCapture(h) == CaptureError::Ok);
-  CHECK(app.load(chartText, wav, RuntimeMode::Play, {}) == Error::Ok);
+  CHECK(app.load(source, wav, RuntimeMode::Play, {}) == Error::Ok);
   auto &s = app.session();
   CHECK(s.start(second) == Error::Ok);
   auto frame = [&](TimeNs t) {
@@ -421,6 +422,19 @@ void traceTest(int bias, const std::string &dir) {
     CHECK(s.push({id, phase, {x, .5f}, second + time + bias * ms}) ==
           Error::Ok);
   };
+  if(spatial){
+    CHECK(s.push({1,Phase::Down,{.25f,.65f},second+1500*ms+bias*ms})==Error::Ok);
+    frame(1600*ms);
+    CHECK(s.pause()==Error::Ok && s.feedbackPage(0)=="Interrupted");
+    CHECK(app.endCapture()==CaptureError::Ok);
+    const auto base=dir+"/arc-"+std::to_string(bias);
+    CHECK(app.exportCapture(base+".jsonl")==CaptureError::Ok);
+    const auto bytes=serializeReplay(s.replay());
+    std::ofstream file(base+".replay",std::ios::binary);
+    file.write(reinterpret_cast<const char*>(bytes.data()),static_cast<std::streamsize>(bytes.size()));
+    CHECK(file.good());
+    return;
+  }
   send(second, Phase::Down, 1, 0);
   send(second, Phase::Down, 2, .6f);
   send(1100 * ms, Phase::Move, 1, 1);
@@ -492,7 +506,7 @@ int main(int argc, char **argv) {
     capacity(true);
     std::cout << "capacity OK\n";
     for (int bias : {-30, 0, 30})
-      traceTest(bias, argv[1]);
+      {traceTest(bias, argv[1]);traceTest(bias,argv[1],true);}
     std::cout << "calibration and trace OK\n";
   } catch (const std::exception &e) {
     std::cerr << e.what() << '\n';

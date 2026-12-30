@@ -59,7 +59,7 @@ public:
   void setTrace(InputTrace* trace){trace_=trace;audio_.trace(trace);}
   InputTrace* trace() const{return trace_;}
   void finishTrace(InputTrace::Scope&,Error result=Error::Ok) const;
-  Error update(TracedPlatformQueue* platform = nullptr); void render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission=nullptr);
+  Error update(TracedPlatformQueue* platform = nullptr); Error render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission=nullptr);
   void emit(const JudgmentResult& judgment) override;
   SessionState state() const { return state_; } TimeNs time() const;
   FaultCause faultCause() const { return fault_; }

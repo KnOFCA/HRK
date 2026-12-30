@@ -1,11 +1,13 @@
 #include "games/reference/reference.h"
 #include "games/mania/mania.h"
+#include "games/arc/arc.h"
 #include "platform/headless/headless.h"
 #include "kernel/gameplay/session.h"
 #include "kernel/resource/resource.h"
 #include "kernel/audio/audio.h"
 #include "kernel/diagnostics/frames.h"
 #include <functional>
+#include <utility>
 #include <iostream>
 #include <set>
 #include <sstream>
@@ -84,7 +86,7 @@ int main(){
  test("TC-CHART-001",[]{ReferenceGame g;auto c=g.createChartLoader()->load(R"({"bpm":120,"notes":[{"beat":1,"x":0.25},{"beat":2,"x":0.5}]})");auto& r=dynamic_cast<const ReferenceRuntimeChart&>(*c);check(r.size()==2 && r.notes()[0].time==500*ms && r.notes()[1].time==second);});
  test("TC-CHART-002",[]{ReferenceGame g;failure(Error::ChartParseError,[&]{g.createChartLoader()->load(R"({"bpm":0,"notes":[]})");});});
  test("TC-CHART-003",[]{ReferenceGame g;failure(Error::ChartParseError,[&]{g.createChartLoader()->load(R"({"bpm":120,"notes":[{"beat":1,"x":1.5}]})");});});
- test("TC-CHART-004",[]{Fixture f;auto hash=f.chart->hash();f.load();f.advance(2*second);check(f.chart->hash()==hash && f.chart->size()==1);static_assert(std::is_const_v<std::remove_reference_t<decltype(dynamic_cast<const ReferenceRuntimeChart&>(*f.chart).notes())>>);});
+ test("TC-CHART-004",[]{Fixture f;auto hash=f.chart->hash();f.load();f.advance(2*second);check(f.chart->hash()==hash && f.chart->size()==1);static_assert(std::is_const_v<std::remove_reference_t<decltype(std::declval<const ReferenceRuntimeChart&>().notes())>>);});
  test("TC-IN-001",[]{Fixture f;f.load();f.touch(second);f.advance(second);auto e=f.session.replay().events[0];check(e.pointerId==1 && e.phase==InputPhase::Down && e.position.x==.5f && e.songTime==second);});
  test("TC-IN-002",[]{Fixture f;f.load();for(int i=0;i<4;++i)f.touch((1000+i*10)*ms,.5f,i==0?InputPhase::Down:i==3?InputPhase::Up:InputPhase::Move);f.advance(1100*ms);auto& e=f.session.replay().events;check(e.size()==4);for(int i=0;i<4;++i)check(e[i].songTime==(1000+i*10)*ms);});
  test("TC-IN-003",[]{InputQueue q;q.push({3,InputPhase::Down,{.5f,.5f},0});q.push({7,InputPhase::Down,{.5f,.5f},1});RawInputEvent e;check(q.pop(e)&&e.pointerId==3);check(q.pop(e)&&e.pointerId==7);});
@@ -175,6 +177,33 @@ int main(){
 
  test("REG-CLOCK-DEVICE-PAIR",[]{ClockMapper m;m.anchor(10*second,0);m.synchronize(11*second,900*ms);TimeNs song=0;check(m.map(10500*ms,song)==Error::Ok && song==400*ms);check(m.map(9999*ms,song)==Error::StaleInput);});
  test("REG-QUEUE-CONCURRENCY",[]{FixedQueue<uint32_t,2048> q;std::thread producer([&]{for(uint32_t i=0;i<100000;++i)while(!q.push(i))std::this_thread::yield();});bool ordered=true;for(uint32_t i=0;i<100000;++i){uint32_t v;while(!q.pop(v))std::this_thread::yield();if(v!=i)ordered=false;}producer.join();check(ordered);});
+ test("ARC-RT-001",[]{
+   arc::ArcGame game;
+   FakeAudioBackend audio;
+   NullRenderBackend output;
+   GameplaySession session(game,audio);
+   auto chart=game.createChartLoader()->load(text("charts/arc_cross.json"));
+   check(session.load(chart,pcm(),RuntimeMode::Play)==Error::Ok);
+   const auto before=allocationCount.load();
+   check(session.start(0)==Error::Ok);
+   for(uint32_t id:{1u,2u})
+     check(session.push({id,InputPhase::Down,{id==1?.2f:.6f,.5f},second})==Error::Ok);
+   for(int i=0;i<1000;++i){
+     auto dx=.2f*i/999.f;
+     auto t=second+200*ms*i/999;
+     check(session.push({1,InputPhase::Move,{.2f+dx,.5f},t})==Error::Ok);
+     check(session.push({2,InputPhase::Move,{.6f-dx,.5f},t})==Error::Ok);
+   }
+   audio.advance(1200*ms);
+   check(session.update()==Error::Ok && session.judgments().empty());
+   check(session.render(output,1200*ms)==Error::Ok && output.count==12);
+   check(session.pause()==Error::Ok && session.score().miss==2);
+   check(session.seek(1100*ms,1200*ms)==Error::Ok && session.replay().interruptions.size()==1);
+   check(session.resume(1300*ms)==Error::Ok);
+   audio.advance(8*second);
+   check(session.update()==Error::Ok && session.score().miss==2);
+   check(allocationCount.load()==before);
+ });
  test("MANIA-RT-001",[]{
    mania::ManiaGame game;
    FakeAudioBackend audio;

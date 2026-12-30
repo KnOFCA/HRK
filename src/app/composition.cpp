@@ -1,6 +1,7 @@
 #include "app/composition.h"
 #include "games/reference/reference.h"
 #include "games/mania/mania.h"
+#include "games/arc/arc.h"
 #include "kernel/audio/audio.h"
 namespace hrk {
 Composition::Composition(IAudioBackend &audio,
@@ -12,13 +13,15 @@ Composition::Composition(IAudioBackend &audio,
   session_->setTrace(&trace_);
 }
 Error Composition::selectGame(const std::string &name, bool trial) {
-  if (name != "reference" && name != "mania")
+  if (name != "reference" && name != "mania" && name != "arc")
     return Error::InvalidArgument;
   if (!idle() || trial || trace_.active())
     return Error::InvalidState;
   try {
     std::unique_ptr<IGameModule> next;
-    if (name == "mania")
+    if (name == "arc")
+      next = std::make_unique<arc::ArcGame>();
+    else if (name == "mania")
       next = std::make_unique<mania::ManiaGame>();
     else
       next = std::make_unique<reference::ReferenceGame>();
@@ -34,10 +37,12 @@ Error Composition::selectGame(const std::string &name, bool trial) {
 }
 CaptureError Composition::beginCapture(TraceHeader header) {
   const auto module = descriptor();
-  const bool multi = header.policyVersion == "v0.1.4-mania";
-  if (multi != (module.id == 2)) return CaptureError::CaptureInvalidState;
+  const bool spatial = header.policyVersion == "v0.2.0-arc";
+  const bool multi = spatial || header.policyVersion == "v0.1.4-mania";
+  if (module.id != (spatial ? 3u : multi ? 2u : 1u) || !header.moduleKey.empty())
+    return CaptureError::CaptureInvalidState;
   if (multi) {
-    header.moduleKey = "mania";
+    header.moduleKey = spatial ? "arc" : "mania";
     header.gameId = module.id;
     header.ruleVersion = module.ruleVersion;
     header.replayVersion = module.replayVersion;
@@ -84,7 +89,7 @@ Error Composition::load(const std::string &chart,
     session_->finishTrace(scope, result);
     return result;
   } catch (const Failure &e) {
-    // A failed replacement must not leave the previous Mania chart startable.
+    // A failed replacement must not leave the previous v2 chart startable.
     if (descriptor().replayVersion == 2 && session_->state() == SessionState::Ready)
       session_->stop();
     if (trace_.runtime())

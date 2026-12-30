@@ -11,3 +11,7 @@ src/app/harmony/entry/src/main/resources/rawfile/mania_clicks.wav -text
 # Preserve byte-exact archived evidence and historical source snapshots.
 evidence/** -text
 docs/archive/** -text
+
+# Preserve Arc chart hashes across host and Harmony checkouts.
+tests/data/charts/arc_cross.json -text
+src/app/harmony/entry/src/main/resources/rawfile/arc_motion.json -text

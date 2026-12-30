@@ -1,5 +1,9 @@
 # HRK 测试策略
 
+## v0.2.0 规划
+
+[Arc 测试计划](specs/product/arc-reference/test-plan.md)涵盖轨迹插值、双指归属、投影、分支重建、真人辨识和三模块回归。验收见[规格 §5](specs/product/arc-reference/spec.md)，TEST-001 已评审，TEST-002～008 已执行主机和真机对照，结果见[验收记录](specs/product/arc-reference/validation.md)。
+
 ## v0.1.4fix S4
 
 [真人可玩性与反馈测试计划](specs/product/mania-feedback/test-plan.md)覆盖两局全 MISS 复现、反馈准确性、真人理解、双模块及性能对照。验收见[规格 §5](specs/product/mania-feedback/spec.md)，进度见[验证记录](specs/product/mania-feedback/validation.md)。

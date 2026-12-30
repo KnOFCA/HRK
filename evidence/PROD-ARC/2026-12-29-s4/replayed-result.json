@@ -1,0 +1,1 @@
+{"reasons":["Hit","Hit","Hit"],"committedRecords":"110","watermark":"8000000000","score":300,"perfect":3,"miss":0,"judgments":[{"id":1,"type":1,"targetTime":3000000000,"inputTime":3000000000,"error":0},{"id":2,"type":1,"targetTime":6000000000,"inputTime":6000000000,"error":0},{"id":3,"type":1,"targetTime":6000000000,"inputTime":6000000000,"error":0}]}

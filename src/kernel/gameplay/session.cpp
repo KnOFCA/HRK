@@ -465,12 +465,15 @@ Error GameplaySession::advance(Observation& observe){
   rules_->advance(horizon,*this);watermark_=std::max(watermark_,horizon);
   return observe.result(finished ? finishEof(result, false) : result);
 }
-void GameplaySession::render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission){
+Error GameplaySession::render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission){
   Observation observe(*this,TraceOperation::Render,host);
-  if(!chart_ || !output.begin())return;
+  if(!chart_)return Error::Ok;
+  if(!output.begin())return Error::BackendFailure;
   const auto song=clock_.now();
   const auto display=std::clamp(song+settings_.visualMs*ms,TimeNs{0},duration_);
-  renderer_->render(*chart_,display,output);
+  if(renderer_->scene(*chart_,display,output,*rules_)!=Error::Ok){
+    output.end();return observe.result(Error::BackendFailure);
+  }
   auto view=showFeedback_ && (state_==SessionState::Playing || state_==SessionState::Paused) ? feedback() : nullptr;
   if(view)view->draw(output,song);
   ++frame_;
@@ -490,5 +493,6 @@ void GameplaySession::render(IRenderBackend& output,TimeNs host,const FrameSubmi
   ++diagnostics_.frames;
   if(previousFrame_ && host>previousFrame_)diagnostics_.fps=static_cast<double>(second)/static_cast<double>(host-previousFrame_);
   previousFrame_=host;
+  return submission && !submission->success ? Error::BackendFailure : Error::Ok;
 }
 }

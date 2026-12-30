@@ -28,7 +28,11 @@ public:
   virtual bool complete() const = 0;
 };
 class IGameInput { public: virtual ~IGameInput() = default; virtual std::vector<InputEvent> autoPlay(const IRuntimeChart&) = 0; };
-class IGameRenderer { public: virtual ~IGameRenderer() = default; virtual void render(const IRuntimeChart&, TimeNs, IRenderContext&) = 0; };
+class IGameRenderer { public:
+  virtual Error scene(const IRuntimeChart& c,TimeNs t,IRenderContext& out,const IGameRules&){
+    render(c,t,out);return Error::Ok;
+  }
+   virtual ~IGameRenderer() = default; virtual void render(const IRuntimeChart&, TimeNs, IRenderContext&) = 0; };
 class IScoreSystem { public: virtual ~IScoreSystem() = default; virtual void reset() = 0; virtual void add(const JudgmentResult&) = 0; virtual Score score() const = 0; };
 class IGameModule {
 public:

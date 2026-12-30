@@ -82,6 +82,8 @@ struct State {
        endTrial(false);
      else return Error::InvalidState;
    }
+   if(app.descriptor().id==3 && (op==TraceOperation::Start || op==TraceOperation::Resume) &&
+      (!component || !render.supportsTriangles()))return lastError=Error::BackendFailure;
    lastError = runControl(app.session(), input, op, monotonicNow(), target, [&] {
      if (op == TraceOperation::SurfaceDestroy) {
        render.destroy();
@@ -114,7 +116,13 @@ void frame(OH_NativeXComponent*,uint64_t timestamp,uint64_t){
    const auto error=s.update(&v.input.queue());
    if(error!=Error::Ok)v.lastError=error;
  }
- s.render(v.render,static_cast<TimeNs>(timestamp),&v.render.submission);
+ if(v.app.descriptor().id==3 && (!v.component || !v.render.width() || !v.render.height()))return;
+ const auto draw=s.render(v.render,static_cast<TimeNs>(timestamp),&v.render.submission);
+ if(v.app.descriptor().id==3 && draw!=Error::Ok){
+   if(s.state()!=SessionState::Finished){s.stop();v.input.clear();}
+   if(v.app.inputTrace().active())v.app.inputTrace().issue(CaptureError::TraceIncomplete);
+   v.lastError=draw;
+ }
 }
 void created(OH_NativeXComponent* component,void* window){
  auto& v=state();std::lock_guard<std::mutex> guard(v.control);uint64_t w=0,h=0;
@@ -124,7 +132,14 @@ void created(OH_NativeXComponent* component,void* window){
  ++v.surfaceCreates;OH_NativeXComponent_ExpectedRateRange range{60,60,60};
  if(OH_NativeXComponent_SetExpectedFrameRateRange(component,&range)!=OH_NATIVEXCOMPONENT_RESULT_SUCCESS || OH_NativeXComponent_RegisterOnFrameCallback(component,frame)!=OH_NATIVEXCOMPONENT_RESULT_SUCCESS){v.lastError=Error::BackendFailure;observe.result=v.lastError;}
 }
-void changed(OH_NativeXComponent* component,void* window){auto& v=state();std::lock_guard<std::mutex> guard(v.control);ControlObservation observe(v.app.session(),TraceOperation::SurfaceResize);++v.surfaceResizes;uint64_t w=0,h=0;if(OH_NativeXComponent_GetXComponentSize(component,window,&w,&h)==OH_NATIVEXCOMPONENT_RESULT_SUCCESS)v.render.resize(static_cast<uint32_t>(w),static_cast<uint32_t>(h));else observe.result=v.lastError=Error::BackendFailure;}
+void changed(OH_NativeXComponent* component,void* window){auto& v=state();std::lock_guard<std::mutex> guard(v.control);ControlObservation observe(v.app.session(),TraceOperation::SurfaceResize);++v.surfaceResizes;uint64_t w=0,h=0;if(OH_NativeXComponent_GetXComponentSize(component,window,&w,&h)!=OH_NATIVEXCOMPONENT_RESULT_SUCCESS){
+   w=h=0;observe.result=v.lastError=Error::BackendFailure;
+ }
+ if(v.app.descriptor().id==3){
+   v.input.clear();
+   if((!w || !h) && v.app.session().state()==SessionState::Playing)v.dispatch(TraceOperation::Pause);
+ }
+ v.render.resize(static_cast<uint32_t>(w),static_cast<uint32_t>(h));}
 void destroyed(OH_NativeXComponent* component,void*) {
  OH_NativeXComponent_UnregisterOnFrameCallback(component);
  auto& v=state();
@@ -133,7 +148,10 @@ void destroyed(OH_NativeXComponent* component,void*) {
 }
 void touched(OH_NativeXComponent* c,void* w){
  auto& v=state();
- (v.trying.load()?v.trialInput:v.input).touch(c,w);
+ std::lock_guard<std::mutex> guard(v.control);
+ if(!v.trying && v.app.descriptor().id==3){
+   if(c==v.component && v.render.supportsTriangles())v.input.touch(c,w,v.render.width(),v.render.height());
+ }else (v.trying.load()?v.trialInput:v.input).touch(c,w);
 }
 napi_value string(napi_env env,const std::string& text){napi_value v=nullptr;napi_create_string_utf8(env,text.c_str(),text.size(),&v);return v;}
 std::string readString(napi_env env,napi_value v,size_t limit=16*1024*1024){size_t n=0;require(napi_get_value_string_utf8(env,v,nullptr,0,&n)==napi_ok && n<=limit,Error::InvalidArgument);std::string s(n+1,'\0');require(napi_get_value_string_utf8(env,v,s.data(),s.size(),&n)==napi_ok,Error::InvalidArgument);s.resize(n);return s;}
@@ -191,7 +209,7 @@ napi_value initialize(napi_env env,napi_callback_info info){
   auto chart=readString(env,args[0]);auto bytes=readBuffer(env,args[1]);auto replay=readBuffer(env,args[3]);int32_t mode=0;require(napi_get_value_int32(env,args[2],&mode)==napi_ok && mode>=0 && mode<=2,Error::InvalidArgument);
   auto& v=state();std::lock_guard<std::mutex> guard(v.control);
   if(v.trying)return string(env,"InvalidState");
-  ControlObservation observe(v.app.session(),TraceOperation::Load);v.app.session().stop();v.input.clear();v.lastError=v.app.load(chart,bytes,static_cast<RuntimeMode>(mode),replay);
+  ControlObservation observe(v.app.session(),TraceOperation::Load);v.app.session().stop();v.input.clear();v.lastError=v.app.descriptor().id==3 && !v.render.supportsTriangles()?Error::BackendFailure:v.app.load(chart,bytes,static_cast<RuntimeMode>(mode),replay);
   if(v.lastError==Error::Ok)v.app.session().showFeedback(enabled);
   observe.result=v.lastError;return string(env,errorName(v.lastError));
  }catch(const std::exception& e){return string(env,e.what());}
@@ -233,6 +251,11 @@ napi_value exportReplay(napi_env env,napi_callback_info){
 napi_value resultText(napi_env env,State& v){
  auto& s=v.app.session();auto score=s.score();
  std::ostringstream out;out<<"{";
+ if(v.app.descriptor().id==3){
+   out<<"\"reasons\":[";
+   for(size_t i=0;i<s.judgments().size();++i){if(i)out<<',';out<<'"'<<s.feedbackPage(i)<<'"';}
+   out<<"],";
+ }
  if(v.app.descriptor().replayVersion==2){
    out<<"\"committedRecords\":\""<<s.committedRecords()<<"\",\"watermark\":\""<<s.committedTime()<<"\",";
  }
@@ -264,6 +287,14 @@ napi_value feedbackPage(napi_env env,napi_callback_info info){
   auto& v=state();std::lock_guard<std::mutex> guard(v.control);
   auto& s=v.app.session();
   if(s.state()!=SessionState::Finished || !s.feedback())return string(env,"");
+  if(v.app.descriptor().id==3 && index<s.judgments().size()){
+    auto j=s.judgments()[index];
+    const auto code=s.feedbackPage(index);
+    const char* reason=code=="Hit"?"跟踪完成":code=="StartTimeout"?"错过起点":
+      code=="TrackingLost"?"偏离轨迹":code=="EarlyUp"?"提前松开":code=="OffTarget"?"松开位置偏离":
+      code=="Cancel"?"触摸取消":code=="EndTimeout"?"未及时松开":"操作中断";
+    return string(env,"轨迹 "+std::to_string(j.entity)+(j.type==1?" · PERFECT · ":" · MISS · ")+reason);
+  }
   return string(env,s.feedbackPage(index));
  }catch(const std::exception&){return string(env,"判定反馈不可用");}
 }

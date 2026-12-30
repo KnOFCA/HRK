@@ -33,7 +33,7 @@ class HarmonyInputBackend : public IInputBackend {
   TracedPlatformQueue queue_; InputTrace* trace_=nullptr;
 public:
   void setTrace(InputTrace* t){trace_=t;queue_.setTrace(t);}
-  void touch(OH_NativeXComponent*,void*);
+  void touch(OH_NativeXComponent*,void*,uint32_t=0,uint32_t=0);
   bool poll(RawInputEvent& e) override{InputEnvelope v;if(!queue_.poll(v))return false;InputTrace::Transfer action(trace_);if(trace_ && trace_->active())trace_->platformPoll(v);e=v.raw;return true;}
   TracedPlatformQueue& queue() { return queue_; }
   bool pollTraced(InputEnvelope& e){return queue_.poll(e);}
@@ -43,9 +43,12 @@ public:
 class GlesRenderBackend : public IRenderBackend, public IRenderSurface {
   InputTrace* trace_=nullptr;
   EGLDisplay display_=EGL_NO_DISPLAY; EGLContext context_=EGL_NO_CONTEXT; EGLSurface surface_=EGL_NO_SURFACE;
+  GLuint mesh_=0,meshBuffer_=0,meshVao_=0;
   GLuint program_=0,buffer_=0,vao_=0,texture_=0;GLint color_=-1;
   uint32_t width_=0,height_=0;
 public:
+  bool supportsTriangles()const override{return mesh_ && width_ && height_;}
+  bool triangles(const Vertex*,size_t)override;
   FrameSubmission submission{};
   ~GlesRenderBackend() override{destroy();}
   void setTrace(InputTrace* trace){trace_=trace;}

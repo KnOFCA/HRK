@@ -1,6 +1,7 @@
 #include "../tools/input-trace/trace.h"
 #include "games/reference/reference.h"
 #include "games/mania/mania.h"
+#include "games/arc/arc.h"
 #include "kernel/audio/audio.h"
 #include "kernel/gameplay/session.h"
 #include "platform/headless/headless.h"
@@ -9,13 +10,15 @@
 int main(int argc, char **argv) {
   using namespace hrk;
   using namespace tracecli;
-  const bool multi = argc == 6 && std::string(argv[5]) == "mania";
+  const bool spatial=argc==6 && std::string(argv[5])=="arc";
+  const bool multi = spatial || (argc == 6 && std::string(argv[5]) == "mania");
   if (argc != 5 && !multi)
     return 2;
   try {
     reference::ReferenceGame original;
     mania::ManiaGame alternate;
-    IGameModule &game = multi ? static_cast<IGameModule &>(alternate) : original;
+    arc::ArcGame continuous;
+    IGameModule &game = spatial ? static_cast<IGameModule&>(continuous) : multi ? static_cast<IGameModule &>(alternate) : original;
     auto chart = game.createChartLoader()->load(readFile(argv[1]));
     const auto wav = readFile(argv[2]), bytes = readFile(argv[3]);
     const auto pcm = decodeWav({wav.begin(), wav.end()});
@@ -58,7 +61,9 @@ int main(int argc, char **argv) {
         const auto &judgments = expected.at("judgments").array;
         require(judgments.size() == session.judgments().size(),
                 Error::ReplayIncompatible);
+        if(spatial)require(expected.at("reasons").array.size()==judgments.size(),Error::ReplayIncompatible);
         for (size_t i = 0; i < judgments.size(); ++i) {
+          if(spatial)require(expected.at("reasons").array[i].value==session.feedbackPage(i),Error::ReplayIncompatible);
           const auto &j = session.judgments()[i];
           match(judgments[i], "id", j.entity);
           match(judgments[i], "type", j.type);

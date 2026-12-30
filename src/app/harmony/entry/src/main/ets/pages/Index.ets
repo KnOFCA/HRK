@@ -22,6 +22,11 @@ struct Index {
   @State message: string = '正在加载测试资源';
   @State ready: boolean = false;
   @State mania: boolean = false;
+  @State arc: boolean = false;
+  @State hasArcReplay: boolean = false;
+  @State arcWidth: number = 0;
+  private surfaceReady: boolean = false;
+  private arcReplay: ArrayBuffer = new ArrayBuffer(0);
   @State feedback: boolean = true;
   @State modeName: string = '';
   @State detail: string = '';
@@ -51,7 +56,7 @@ struct Index {
         this.trialInfo = JSON.parse(hrk.timingStatus()) as TrialStatus;
       } else {
         this.info = JSON.parse(hrk.status()) as RuntimeStatus;
-        if (this.mania && this.ready && this.feedback && this.info.state === 5 && !this.detail) {
+        if ((this.arc || (this.mania && this.feedback)) && this.ready && this.info.state === 5 && !this.detail) {
           this.showDetail(0);
         }
       }
@@ -65,22 +70,26 @@ struct Index {
   }
 
   switchModule(): void {
-    const next = !this.mania;
-    this.message = hrk.selectGame(next ? 'mania' : 'reference');
+    const next = !this.mania && !this.arc;
+    const spatial = this.mania;
+    this.message = hrk.selectGame(next ? 'mania' : spatial ? 'arc' : 'reference');
     if (this.message !== 'Ok') { return; }
     this.mania = next;
-    this.saved = next ? this.maniaReplay : this.referenceReplay;
+    this.arc = spatial;
+    this.saved = next ? this.maniaReplay : spatial ? this.arcReplay : this.referenceReplay;
     this.load(0);
   }
 
   async load(mode: number, performance: boolean = false, restart: boolean = false): Promise<void> {
+    if (this.arc && !this.surfaceReady) { return; }
     const generation = ++this.loadGeneration;
     clearTimeout(this.baselineTimer);
     if (this.mania && (performance || (mode === 1 && this.saved.byteLength === 0))) {
       this.message = '请先保存本模块的 Replay';
       return;
     }
-    if (!this.mania && mode === 1 && this.saved.byteLength > 0) { performance = this.savedPerformance; }
+    if (this.arc && mode === 1 && this.saved.byteLength === 0) { this.message = "请先保存 Arc 回放"; return; }
+    if (!this.arc && !this.mania && mode === 1 && this.saved.byteLength > 0) { performance = this.savedPerformance; }
     this.detail = '';
     this.modeName = '';
     if (restart) { this.act('stop'); }
@@ -88,15 +97,15 @@ struct Index {
     this.ready = false;
     try {
       const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      const chart = await context.resourceManager.getRawFileContent(this.mania ? 'mania_mixed.json' : performance ? 'performance.json' : 'simple_sequence.json');
-      const audio = await context.resourceManager.getRawFileContent(this.mania ? 'mania_clicks.wav' : performance ? 'performance.wav' : 'short_test.wav');
+      const chart = await context.resourceManager.getRawFileContent(this.arc ? 'arc_motion.json' : this.mania ? 'mania_mixed.json' : performance ? 'performance.json' : 'simple_sequence.json');
+      const audio = await context.resourceManager.getRawFileContent((this.mania || this.arc) ? 'mania_clicks.wav' : performance ? 'performance.wav' : 'short_test.wav');
       let replay = this.saved;
       if (mode === 1 && replay.byteLength === 0) {
         replay = (await context.resourceManager.getRawFileContent('mixed.replay')).buffer as ArrayBuffer;
       }
       if (generation !== this.loadGeneration || this.editing) { return; }
       this.message = hrk.initialize(util.TextDecoder.create('utf-8').decodeToString(chart),
-        audio.buffer as ArrayBuffer, mode, replay, this.feedback);
+        audio.buffer as ArrayBuffer, mode, replay, this.arc || this.feedback);
       this.ready = this.message === 'Ok';
       if (this.ready) {
         this.modeName = mode === 0 ? '真人 Play' : mode === 1 ? '回放 Replay' : '演示 AutoPlay';
@@ -118,7 +127,10 @@ struct Index {
     try {
       const snapshot = hrk.exportSnapshot();
       this.saved = snapshot.replay;
-      if (this.mania) {
+      if (this.arc) {
+        this.arcReplay = this.saved;
+        this.hasArcReplay = true;
+      } else if (this.mania) {
         this.maniaReplay = this.saved;
         this.hasManiaReplay = true;
       } else {
@@ -202,7 +214,7 @@ struct Index {
   }
 
   build() {
-    Column({ space: 10 }) {
+    Column({ space: this.arc ? 4 : 10 }) {
       Row({ space: 12 }) {
         Text(this.editing ? '节拍校准' : 'Harmony Rhythm Kernel').fontSize(20).fontColor('#e8f7f3')
         if (!this.editing) {
@@ -212,12 +224,25 @@ struct Index {
         }
       }
       Row({ space: 10 }) {
-        Text(this.mania ? 'v0.1.4fix · Mania · 4 轨' : 'v0.1.3 · ReferenceGame').fontSize(13).fontColor('#80aaa0')
+        Text(this.arc ? 'v0.2.0 · Arc' : this.mania ? 'v0.1.4fix · Mania · 4 轨' : 'v0.1.3 · ReferenceGame').fontSize(13).fontColor('#80aaa0')
         if (!this.editing) {
           Button(this.info.state === 2 || this.info.state === 3 || this.info.state === 4 ?
-            '停止后切换' : this.mania ? '切换至 Reference' : '切换至 Mania').fontSize(13).height(30)
+            '停止后切换' : this.mania ? '切换至 Arc' : this.arc ? '切换至 Reference' : '切换至 Mania').fontSize(13).height(30)
             .enabled((this.info.state === 0 || this.info.state === 5) && this.info.faultCause === 'none')
             .onClick(() => { this.switchModule(); })
+        }
+      }
+      if (this.arc && !this.editing) {
+        Text(this.modeName + ' · 先单指，再双指交叉').fontSize(14).fontColor('#9ae4d0')
+        if (this.detail) {
+          Text(this.detail).fontColor('#fff0bf').fontSize(14)
+          Row({ space: 10 }) {
+            Button('上一项').enabled(this.detailIndex > 0).onClick(() => { this.showDetail(this.detailIndex - 1); })
+            Button('下一项').enabled(this.detailIndex + 1 < this.info.perfect + this.info.miss).onClick(() => { this.showDetail(this.detailIndex + 1); })
+          }
+        } else {
+          Text('外框收至白色判定线时按下，跟随十字移动，交叉不换手。到金线松开。')
+            .fontSize(13).fontColor('#e8f7f3')
         }
       }
       if (this.mania && !this.editing) {
@@ -258,9 +283,18 @@ struct Index {
       Column() {
         if (this.surfaceVisible) {
           XComponent({ id: 'hrk-surface', type: XComponentType.SURFACE, libraryname: 'hrk_entry' })
-            .width(this.compactSurface ? '80%' : '100%').height('100%')
+            .width(this.arc && this.arcWidth > 0 ? this.arcWidth * (this.compactSurface ? 0.8 : 1) :
+              this.compactSurface ? '80%' : '100%').height('100%')
+            .onLoad(() => {
+              this.surfaceReady = true;
+              if (this.arc && !this.ready && this.info.state === 0) { this.load(0); }
+            })
+            .onDestroy(() => { this.surfaceReady = false; })
         }
       }.width('100%').layoutWeight(1)
+        .onAreaChange((_old: Area, area: Area) => {
+          this.arcWidth = Math.floor(Math.min(Number(area.width), Number(area.height) * 1.6));
+        })
       if (this.editing) {
         this.settingsPanel()
       } else {
@@ -271,7 +305,7 @@ struct Index {
         ' · 迟到 ' + this.info.rejected + ' · 溢出 ' + this.info.overflow).fontColor('#80aaa0').fontSize(12)
       Row({ space: 8 }) {
         Button('Play').onClick(() => { this.load(0); })
-        Button('Replay').enabled(!this.mania || this.hasManiaReplay).onClick(() => { this.load(1); })
+        Button('Replay').enabled(this.arc ? this.hasArcReplay : !this.mania || this.hasManiaReplay).onClick(() => { this.load(1); })
         Button('AutoPlay').onClick(() => { this.load(2); })
         Button('开始').enabled(this.ready).onClick(() => { this.act('start'); })
       }
@@ -284,7 +318,7 @@ struct Index {
         Button('停止').onClick(() => { this.act('stop'); })
         Button('保存 Replay').enabled(this.ready).onClick(() => { this.save(); })
         Button('120 Hz').onClick(() => { this.act('120hz'); })
-        Button('60s 基线').enabled(!this.mania).onClick(() => { this.load(2, true); })
+        Button('60s 基线').enabled(!this.arc && !this.mania).onClick(() => { this.load(2, true); })
       }
       Row({ space: 8 }) {
         Button('重建画面').onClick(() => {
@@ -293,7 +327,7 @@ struct Index {
         })
         Button('调整尺寸').onClick(() => { this.compactSurface = !this.compactSurface; })
       }
-      Text(this.message === 'Ok' ? (this.info.state === 3 ? '播放中' : this.info.state === 4 ? '已暂停' : this.info.state === 5 ? '已结束' : '就绪') + (this.mania ? ' · 青色点按，紫色按住，金色尾端到线时松开' : ' · 音符到达横线时点击对应位置') : this.message)
+      Text(this.message === 'Ok' ? (this.info.state === 3 ? '播放中' : this.info.state === 4 ? '已暂停' : this.info.state === 5 ? '已结束' : '就绪') + (this.arc ? ' · 实框与分段框区分两指，顶部 ＋ 命中，－ 失误' : this.mania ? ' · 青色点按，紫色按住，金色尾端到线时松开' : ' · 音符到达横线时点击对应位置') : this.message)
         .fontSize(12).fontColor('#a9c7c0').maxLines(3)
       Text(this.info.faultCause === 'none' ? 'Native: ' + this.info.error :
         '播放异常 ' + this.info.faultCause + (this.info.pauseFailed ? ' · 暂停失败' : '') + ' · 请重新加载').fontSize(11).fontColor('#80aaa0')

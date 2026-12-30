@@ -162,7 +162,7 @@ Records subset(const Records &source, const std::string &event,
 void resultSchema(const Json &r) {
   const bool multi=r.object.count("interruptions")!=0;
   keys(r, std::string("complete diagnosticError decisions judgments score boundaries pendingEventSequences")+
-          (multi?" interruptions committedRecords watermark":""));
+          (multi?" interruptions committedRecords watermark":"")+(r.object.count("reasons")?" reasons":""));
   if(multi){
     const auto count=uintValue(r.at("committedRecords"));
     const auto limit=intValue(r.at("watermark"));
@@ -192,6 +192,14 @@ void resultSchema(const Json &r) {
     enumeration(d, "disposition", "accepted rejected cleared");
     enumeration(d, "reason", reasons+" calibration_out_of_range", true);
     enumeration(d, "error", errors);
+  }
+  if(r.object.count("reasons")){
+    const auto& codes=r.at("reasons");
+    insist(multi && codes.type==Json::Array && codes.array.size()==r.at("judgments").array.size(),
+           "TraceInvalidValue","Invalid terminal reason count");
+    for(const auto& code:codes.array)
+      insist(oneOf(code,"Hit StartTimeout TrackingLost EarlyUp OffTarget Cancel EndTimeout Interrupted"),
+             "TraceInvalidValue","Invalid terminal reason");
   }
   for (const auto &j : r.at("judgments").array) {
     keys(j, "entity type targetTime inputTime error");
@@ -403,7 +411,7 @@ int main(int argc, char **argv) {
       std::string replay;
       if (args.count("--replay")) {
         insist(oneOf(records.front().at("captureConfig").at("policy"),
-                       "v0.1.2-runtime v0.1.3-timing v0.1.4-mania") &&
+                       "v0.1.2-runtime v0.1.3-timing v0.1.4-mania v0.2.0-arc") &&
                    std::any_of(records.begin(), records.end(),
                                [](const auto &r) {
                                  return r.object.count("mode") &&

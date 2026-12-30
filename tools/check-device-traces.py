@@ -23,15 +23,17 @@ def verify(trace):
     assert rows[0]['runId'] == run and summary['complete'] and summary['captureDropped']=='0'
     accepted = [r for r in rows if r.get('disposition')=='accepted']
     policy = rows[0]['captureConfig']['policy']
-    mania = policy == 'v0.1.4-mania'
-    chart = assets/('mania_mixed.json' if mania else 'simple_sequence.json')
-    audio = assets/('mania_clicks.wav' if mania else 'short_test.wav')
-    time_key = ('correctedSongTime' if mania or policy == 'v0.1.3-timing'
+    spatial = policy == 'v0.2.0-arc'
+    multi = spatial or policy == 'v0.1.4-mania'
+    module = 'arc' if spatial else 'mania'
+    chart = assets/('arc_motion.json' if spatial else 'mania_mixed.json' if multi else 'simple_sequence.json')
+    audio = assets/('mania_clicks.wav' if multi else 'short_test.wav')
+    time_key = ('correctedSongTime' if multi or policy == 'v0.1.3-timing'
                 else 'mappedSongTime')
     def encode(e):
         return struct.pack('<qIIff', int(e[time_key]), e['pointerId'], e['rawPhase'],
                            e['position']['x'], e['position']['y'])
-    if mania:
+    if multi:
         # Follow outcome counts so discarded branches do not leak into the comparison.
         records = []
         for row in rows:
@@ -47,15 +49,15 @@ def verify(trace):
         assert len(records) == int(device['committedRecords'])
     else:
         assert replay.read_bytes()[32:] == b''.join(map(encode, accepted))
-    head = subprocess.check_output([args.bin/'hrk_headless', *(['--replay','mania'] if mania else []),
+    head = subprocess.check_output([args.bin/'hrk_headless', *(['--replay',module] if multi else []),
                                     chart, audio, replay])
-    if mania and int(device['watermark']) < 8_000_000_000:
+    if multi and int(device['watermark']) < 8_000_000_000:
         # CLI plays to EOF. The matrix below stops exactly at the captured watermark.
         assert json.loads(head)['judgments'][:len(device['judgments'])] == device['judgments']
     else:
-        assert json.loads(head)=={k:v for k,v in device.items() if k not in ('watermark','committedRecords')}
+        assert json.loads(head)=={k:v for k,v in device.items() if k not in ('watermark','committedRecords','reasons')}
     matrix = subprocess.check_output([args.bin/'hrk_replay_matrix',chart,audio,replay,expected,
-                                      *(['mania'] if mania else [])],text=True)
+                                      *([module] if multi else [])],text=True)
     def trial(_):
         with tempfile.TemporaryDirectory() as folder:
             result = Path(folder)/'result.json'
@@ -63,7 +65,9 @@ def verify(trace):
                             '--audio',audio,'--out',result],check=True)
             return json.loads(result.read_bytes())
     first = trial(0)
-    if mania:
+    if spatial:
+        assert first['reasons'] == device['reasons']
+    if multi:
         assert all(first[k] == device[k] for k in ('committedRecords','watermark'))
     assert first['score']==dict(value=str(device['score']),perfect=device['perfect'],miss=device['miss'])
     assert first['judgments']==[dict(entity=str(j['id']),type=j['type'],

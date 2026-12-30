@@ -1,0 +1,136 @@
+Internal ctest changing into directory: /mnt/d/Source/harmonyOSAPP/HRK/build/arc-s4/linux
+Test project /mnt/d/Source/harmonyOSAPP/HRK/build/arc-s4/linux
+      Start  1: hrk_arc_tests
+      Start  2: hrk_runtime_faults
+      Start  3: hrk_tests
+      Start  4: hrk_mania_integration
+ 1/15 Test  #2: hrk_runtime_faults ...............   Passed    0.60 sec
+      Start  5: hrk_mania_tests
+ 2/15 Test  #5: hrk_mania_tests ..................***Exception: SegFault  0.04 sec
+
+      Start  6: hrk_mania_assets
+ 3/15 Test  #6: hrk_mania_assets .................   Passed    0.05 sec
+      Start  7: hrk_calibration_tests
+ 4/15 Test  #3: hrk_tests ........................   Passed    1.75 sec
+      Start  8: hrk_timing_trace
+ 5/15 Test  #8: hrk_timing_trace .................   Passed    0.67 sec
+      Start  9: hrk_input_trace_tests
+ 6/15 Test  #1: hrk_arc_tests ....................   Passed    3.98 sec
+      Start 10: hrk_runtime_trace
+ 7/15 Test  #4: hrk_mania_integration ............***Failed    6.68 sec
+/mnt/d/Source/harmonyOSAPP/HRK/build/arc-s4/linux/mania-s3-Q2jVoF
+wire, controls, 800 replays OK
+capacity OK
+calibration and trace OK
+node:internal/errors:983
+  const err = new Error(message);
+              ^
+
+Error: Command failed: /mnt/d/Source/harmonyOSAPP/HRK/build/arc-s4/linux/hrk_trace replay --trace /mnt/d/Source/harmonyOSAPP/HRK/build/arc-s4/linux/mania-s3-Q2jVoF/arc--30.jsonl --chart src/app/harmony/entry/src/main/resources/rawfile/arc_motion.json --audio src/app/harmony/entry/src/main/resources/rawfile/mania_clicks.wav --out /mnt/d/Source/harmonyOSAPP/HRK/build/arc-s4/linux/mania-s3-Q2jVoF/arc--30.json
+    at genericNodeError (node:internal/errors:983:15)
+    at wrappedFn (node:internal/errors:537:14)
+    at checkExecSyncError (node:child_process:882:11)
+    at execFileSync (node:child_process:918:15)
+    at replayArc (file:///mnt/d/Source/harmonyOSAPP/HRK/tests/check-mania.mjs:17:40)
+    at file:///mnt/d/Source/harmonyOSAPP/HRK/tests/check-mania.mjs:19:3
+    at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  status: null,
+  signal: 'SIGSEGV',
+  output: [ null, Buffer(0) [Uint8Array] [], Buffer(0) [Uint8Array] [] ],
+  pid: 790,
+  stdout: Buffer(0) [Uint8Array] [],
+  stderr: Buffer(0) [Uint8Array] []
+}
+
+Node.js v22.16.0
+
+      Start 11: hrk_replay_matrix
+ 8/15 Test  #7: hrk_calibration_tests ............   Passed    5.98 sec
+      Start 12: hrk_policy_test
+ 9/15 Test #11: hrk_replay_matrix ................   Passed    0.24 sec
+      Start 13: hrk_trace_cli
+10/15 Test #13: hrk_trace_cli ....................***Failed    1.86 sec
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: C++ capture tests
+
+null !== 0
+
+    at file:///mnt/d/Source/harmonyOSAPP/HRK/tests/check-input-trace.mjs:24:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: 0,
+  operator: 'strictEqual'
+}
+
+Node.js v22.16.0
+
+
+1 !== 0
+
+    at file:///mnt/d/Source/harmonyOSAPP/HRK/tests/check-trace-cli.mjs:8:8
+    at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 1,
+  expected: 0,
+  operator: 'strictEqual'
+}
+
+Node.js v22.16.0
+
+      Start 14: hrk_architecture
+11/15 Test #10: hrk_runtime_trace ................***Failed    6.17 sec
+Play repeat PASS
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: replay --trace /mnt/d/Source/harmonyOSAPP/HRK/build/arc-s4/linux/runtime-traces-bp8a9Y/Replay.jsonl --chart tests/data/charts/simple_sequence.json --audio tests/data/audio/short_test.wav --replay tests/data/replay/mixed.replay
+
+null !== 0
+
+    at run (file:///mnt/d/Source/harmonyOSAPP/HRK/tests/check-runtime-trace.mjs:21:12)
+    at file:///mnt/d/Source/harmonyOSAPP/HRK/tests/check-runtime-trace.mjs:31:18
+    at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: null,
+  expected: 0,
+  operator: 'strictEqual'
+}
+
+Node.js v22.16.0
+
+      Start 15: hrk_headless_fixture
+12/15 Test #15: hrk_headless_fixture .............   Passed    0.18 sec
+13/15 Test #14: hrk_architecture .................   Passed    1.96 sec
+14/15 Test  #9: hrk_input_trace_tests ............   Passed   24.56 sec
+15/15 Test #12: hrk_policy_test ..................   Passed   24.70 sec
+
+73% tests passed, 4 tests failed out of 15
+
+Total Test time (real) =  31.43 sec
+
+The following tests FAILED:
+	  4 - hrk_mania_integration (Failed)
+	  5 - hrk_mania_tests (SEGFAULT)
+	 10 - hrk_runtime_trace (Failed)
+	 13 - hrk_trace_cli (Failed)
+Errors while running CTest

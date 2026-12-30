@@ -2,6 +2,7 @@
 #include "app/runtime_control.h"
 #include "games/reference/reference.h"
 #include "games/mania/mania.h"
+#include "games/arc/arc.h"
 #include "kernel/audio/audio.h"
 #include "kernel/gameplay/session.h"
 #include "platform/headless/headless.h"
@@ -117,7 +118,8 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
   using namespace hrk;
   validateTrace(source);
   const auto& config=source.front().at("captureConfig");
-  const bool multi=config.at("policy").value=="v0.1.4-mania";
+  const bool spatial=config.at("policy").value=="v0.2.0-arc";
+  const bool multi=spatial || config.at("policy").value=="v0.1.4-mania";
   const bool timing=multi || config.at("policy").value=="v0.1.3-timing";
   Records decisions;
   TimingSettings settings;
@@ -180,7 +182,8 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
                       "v0.1.1-reorder");
   reference::ReferenceGame original;
   mania::ManiaGame alternate;
-  IGameModule& game=multi ? static_cast<IGameModule&>(alternate) : original;
+  arc::ArcGame continuous;
+  IGameModule& game=spatial ? static_cast<IGameModule&>(continuous) : multi ? static_cast<IGameModule&>(alternate) : original;
   InputTrace trace;
   GameplaySession session(game, audio,
                           extended ? ControlPolicy::Runtime
@@ -204,9 +207,9 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
   }
   TraceHeader header;
   if(multi){
-    insist(chart->hash()==uintValue(config.at("mania").at("chartHash")),
+    insist(chart->hash()==uintValue(config.at(spatial ? "arc" : "mania").at("chartHash")),
            "TraceInvalidValue","Compiled chart identity differs");
-    header.moduleKey="mania";
+    header.moduleKey=spatial ? "arc" : "mania";
     header.gameId=game.descriptor().id;
     header.ruleVersion=game.descriptor().ruleVersion;
     header.replayVersion=game.descriptor().replayVersion;
@@ -623,6 +626,11 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
                        {"targetTime", std::to_string(j.targetTime)},
                        {"inputTime", std::to_string(j.inputTime)},
                        {"error", std::to_string(j.error)}}));
+  if(spatial){
+    Json terminalReasons=Json::list();
+    for(size_t i=0;i<session.judgments().size();++i)terminalReasons.array.emplace_back(session.feedbackPage(i));
+    result.object.emplace("reasons",std::move(terminalReasons));
+  }
   if(multi){
     Json controls=Json::list();
     size_t offset=0;

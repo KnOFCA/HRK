@@ -1,5 +1,7 @@
 # HRK 验证记录
 
+2026-12-30 [v0.2.0 Arc 验证记录](specs/product/arc-reference/validation.md)已完成 S4 六项验收，第二轮真人录制与 500 次对照一致。S5 未签收。前版阻塞项保留在原记录中。
+
 2026-12-29 [v0.1.4fix 验证记录](specs/product/mania-feedback/validation.md)记录主机回归、旧录制复现和真机采样。真人报告反馈难以看清，AC-006 仍为 BLOCKED，S5 已带阻塞项签收。
 
 2026-12-29 [v0.1.4 S5 签收](specs/product/mania-reference/validation.md)完成。AC-001～006 PASS，已签收，未发布。见[归档清单](evidence/PROD-MANIA/2026-12-29-task008/manifest.json)。
