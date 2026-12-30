@@ -7,10 +7,10 @@ spec_status: Approved
 approval: Approved
 approver: 当前会话用户
 approval_date: 2026-12-29
-approval_evidence: 用户明确回复“批准 S1，进入 S2，完成后等待”
+approval_evidence: 用户明确回复“批准 S1，进入 S2，完成后等待”，随后要求“进入 S3，完成后等待”和“进入 S4，完成后等待”。2026-12-30 用户明确回复“批准 S4 验收，进入 S5 签收归档，完成后等待”，未授权发布
 implementation_status: Complete
 validation_status: PASS
-release_status: NotAccepted
+release_status: Accepted
 canonical_spec: specs/product/arc-reference/spec.md
 requirements_version: 2
 ---
@@ -88,6 +88,6 @@ AutoPlay 在 S 生成起点 DOWN，每个 c 生成 P(c) 的 MOVE，在 E 生成�
 
 ## 6. 阶段和门禁
 
-S1～S5 为顺序阶段（Workflow Step）。S1 评审并批准范围、数据、规则、接口和基准。S2 完成主机确定性对照。S3 完成双端集成与重建。S4 逐项验收。S5 用户明确签收后归档。以上依次为 Validation Gate，未满足则不进入依赖阶段。设计、实现和验证为 Action Step，证据登记为 Recording Step。每阶段结束后等待用户指令。已完成 S1 技术评审，已获批准。
+S1～S5 为顺序阶段（Workflow Step）。S1 评审并批准范围、数据、规则、接口和基准。S2 完成主机确定性对照。S3 完成双端集成与重建。S4 逐项验收。S5 用户明确签收后归档。以上依次为 Validation Gate，未满足则不进入依赖阶段。设计、实现和验证为 Action Step，证据登记为 Recording Step。每阶段结束后等待用户指令。S1～S5 已完成，签收依据见验证记录。
 
 相关文档见[设计](design.md)、[任务](tasks.md)、[测试计划](test-plan.md)与[验证记录](validation.md)。

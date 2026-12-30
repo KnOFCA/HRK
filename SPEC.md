@@ -3,7 +3,7 @@
 ## 1. 目标与范围
 
 HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceGame 在 Headless 与 Harmony Backend 中组合运行，及相同谱面、规则版本和 Replay 的确定性。
-具体范围、非目标、接口和验收均由下方功能规格定义。v0.1.0～v0.1.4 已签收，v0.1.4 未发布。
+具体范围、非目标、接口和验收均由下方功能规格定义。v0.1.0～v0.1.4 和 v0.2.0 已签收。v0.1.4fix 的阻塞项单独跟踪。v0.2.0 未发布。
 
 ## 2. 跨功能约束
 
@@ -23,7 +23,7 @@ HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceG
 | PROD-TIMING-CALIBRATION | product | [v0.1.3 时钟精度、校准与低延迟反馈](specs/product/timing-calibration/spec.md) | P0/P1，S4 验证 PASS，S5 已签收归档，未发布 |
 | PROD-MANIA | product | [v0.1.4 Mania 多轨参考规则与长按](specs/product/mania-reference/spec.md) | P0/P1，Approved，S4 PASS，S5 已签收归档，未发布 |
 | PROD-MANIA-FEEDBACK | product | [v0.1.4fix Mania 真人可玩性与判定反馈](specs/product/mania-feedback/spec.md) | P0/P1，Approved，AC-006 BLOCKED，S5 已带阻塞项签收 |
-| PROD-ARC | product | [v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](specs/product/arc-reference/spec.md) | P0/P1，Approved，S4 验收 PASS，未签收 |
+| PROD-ARC | product | [v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](specs/product/arc-reference/spec.md) | P0/P1，Approved，S4 验收 PASS，S5 已签收归档，未发布 |
 
 v0.1.1 S4 已定稿，Play 行为差异和旧版兼容范围见功能规格 §4.9～4.10。TASK-008 已归档并签收，v0.1.0 签收基线保留。
 

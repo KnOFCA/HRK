@@ -12,7 +12,7 @@ v0.1.0 已完成实现与本轮验收（Accepted，未对外发布）：主机 9
 
 [v0.1.4fix Mania 真人可玩性与判定反馈](specs/product/mania-feedback/spec.md)已完成[两局全 MISS 调查](specs/product/mania-feedback/investigation.md)和真人对照。S5 已带阻塞项签收，反馈可读性仍待复测，整体验收 BLOCKED。
 
-当前迭代 [v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](specs/product/arc-reference/spec.md)已通过 S4 主机与真机验收。停止当前局后可按 Reference → Mania → Arc 切换。S5 尚未签收。见[任务计划](specs/product/arc-reference/tasks.md)和[路线图](docs/ROADMAP.md)。
+[v0.2.0 连续触摸、Arc 轨迹判定与 3D 玩法场景](specs/product/arc-reference/spec.md)已通过 S4 主机与真机验收。停止当前局后可按 Reference → Mania → Arc 切换。[S5 已签收归档](specs/product/arc-reference/validation.md)，未发布。见[任务计划](specs/product/arc-reference/tasks.md)和[路线图](docs/ROADMAP.md)。
 
 在仓库根目录运行四轨示例（Windows Release 构建）
 
