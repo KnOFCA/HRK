@@ -1,21 +1,2 @@
 * text=auto
-*.sh text eol=lf
-*.mjs text eol=lf
 *.md text eol=lf
-
-# Replay fixtures hash the original chart bytes, including CRLF line endings.
-tests/data/charts/*.json text eol=crlf
-src/app/harmony/entry/src/main/resources/rawfile/mania_mixed.json text eol=crlf
-src/app/harmony/entry/src/main/resources/rawfile/mania_clicks.wav -text
-
-# Preserve byte-exact archived evidence and historical source snapshots.
-evidence/** -text
-docs/archive/** -text
-
-# Preserve Arc chart hashes across host and Harmony checkouts.
-tests/data/charts/arc_cross.json -text
-src/app/harmony/entry/src/main/resources/rawfile/arc_motion.json -text
-
-# Keep the Gesture chart byte-identical on both platforms.
-tests/data/charts/gesture_mixed.json -text
-src/app/harmony/entry/src/main/resources/rawfile/gesture_mixed.json -text

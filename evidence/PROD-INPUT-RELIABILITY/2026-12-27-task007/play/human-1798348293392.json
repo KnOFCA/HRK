@@ -1,1 +1,0 @@
-{"score":300,"perfect":3,"miss":1,"judgments":[{"id":1,"type":2,"targetTime":500000000,"inputTime":550000001,"error":50000001},{"id":2,"type":1,"targetTime":1000000000,"inputTime":1024811318,"error":24811318},{"id":3,"type":1,"targetTime":1500000000,"inputTime":1506516224,"error":6516224},{"id":4,"type":1,"targetTime":2000000000,"inputTime":1972656287,"error":-27343713}]}

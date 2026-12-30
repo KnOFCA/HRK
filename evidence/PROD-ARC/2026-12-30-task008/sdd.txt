@@ -1,4 +1,0 @@
-b0a9ef9a567b1236218b9306611ab120bf91ffe3
-bash tools/sdd/check.sh
-===== summary: PASS=43 FAIL=0 BLOCKED=0 =====
-===== FAIL=0 BLOCKED=0 =====

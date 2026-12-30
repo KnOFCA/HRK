@@ -1,1 +1,0 @@
-{"score":0,"perfect":0,"miss":2,"watermark":"1560000000","committedRecords":"13","reasons":["StartTimeout","Interrupted"],"judgments":[{"id":2,"type":2,"targetTime":1000000000,"inputTime":1050000001,"error":50000001},{"id":1,"type":2,"targetTime":2000000000,"inputTime":1560000000,"error":-440000000}]}

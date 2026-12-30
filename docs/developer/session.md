@@ -2,37 +2,11 @@
 
 [开发指南](README.md) · [扩展接口](extensions.md) · [会话实现](../../src/kernel/gameplay/session.cpp)
 
-以下原型取自 C++17 头文件，省略命名空间、私有成员和部分函数体。类型位于 `hrk`。协议和验收条件以[功能规格](../../specs/product/README.md)为准。
+以下原型取自 C++17 头文件，省略命名空间、私有成员和部分函数体。类型位于 `hrk`。
 
 ## 1. 装配与生命周期
 
-[app/composition.h](../../src/app/composition.h) 接收文件内容。`chart` 是原始文本，`audio` 是 WAV 字节，`replay` 仅在 Replay 模式读取，其他模式传 `{}`。
-
-```cpp
-class Composition {
-public:
-  explicit Composition(IAudioBackend&, const MonotonicClock* progressClock = nullptr);
-  Error selectGame(const std::string& name, bool trial = false);
-  GameDescriptor descriptor() const;
-  bool idle() const;
-  TimingSettings settings() const;
-  Error setTiming(double input, double visual, bool preview, bool trial = false);
-  Error load(const std::string& chart, const std::vector<uint8_t>& audio,
-             RuntimeMode mode, const std::vector<uint8_t>& replay);
-  GameplaySession& session();
-};
-```
-
-| 模块名 | gameId | ruleVersion | replayVersion | 实现 |
-|---|---:|---:|---:|---|
-| `reference`（默认） | 1 | 1 | 1 | [ReferenceGame](../../src/games/reference/reference.h) |
-| `mania` | 2 | 1 | 2 | [ManiaGame](../../src/games/mania/mania.h) |
-| `arc` | 3 | 1 | 2 | [ArcGame](../../src/games/arc/arc.h) |
-| `gesture` | 4 | 1 | 2 | [GestureGame](../../src/games/gesture/gesture.h) |
-
-`idle()` 在 Created 或无故障的 Finished 为真。切换要求空闲、未试校且无活动采集。**每次成功切换都会替换会话**，即使名称相同，也要重新取得 `session()` 和所有派生引用。失败时检查返回值，不能假设新模块已生效。
-
-[GameplaySession](../../src/kernel/gameplay/session.h) 接收已编译的只读谱面、解码后的 PCM 和可选回放对象。直接装配时让玩法、音频后端和可选时钟比会话活得更久。析构会停止音频，避免多个活动会话共用同一后端。会话共享谱面所有权，复制传入的 Replay。后端若异步使用 PCM，需在 `load` 内保存样本，组合层的局部 PCM 会随调用结束而销毁。
+[GameplaySession](../../src/kernel/gameplay/session.h) 接收已编译的只读谱面、解码后的 PCM 和可选回放对象。直接装配时让玩法、音频后端和可选时钟比会话活得更久。析构会停止音频，避免多个活动会话共用同一后端。会话共享谱面所有权，复制传入的 Replay。后端若异步使用 PCM，需在 `load` 内保存样本。
 
 ```cpp
 enum class ControlPolicy { Runtime, LegacyTrace };
@@ -128,9 +102,9 @@ struct TimingSettings {
 
 ### 校准示例
 
-`setTiming` 要求传入进度时钟、空闲且未处于试校，两个偏移均为 −150 至 +150 的整数毫秒，在下一次 load 生效。Play 开启重排时，输入时间为映射值减 `inputMs * ms`。例如 520 ms 的输入在 +20 ms 下按 500 ms 判定。相同校正时间保持入队顺序。早于已提交水位的事件无法回滚。默认 FakeAudioBackend 走 FIFO 路径，不应用这项输入校正。
+通过 `load` 传入 `TimingSettings`，两个偏移均为 −150 至 +150 的整数毫秒。Play 开启重排时，输入时间为映射值减 `inputMs * ms`。例如 520 ms 的输入在 +20 ms 下按 500 ms 判定。相同校正时间保持入队顺序。早于已提交水位的事件无法回滚。FIFO 路径不应用这项输入校正。
 
-场景绘制时间为歌曲时间加 `visualMs * ms`，限制在音频范围内。反馈视图仍使用歌曲时间。`preview` 为重排路径的 Down 提供临时提示。Replay 已保存正式输入时间，回放不重复扣偏移。详见[校准规格](../../specs/product/timing-calibration/spec.md)和[重排策略](../../specs/product/input-reliability/spec.md)。
+场景绘制时间为歌曲时间加 `visualMs * ms`，限制在音频范围内。反馈视图仍使用歌曲时间。`preview` 为重排路径的 Down 提供临时提示。Replay 已保存正式输入时间，回放不重复扣偏移。
 
 ## 3. 资源和节拍
 
@@ -200,7 +174,7 @@ Replay deserializeReplay(const std::vector<uint8_t>& bytes);
 
 1. 保留谱面原始字节，包括换行。解析 Replay 后，向 `validateReplay` 传入当前谱面 `hash()` 和模块描述符的 id、ruleVersion、replayVersion。末参数默认 1，v2 模块要显式传入 2。会话加载还会检查音频长度和中断语义。
 2. `events` 按 songTime 非递减，最多 100 万条。v2 另允许最多 10 万条中断。`inputsBefore` 表示中断前已消费的输入数，负责区分同一时刻先输入还是先中断。不要将两组数据仅按时间重新排序。
-3. 文件头为 32 字节，含 `HRKR`、版本、模块、谱面哈希、规则和记录总数。v1 每条输入 24 字节，v2 每条记录 28 字节，前 4 字节区分输入 0 与中断 1。详见[原型契约](../../specs/product/rhythm-kernel/spec.md)和[连续状态与 v2 契约](../../specs/product/mania-reference/spec.md)。
+3. 文件头为 32 字节，含 `HRKR`、版本、模块、谱面哈希、规则和记录总数。v1 每条输入 24 字节，v2 每条记录 28 字节，前 4 字节区分输入 0 与中断 1。
 
 ## 5. 错误和诊断
 
@@ -215,7 +189,7 @@ const Diagnostics& diagnostics() const;
 uint64_t overflowCount() const;
 ```
 
-控制与更新调用返回 `Error`。`require(false, e)` 抛出派生自 `std::runtime_error` 的 `Failure`，其 `error` 字段保存错误码。文件、解码、谱面和回放工具可能抛出该异常。`Composition::load` 会将捕获的 `Failure` 转换为返回值。加载失败后先检查状态，再重新加载有效资源。
+控制与更新调用返回 `Error`。`require(false, e)` 抛出派生自 `std::runtime_error` 的 `Failure`，其 `error` 字段保存错误码。文件、解码、谱面和回放工具可能抛出该异常。加载失败后先检查状态，再重新加载有效资源。
 
 | Error | 排查与处理 |
 |---|---|
@@ -228,6 +202,6 @@ uint64_t overflowCount() const;
 | QueueFull、ReplayFull | 前者检查队列或重排缓冲。后者检查暂停结果并保存已有录制 |
 | BackendFailure | 连同 state、faultCause、pauseFailed 排查音频、绘制、采集或分配失败 |
 
-`Finished` 也可能来自手动停止或故障。记录调用返回值及 [FaultCause](../../src/kernel/base/runtime.h) 的 None、Seek、ClockStall、EofTimeout、EofPause、Pause、Start、Resume、Recording。启动或恢复失败只在后端声明可安全重试时保留原状态。故障终止后重新 load，单独 stop 不清除故障。详见[运行时故障测试](../../tests/runtime_faults.cpp)。
+`Finished` 也可能来自手动停止或故障。记录调用返回值及 [FaultCause](../../src/kernel/base/runtime.h) 的 None、Seek、ClockStall、EofTimeout、EofPause、Pause、Start、Resume、Recording。启动或恢复失败只在后端声明可安全重试时保留原状态。故障终止后重新 load，单独 stop 不清除故障。
 
 `Diagnostics` 记录 frames、inputs、judgments、rejectedInputs、reorderDropped、previewDropped、pendingPeak、fps 和 maxInputDelay。`fps` 来自相邻绘制主机时间差，`overflowCount()` 单独统计会话队列溢出。注意 seek 会重建输入和判定计数。区间性能统计见 [FrameCapture](../../src/kernel/diagnostics/frames.h)。
