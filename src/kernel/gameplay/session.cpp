@@ -2,6 +2,8 @@
 #include "kernel/base/sha256.h"
 #include <algorithm>
 #include <new>
+#include "kernel/time/presentation.h"
+#include "kernel/diagnostics/sync.h"
 namespace hrk {
 struct GameplaySession::Observation {
   GameplaySession& session; InputTrace::Scope scope; Error error=Error::Ok;
@@ -39,13 +41,17 @@ void GameplaySession::clearInputs(){
   clearBuffered(0,retained_);
   retained_=0;
   eofUpdates_=0;
+  if(buffered_){
+    buffered_->eofStart=-1;
+    buffered_->samples={};
+  }
   hasPending_=false;
 }
 GameplaySession::GameplaySession(IGameModule& g, IAudioBackend& a, ControlPolicy policy,
                                  const MonotonicClock* progressClock)
     : game_(g), audio_(a), rules_(g.createRules()), score_(g.createScoreSystem()),
       renderer_(g.createRenderer()), policy_(policy),
-      progress_(policy == ControlPolicy::Runtime ? progressClock : nullptr), clock_(audio_) {}
+      progress_(policy != ControlPolicy::LegacyTrace ? progressClock : nullptr), clock_(audio_) {}
 GameplaySession::~GameplaySession(){audio_.stop();}
 void GameplaySession::resetResults(){rules_->reset(*chart_);score_->reset();judgments_.clear();pointers_.clear();replayCursor_={};watermark_=0;diagnostics_.inputs=diagnostics_.judgments=0;}
 Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pcm,RuntimeMode mode,const Replay* replay,TimingSettings settings){
@@ -68,10 +74,10 @@ Error GameplaySession::load(std::shared_ptr<const IRuntimeChart> c,const Pcm& pc
   try {
     require(c!=nullptr && pcm.frames()>0 && pcm.duration()>=c->endTime(),Error::InvalidArgument);
     static_assert(sizeof(InputTrace)+InputTrace::capacity+4098*sizeof(TraceContext)
-                  +2*pendingLimit*sizeof(BufferedInput)<1024*1024, "trace and reorder budget");
+                  +sizeof(ReorderBuffer)<1024*1024, "trace and reorder budget");
     if(mode==RuntimeMode::Play && audio_.reorderInputs()){
       require(audio_.inputDeliveryGrace()==40*ms,Error::InvalidArgument);
-      if(!buffered_)buffered_.reset(new(std::nothrow) BufferedInput[2*pendingLimit]);
+      if(!buffered_)buffered_.reset(new(std::nothrow) ReorderBuffer);
       if(!buffered_){state_=SessionState::Created;return observe.result(Error::BackendFailure);}
     }else buffered_.reset();
     static_assert(sizeof(Hint)*pendingLimit<=65536);
@@ -265,7 +271,7 @@ Error GameplaySession::seek(TimeNs t,TimeNs host){
 void GameplaySession::clearBuffered(size_t first,size_t end){
   if(!trace_ || !trace_->active())return;
   for(size_t n=first;n<end;++n){
-    auto& i=buffered_[n].input;
+    auto& i=buffered_->items[n].input;
     i.before=i.after=watermark_;
     i.valid&=~SongValue;
     i.stage=TraceStage::Terminal;
@@ -277,7 +283,7 @@ void GameplaySession::clearBuffered(size_t first,size_t end){
 
 Error GameplaySession::finishEof(Error result, bool timedOut) {
   const auto paused = audio_.pause();
-  if (policy_ == ControlPolicy::Runtime) {
+  if (policy_ != ControlPolicy::LegacyTrace) {
     if (paused != Error::Ok) {
       pauseFailed_ = true;
       return terminateFault(timedOut ? FaultCause::EofTimeout : FaultCause::EofPause);
@@ -292,10 +298,22 @@ Error GameplaySession::finishEof(Error result, bool timedOut) {
 
 Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,TimeNs sampleSong){
   const auto grace=audio_.inputDeliveryGrace();
-  const bool ready=now>=duration && sampled && sampleSong>=duration+grace;
-  const bool timedOut=now>=duration && !ready && ++eofUpdates_>=8;
-  const bool finished=ready || timedOut;
   const TimeNs bias=settings_.inputMs*ms;
+  // Runtime health checks already sampled the injected clock during advance().
+  const bool archived=policy_!=ControlPolicy::Runtime;
+  const TimeNs delivery=grace+(archived ? 0 : std::max(TimeNs{0},bias));
+  const bool ready=now>=duration && sampled && sampleSong>=duration && sampleSong-duration>=delivery;
+  bool timedOut=false;
+  if(now>=duration && !ready){
+    if(archived) timedOut=++eofUpdates_>=8;
+    else {
+      const auto host=progress_.enabled() ? progress_.lastHost : monotonicNow();
+      auto& start=buffered_->eofStart;
+      if(start<0) start=host;
+      timedOut=host>=start && host-start>=delivery+100*ms;
+    }
+  }
+  const bool finished=ready || timedOut;
   const auto horizon=finished?duration:std::max(watermark_,now-grace-std::max(TimeNs{0},bias));
   Error result=Error::Ok;
   auto record=[&](TraceInput& i,TraceStage stage,TraceDisposition disposition){
@@ -339,7 +357,7 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
       reject(i,Error::LateInput,TraceReason::BeforeWatermark);
       return;
     }
-    buffered_[count]={i,count};
+    buffered_->items[count]={i,count};
     ++count;
   });
 
@@ -349,7 +367,7 @@ Error GameplaySession::updateBuffered(TimeNs now,TimeNs duration,bool sampled,Ti
     if(a.input.corrected!=b.input.corrected)return a.input.corrected<b.input.corrected;
     return a.ordinal<b.ordinal;
   };
-  auto first=buffered_.get();
+  auto first=buffered_->items;
   if(count>retained_ && count>1){
     std::make_heap(first,first+count,less);
     std::sort_heap(first,first+count,less);
@@ -418,7 +436,7 @@ Error GameplaySession::advance(Observation& observe){
   if(state_!=SessionState::Playing)return observe.result(Error::InvalidState);
   const TimeNs now=clock_.now();observe.now=now;observe.hasTimes=true; Error result=Error::Ok;
   TimeNs sampleHost=0,sampleSong=0;
-  const bool sampled=audio_.clockSample(sampleHost,sampleSong);
+  bool sampled=audio_.clockSample(sampleHost,sampleSong);
   const auto duration = audio_.duration();
   const auto baseSong = progress_.baseSong(), baseHost = progress_.baseHost();
   const bool stalled = progress_.stalled(now, duration);
@@ -434,7 +452,18 @@ Error GameplaySession::advance(Observation& observe){
   }
   if (stalled)
     return observe.result(terminateFault(FaultCause::ClockStall));
-  if(sampled){mapper_.synchronize(sampleHost,sampleSong);mappingSample_=audio_.lastSample();}
+  bool fresh=sampled;
+  if(sampled && policy_==ControlPolicy::Runtime){
+    const auto host=progress_.enabled() ? progress_.lastHost : monotonicNow();
+    // FIFO already holds its latest accepted pair in the mapper. Reordered
+    // Play distinguishes the lifecycle anchor from the first device sample.
+    auto anchor=mapper_.currentAnchor();
+    auto& history=buffered_ ? buffered_->samples : anchor;
+    const auto status=history.inspect(sampleHost,sampleSong,epochHost_,host);
+    sampled=status!=SampleHistory::Result::Invalid;
+    fresh=status==SampleHistory::Result::Fresh;
+  }
+  if(fresh){mapper_.synchronize(sampleHost,sampleSong);mappingSample_=audio_.lastSample();}
   if(buffered_)return observe.result(updateBuffered(now,duration,sampled,sampleSong));
   const TimeNs grace=mode_==RuntimeMode::Play?audio_.inputDeliveryGrace():0;
   const bool finished=now>=duration && (grace==0 || (sampled && sampleSong>=duration+grace));
@@ -466,11 +495,40 @@ Error GameplaySession::advance(Observation& observe){
   return observe.result(finished ? finishEof(result, false) : result);
 }
 Error GameplaySession::render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission){
+  return drawFrame(output,host,submission,nullptr);
+}
+Error GameplaySession::renderTimed(IRenderBackend& output,FrameTiming frame,PresentationClock& visual,
+                                   const FrameSubmission* submission,SyncMetrics* metrics){
+  if(frame.callback<0)return Error::InvalidArgument;
+  if(!chart_)return Error::Ok;
+  if(metrics)metrics->callbacks.observe(frame.callback);
+  const bool active=state_==SessionState::Playing && policy_==ControlPolicy::Runtime;
+  auto target=frame.callback;
+  if(active){
+    if(frame.predicted<0){if(metrics)++metrics->missing;}
+    else if(frame.predicted<frame.callback){if(metrics)++metrics->early;}
+    else if(frame.predicted-frame.callback>visual.maxLead()){if(metrics)++metrics->distant;}
+    else target=frame.predicted;
+  }
+  auto estimate=visual.estimate(frame.callback,target);
+  if(active && !estimate.valid()){
+    if(metrics)++metrics->degraded;
+    if(target!=frame.callback)estimate=visual.estimate(frame.callback,frame.callback);
+  }
+  const auto result=drawFrame(output,frame.callback,submission,active ? &estimate.song : nullptr);
+  if(result==Error::Ok){
+    if(active)visual.presented(estimate.song);
+    if(metrics && submission && submission->success)metrics->submissions.observe(submission->host);
+  }else if(metrics)++metrics->failedFrames;
+  return result;
+}
+Error GameplaySession::drawFrame(IRenderBackend& output,TimeNs host,const FrameSubmission* submission,const TimeNs* scene){
   Observation observe(*this,TraceOperation::Render,host);
   if(!chart_)return Error::Ok;
   if(!output.begin())return Error::BackendFailure;
-  const auto song=clock_.now();
-  const auto display=std::clamp(song+settings_.visualMs*ms,TimeNs{0},duration_);
+  // A transient position seen only by a draw must not advance the next update.
+  const auto song=policy_==ControlPolicy::Runtime ? clock_.observe() : clock_.now();
+  const auto display=std::clamp((scene ? *scene : song)+settings_.visualMs*ms,TimeNs{0},duration_);
   if(renderer_->scene(*chart_,display,output,*rules_)!=Error::Ok){
     output.end();return observe.result(Error::BackendFailure);
   }

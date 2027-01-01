@@ -23,7 +23,7 @@ target_link_libraries(my_game PRIVATE hrk_runtime hrk_timeline)
 ```
 
 - [开发指南](docs/developer/README.md)提供可运行的节拍转换示例和会话装配步骤。
-- [会话 API](docs/developer/session.md)说明输入时间、播放控制、回放格式和错误处理。
+- [会话 API](docs/developer/session.md)说明输入时间、播放控制、回放格式和错误处理。[演奏计时与音画同步](docs/developer/session.md#演奏计时与音画同步)包含可选呈现预测、校准、诊断与曲尾接入示例。
 - [扩展接口](docs/developer/extensions.md)说明如何实现玩法、音频后端和渲染器。
 
 `master` 提供内核源码和接口。参考玩法、平台实现、应用、测试和开发记录保留在 `dev`。

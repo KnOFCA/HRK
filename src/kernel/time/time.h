@@ -28,6 +28,7 @@ class SongClock {
 public:
   explicit SongClock(IAudioBackend& backend) : audio_(backend) {}
   TimeNs now() const;
+  TimeNs observe() const;
   void start() { time_ = audio_.now(); state_ = ClockState::Playing; }
   TimeNs cached() const { return time_; }
   void freeze() { state_ = ClockState::Paused; }
@@ -37,11 +38,26 @@ public:
   void stop() { time_ = 0; state_ = ClockState::Stopped; }
   ClockState state() const { return state_; }
 };
+// A repeated device block may confirm EOF, but cannot replace the input anchor.
+struct SampleHistory {
+  enum class Result { Invalid, Repeated, Fresh };
+  TimeNs host = -1, song = 0;
+  Result inspect(TimeNs stamp, TimeNs position, TimeNs start, TimeNs now) {
+    if (stamp < start || stamp > now || stamp < host || !validTime(position))
+      return Result::Invalid;
+    if (stamp == host)
+      return position == song ? Result::Repeated : Result::Invalid;
+    host = stamp;
+    song = position;
+    return Result::Fresh;
+  }
+};
 class ClockMapper {
   TimeNs host_ = 0, song_ = 0, epoch_ = 0;
 public:
   void anchor(TimeNs host, TimeNs song) { require(host >= 0 && validTime(song), Error::InvalidArgument); host_ = epoch_ = host; song_ = song; }
   void synchronize(TimeNs host, TimeNs song) { require(host >= 0 && validTime(song), Error::InvalidArgument); host_ = host; song_ = song; }
+  SampleHistory currentAnchor() const { return {host_, song_}; }
   Error map(TimeNs host, TimeNs& song) const;
 };
 }

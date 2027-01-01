@@ -3,7 +3,10 @@
 #include "kernel/input/input.h"
 #include "kernel/replay/replay.h"
 namespace hrk {
-enum class ControlPolicy { Runtime, LegacyTrace };
+class PresentationClock;
+struct SyncMetrics;
+// ArchivedRuntime replays pre-sync runtime traces with their original EOF policy.
+enum class ControlPolicy { Runtime, LegacyTrace, ArchivedRuntime };
 
 struct Diagnostics { uint64_t frames=0, inputs=0, judgments=0, rejectedInputs=0, reorderDropped=0, previewDropped=0, pendingPeak=0; double fps=0; TimeNs maxInputDelay=0; };
 class GameplaySession : public IJudgmentSink {
@@ -30,9 +33,15 @@ class GameplaySession : public IJudgmentSink {
   void cancelHint(const TraceInput&);
   struct Observation;
   Error advance(Observation&);
+  Error drawFrame(IRenderBackend&,TimeNs,const FrameSubmission*,const TimeNs*);
   struct BufferedInput { TraceInput input; size_t ordinal; };
   static constexpr size_t pendingLimit=2048;
-  std::unique_ptr<BufferedInput[]> buffered_;
+  struct ReorderBuffer {
+    BufferedInput items[2*pendingLimit];
+    TimeNs eofStart=-1;
+    SampleHistory samples;
+  };
+  std::unique_ptr<ReorderBuffer> buffered_;
   size_t retained_=0;
   unsigned eofUpdates_=0;
   Error finishEof(Error result, bool timedOut);
@@ -60,6 +69,7 @@ public:
   InputTrace* trace() const{return trace_;}
   void finishTrace(InputTrace::Scope&,Error result=Error::Ok) const;
   Error update(TracedPlatformQueue* platform = nullptr); Error render(IRenderBackend& output,TimeNs host,const FrameSubmission* submission=nullptr);
+  Error renderTimed(IRenderBackend&,FrameTiming,PresentationClock&,const FrameSubmission* = nullptr,SyncMetrics* = nullptr);
   void emit(const JudgmentResult& judgment) override;
   SessionState state() const { return state_; } TimeNs time() const;
   FaultCause faultCause() const { return fault_; }

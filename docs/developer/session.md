@@ -9,7 +9,7 @@
 [GameplaySession](../../src/kernel/gameplay/session.h) 接收已编译的只读谱面、解码后的 PCM 和可选回放对象。直接装配时让玩法、音频后端和可选时钟比会话活得更久。析构会停止音频，避免多个活动会话共用同一后端。会话共享谱面所有权，复制传入的 Replay。后端若异步使用 PCM，需在 `load` 内保存样本。
 
 ```cpp
-enum class ControlPolicy { Runtime, LegacyTrace };
+enum class ControlPolicy { Runtime, LegacyTrace, ArchivedRuntime };
 enum class RuntimeMode : uint8_t { Play, Replay, AutoPlay };
 enum class SessionState : uint8_t { Created, Loading, Ready, Playing, Paused, Finished };
 
@@ -30,6 +30,8 @@ public:
   Error update(TracedPlatformQueue* platform = nullptr);
   Error render(IRenderBackend& output, TimeNs host,
                const FrameSubmission* submission = nullptr);
+  Error renderTimed(IRenderBackend& output, FrameTiming frame, PresentationClock& visual,
+                    const FrameSubmission* submission = nullptr, SyncMetrics* metrics = nullptr);
   SessionState state() const;
   TimeNs time() const;
   TimeNs committedTime() const;
@@ -37,7 +39,7 @@ public:
 };
 ```
 
-以下按默认 `Runtime` 策略说明。`LegacyTrace` 用于旧调度轨迹重现。枚举见 [runtime.h](../../src/kernel/base/runtime.h)。
+以下按默认 `Runtime` 策略说明。`LegacyTrace` 用于旧调度轨迹重现。`ArchivedRuntime` 用于重现本轮之前带运行时记录的轨迹，宿主新演奏使用 `Runtime`。枚举见 [runtime.h](../../src/kernel/base/runtime.h)。
 
 | 调用 | 前置状态 | 成功后及副作用 |
 |---|---|---|
@@ -205,3 +207,42 @@ uint64_t overflowCount() const;
 `Finished` 也可能来自手动停止或故障。记录调用返回值及 [FaultCause](../../src/kernel/base/runtime.h) 的 None、Seek、ClockStall、EofTimeout、EofPause、Pause、Start、Resume、Recording。启动或恢复失败只在后端声明可安全重试时保留原状态。故障终止后重新 load，单独 stop 不清除故障。
 
 `Diagnostics` 记录 frames、inputs、judgments、rejectedInputs、reorderDropped、previewDropped、pendingPeak、fps 和 maxInputDelay。`fps` 来自相邻绘制主机时间差，`overflowCount()` 单独统计会话队列溢出。注意 seek 会重建输入和判定计数。区间性能统计见 [FrameCapture](../../src/kernel/diagnostics/frames.h)。
+
+## 演奏计时与音画同步
+
+现有 `render(output, host, submission)` 保持原路径。下列示例使用 C++17，链接 hrk_runtime。独立使用估计器时只需 hrk_time。所有设备转换、预填充和静音供数由后端处理。负的预填充位置留在后端，等歌曲起点到达再启动正式输入区间。主机时间必须与事件时间同域。
+
+```cpp
+#include "kernel/gameplay/session.h"
+#include "kernel/time/presentation.h"
+#include "kernel/diagnostics/sync.h"
+#include "kernel/calibration/offset.h"
+
+struct Display {
+  // Test values only. Tune using device measurements.
+  hrk::PresentationClock visual{80*hrk::ms, 33330000, 100*hrk::ms, 30*hrk::ms};
+  hrk::SyncMetrics metrics;
+  void begin(uint64_t epoch, hrk::TimeNs host, hrk::TimeNs song) {
+    visual.reset(epoch, host, song);
+    metrics.reset();
+  }
+  void sample(hrk::ClockSample pair, hrk::TimeNs now) {
+    auto jumps = visual.reanchors();
+    if (now >= pair.host && visual.synchronize(pair))
+      metrics.sample(now, pair.host, visual.error(), visual.reanchors() != jumps);
+    else
+      ++metrics.invalidSamples;
+  }
+  hrk::Error draw(hrk::GameplaySession& session, hrk::IRenderBackend& out,
+                  hrk::FrameTiming frame, const hrk::FrameSubmission* submission) {
+    return session.renderTimed(out, frame, visual, submission, &metrics);
+  }
+};
+```
+
+- **采样**。将 `clockSample` 返回的有效同次时间对和采集时的区间号传给 `sample({host, song, epoch}, now)`。不要给迟到回调重新编号。Runtime 会话检查设备主机时间是否晚于本次进度读取。注入虚拟时钟时也要保持同域并同步推进。独立估计可用 `ClockEstimator(age, lead)`，依次调用 `reset(epoch, start)`、`synchronize(pair)`、`estimate(callback, target)`。无样本时 `map` 拒绝输入，过期检查只用于视觉查询。会话自行处理正式输入，勿将视觉时间或已校正值送入 push。
+- **生命周期**。启动、跳转和换路重建用新的区间号调用 begin。暂停成功后调用 `visual.pause(session.time())`，恢复成功后调用 `visual.resume(newEpoch, host)`，停止调用 `visual.stop()`。等待首个有效样本期间保持起点，过期保持上次画面。独立绘制时仅在提交成功后调用 `visual.presented(estimate.song)`，传偏移前的值。renderTimed 已代办这一步。
+- **帧与诊断**。FrameTiming 依次传回调时刻、预计呈现时刻和刷新周期。未知预测用 −1，周期未知用 0。周期只作描述。若预测位置越出有效歌曲时间范围，先回退到回调时刻，仍无有效估计时保持上次画面。采样、绘制与统计在同一线程串行调用。实际呈现来自宿主回报的 `metrics.presentations.observe(timestamp)`。停止采集后用 `metrics.callbacks.summary()` 等读取最近 256 项的最近秩统计，count 为 0 表示不可用，overwritten 为累计覆盖数。errors 是纠偏前的有符号残差，不能据此推断物理音画差。停用诊断时传空指针并跳过 sample 中的统计。
+- **校准**。控制线程用 `BeatMatcher beats(500*ms, 500*ms, 20)` 或递增拍点向量建组。将 `beats.click(rawSong, preview)` 的非空结果按顺序加入 `std::vector<TimeNs>`，再传给 `calibrate(errors)`。默认取前 20 次，跳过前 4 次。medianNs 和 madNs 保留小数纳秒，suggestion 为可选的整数毫秒。失败不应用，成功也需用户确认。非法时钟或节拍配置抛出 Failure，统计参数错误返回 Invalid。
+- **曲尾**。Runtime 重排 Play 在曲长之后继续交付输入，设备样本须推进到曲长加 40 ms 再加正输入偏移。原样重复的达标时间对可确认结束，同时间戳不同位置的样本会被拒绝。首次观察到曲长后按同样的交付期另加 100 ms 容忍期计时。超时返回 BackendFailure，保留已提交前缀，禁止把 EofTimeout 对应的 score 当成正常成绩。无需启用视觉预测。
+- **回退**。关闭预测时恢复原 render，保留曲尾修复。原始轨迹分析工具和测试在 dev 分支。
