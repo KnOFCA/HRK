@@ -245,8 +245,8 @@ void resultSchema(const Json &r) {
 void minimize(const Records &source, const std::string &chart,
               const std::string &audio, const std::string &target,
               const std::filesystem::path &directory,
-              const std::string &replay) {
-  auto initial = runTrace(source, chart, audio, true, replay);
+              const std::string &replay, bool elapsedEof) {
+  auto initial = runTrace(source, chart, audio, true, replay, elapsedEof);
   Json decision;
   for (const auto &d : initial.result.at("decisions").array)
     if (d.at("eventSequence").value == target &&
@@ -280,14 +280,14 @@ void minimize(const Records &source, const std::string &chart,
         std::map<std::string, std::string> mapping;
         auto reduced =
             subset(current, candidate.first, candidate.second, mapping);
-        auto run = runTrace(reduced, chart, audio, false, replay);
+        auto run = runTrace(reduced, chart, audio, false, replay, elapsedEof);
         bool kept = false;
         for (const auto &d : run.result.at("decisions").array)
           if (d == decision)
             kept = true;
         if (!kept)
           continue;
-        runTrace(run.trace, chart, audio, true, replay);
+        runTrace(run.trace, chart, audio, true, replay, elapsedEof);
         Json step = Json::obj(
             {{"removedEvent",
               candidate.first.empty() ? Json() : Json(candidate.first)},
@@ -383,6 +383,11 @@ int main(int argc, char **argv) {
     if ((command == "replay" || command == "minimize") &&
         args.count("--replay"))
       required.insert("--replay");
+    const bool elapsedEof = args.count("--eof-policy") != 0;
+    if (elapsedEof && (command == "validate" || command == "replay" || command == "minimize")) {
+      insist(args.at("--eof-policy") == "elapsed", "TraceInvalidValue", "Unknown EOF policy");
+      required.insert("--eof-policy");
+    }
     insist(args.size() == required.size(), "TraceInvalidSchema",
            "Wrong options");
     for (const auto &key : required)
@@ -399,7 +404,7 @@ int main(int argc, char **argv) {
       return diff.at("equal").yes() ? 0 : 1;
     }
     auto records = readTrace(args.at("--trace"));
-    validateTrace(records);
+    validateTrace(records, elapsedEof);
     if (command == "validate")
       writeNew(
           args.at("--out"),
@@ -426,13 +431,13 @@ int main(int argc, char **argv) {
            audio = readFile(args.at("--audio"));
       if (command == "replay")
         writeNew(args.at("--out"),
-                 dump(runTrace(records, chart, audio, true, replay).result) +
+                 dump(runTrace(records, chart, audio, true, replay, elapsedEof).result) +
                      "\n");
       else {
         insist(uintValue(Json(args.at("--event"))) > 0, "TraceInvalidValue",
                "Invalid target event");
         minimize(records, chart, audio, args.at("--event"),
-                 args.at("--out-dir"), replay);
+                 args.at("--out-dir"), replay, elapsedEof);
       }
     }
     return 0;

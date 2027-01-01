@@ -136,10 +136,10 @@ void checkTrace(Fixture& f){
   auto file=scratch.path/"play.jsonl";
   CHECK(f.app.exportCapture(file.string())==CaptureError::Ok);
   auto records=readTrace(file);
-  auto verified=runTrace(records,chart,wav);
+  auto verified=runTrace(records,chart,wav,true,{},true);
   CHECK(verified.result.at("score").at("value").value=="100");
   auto reject=[&](Records invalid,const char* code){
-    try{validateTrace(invalid);}catch(const Problem& p){CHECK(p.code==code);return;}
+    try{validateTrace(invalid,true);}catch(const Problem& p){CHECK(p.code==code);return;}
     throw std::runtime_error("accepted malformed timing trace");
   };
   auto bad=records;
@@ -193,7 +193,13 @@ auto play(int b,int v,bool preview){
   f.draw(true,preview?1:0);
   const auto d=f.audio.duration();
   for(auto dt:{-1,0,1})f.push(d+b*ms+dt);
-  f.frame(d+40*ms);
+  if(b>0){
+    f.host.t=second+d;
+    f.audio.frame(f.host.t,d,Audio::Sample{f.host.t,maxTime+1});
+    CHECK(f.s.update()==Error::Ok && f.s.state()==SessionState::Playing);
+    f.frame(d+40*ms);
+  }
+  f.frame(d+(40+std::max(0,b))*ms);
   CHECK(f.s.state()==SessionState::Finished && f.s.replay().events.size()==7);
   CHECK(f.s.replay().events.back().songTime==d);
   f.draw(true,0);
@@ -212,7 +218,7 @@ void shortSongs(){
     CHECK(s.load(c,pcm,RuntimeMode::Play,nullptr,{offset,0,true})==Error::Ok);
     CHECK(s.start(second)==Error::Ok);
     CHECK(s.push({1,InputPhase::Down,{},second+(offset>0?pcm.duration():0)})==Error::Ok);
-    const auto end=pcm.duration()+40*ms;
+    const auto end=pcm.duration()+(40+std::max(0,offset))*ms;
     audio.frame(second+end,pcm.duration(),Audio::Sample{second+end,end});
     CHECK(s.update()==(length<150 && offset>0?Error::InvalidArgument:Error::Ok));
     CHECK(s.replay().events.size()==(length==150?1u:0u));
@@ -253,7 +259,9 @@ void edges(){
   g.s.stop();
   Fixture timeout;
   timeout.load(-150,0,true);
-  for(int n=1;n<=8;++n)timeout.frame(timeout.audio.duration(),n==8?Error::BackendFailure:Error::Ok);
+  timeout.frame(timeout.audio.duration());
+  timeout.host.t+=140*ms;
+  CHECK(timeout.s.update()==Error::BackendFailure);
   CHECK(timeout.s.faultCause()==FaultCause::EofTimeout);
   Fixture full;
   full.load(-150,0,true);

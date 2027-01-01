@@ -1,5 +1,9 @@
 # HRK 变更记录
 
+## dev · 演奏计时与音画同步（未发布）
+
+修复正输入偏移的曲尾等待和按更新次数超时。新增独立时钟、校准与诊断，宿主可选用 renderTimed。新运行时轨迹需显式指定计时策略，见[接入说明](../developer/session.md)和[主机验证](../../specs/product/timing-sync/validation.md)。
+
 ## 内核开发文档
 
 新增[开发指南](../developer/README.md)，覆盖主机录制与回放、会话状态、数据定义、错误处理和玩法与平台接口。

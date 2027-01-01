@@ -36,3 +36,5 @@ Harmony 应用外壳采用 Stage / ArkTS / ArkUI，Native 层承载实时运行�
 ## 内核发布分支
 
 [ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)
+
+[PROD-TIMING-SYNC · 演奏计时与音画同步](specs/product/timing-sync/design.md)

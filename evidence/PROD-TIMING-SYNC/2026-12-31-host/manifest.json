@@ -1,0 +1,104 @@
+{
+  "feature_id": "PROD-TIMING-SYNC",
+  "run_id": "2026-12-31-host",
+  "recorded_at": "2026-12-31T21:06:31.127868+08:00",
+  "baseline": "ccdfae0309788eda564f5f85371fb7266f56f660",
+  "scope": "Windows x64 MSVC 19.44 synthetic host only, uncommitted workspace, independent review pending",
+  "revision_method": "node tools/sdd/revision.mjs <path>",
+  "specification_revision": "831e3026557256be872d970833e71b886fd2538223388b0bf919ba6df9043685",
+  "design_revision": "e0df693ad241c3184600338359281e83f0264b56b55f67fb523e4d3392951cfe",
+  "implementation_revision": "946d0a60e5a0ac326bd17d2baa6e69021f07d071bee56c3b3c20a45ea4c9120a",
+  "validator_revision": "194fce051b73d6f8976409cd4b1e8e9d6026a98c710d1c785a217b6b70eeed17",
+  "tests_revision": "80fca94ed859b0d86936ee5c7f7602b85611bb2db7341841e82f9d5ad7bf9f82",
+  "commands": [
+    {
+      "command": "cmake -S . -B build/sync -G \"Visual Studio 17 2022\" -A x64",
+      "exit_code": 0
+    },
+    {
+      "command": "cmake --build build/sync --config Debug -j 8",
+      "exit_code": 0
+    },
+    {
+      "command": "ctest --test-dir build/sync -C Debug -j 5 --output-on-failure",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe",
+      "exit_code": 0
+    },
+    {
+      "command": "cmake --build build/sync --config Release -j 8",
+      "exit_code": 0
+    },
+    {
+      "command": "ctest --test-dir build/sync -C Release -j 5 --output-on-failure",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe",
+      "exit_code": 0
+    },
+    {
+      "command": "bash tools/sdd/check.sh",
+      "exit_code": 0
+    }
+  ],
+  "acceptance": {
+    "Debug": {
+      "AC01": "PASS",
+      "AC02": "PASS",
+      "AC03": "PASS",
+      "AC04": "PASS",
+      "AC05": "PASS",
+      "AC06": "PASS",
+      "AC07": "PASS",
+      "AC08": "PASS",
+      "AC09": "PASS",
+      "AC10": "PASS",
+      "AC11": "PASS",
+      "AC12": "PASS",
+      "AC13": "PASS",
+      "AC14": "PASS",
+      "AC15": "PASS",
+      "AC16": "PASS",
+      "AC17": "PASS",
+      "AC18": "PASS"
+    },
+    "Release": {
+      "AC01": "PASS",
+      "AC02": "PASS",
+      "AC03": "PASS",
+      "AC04": "PASS",
+      "AC05": "PASS",
+      "AC06": "PASS",
+      "AC07": "PASS",
+      "AC08": "PASS",
+      "AC09": "PASS",
+      "AC10": "PASS",
+      "AC11": "PASS",
+      "AC12": "PASS",
+      "AC13": "PASS",
+      "AC14": "PASS",
+      "AC15": "PASS",
+      "AC16": "PASS",
+      "AC17": "PASS",
+      "AC18": "PASS"
+    }
+  },
+  "sha256": {
+    "build/sync-base-tests.log": "1a0d7a75935c296b3a436667c9348a24f1f26a934fabd1737c6198802f7c0246",
+    "build/sync-build.log": "edaf200fef3bb23269dd6c21e48d06e14db76bb361053ea547868536f9372616",
+    "build/sync-results.log": "f3bc7e4a07ec80c8cc689cfa6bd3cfd5b43fc18b1a5e09ae52a021565c4cecb2",
+    "build/sync-release-build.log": "92480a700982d77a742a99b5f8df2fb9649db84eb5bb7304adc2124b5dcd28e5",
+    "build/sync-release-results.log": "e0698cc95ae1977fbf373326fab4888e5b93c3f2c48688182d7525734444c090",
+    "build/sync-Debug-ac.log": "06444c450bb15ac715a4ed34da4384abd3cddddbc19aac5026549b0338fba505",
+    "build/sync-Release-ac.log": "06444c450bb15ac715a4ed34da4384abd3cddddbc19aac5026549b0338fba505",
+    "build/sync/Debug/hrk_timing_sync.exe": "30cfcf6f00bdf83dc8c32fd7c8d5b194e148cc4db743116c8dab6a5668db905c",
+    "build/sync/Release/hrk_timing_sync.exe": "14ecb07373843d8eee8952e3df88a52642b6c6e3f128d114ff2b63705e2f641e",
+    "build/sync/elapsed-result.json": "54af57e42b64353263803207834ca010ad26d9f72bcc6fb0d0665cf162907da1",
+    "build/sync/reduced-elapsed/trace.jsonl": "9f4073a18ea938c89825bd2e140123b02ca45341a27d0f500e887c86e996f8e3",
+    "CMakeLists.txt": "746d85d5bcfbebd7a5e6d44cb1290b5966f9c0ced15de6b9b1956325958e3ca5",
+    "docs/developer/session.md": "20fb5cb16f141ca109e4e8a45b6cef5dc5aadae6a2faf9f9ecd33426b0ec2cea"
+  }
+}

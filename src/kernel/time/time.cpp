@@ -19,7 +19,10 @@ bool PlaybackProgress::stalled(TimeNs song, TimeNs duration) {
   return host - baseHost_ >= 500 * ms;
 }
 
-TimeNs SongClock::now() const { if (state_ == ClockState::Playing) time_ = std::max(time_, audio_.now()); return time_; }
+TimeNs SongClock::observe() const {
+  return state_ == ClockState::Playing ? std::max(time_, audio_.now()) : time_;
+}
+TimeNs SongClock::now() const { return time_ = observe(); }
 Error ClockMapper::map(TimeNs host, TimeNs& song) const {
   if (host < epoch_) return Error::StaleInput;
   if (host - host_ > maxTime - song_) return Error::InvalidArgument;

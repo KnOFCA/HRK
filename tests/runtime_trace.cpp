@@ -70,7 +70,7 @@ int main(int argc, char **argv) {
       load();
       auto duration = audio.duration();
       auto frame = [&](TimeNs pos, Error expected, bool sample = false) {
-        clock.host += 100 * ms;
+        clock.host += pos == duration ? 20 * ms : 100 * ms;
         audio.frame(
             clock.host, pos,
             sample ? std::optional<Audio::Sample>{{clock.host, pos + 40 * ms}}

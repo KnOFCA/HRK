@@ -12,3 +12,4 @@
 | v0.1.2 | [运行时可靠性](runtime-reliability/spec.md) | [设计](runtime-reliability/design.md) | [任务](runtime-reliability/tasks.md) | [测试](runtime-reliability/test-plan.md) | [验证](runtime-reliability/validation.md) |
 | v0.1.1 | [输入可靠性](input-reliability/spec.md) | [设计](input-reliability/design.md) | [任务](input-reliability/tasks.md) | [测试](input-reliability/test-plan.md) | [验证](input-reliability/validation.md) |
 | v0.1.0 | [内核原型](rhythm-kernel/spec.md) | [设计](rhythm-kernel/design.md) | [任务](rhythm-kernel/tasks.md) | [测试](rhythm-kernel/test-plan.md) | [验证](rhythm-kernel/validation.md) |
+| dev | [演奏计时](timing-sync/spec.md) | [设计](timing-sync/design.md) | [任务](timing-sync/tasks.md) | [测试](timing-sync/test-plan.md) | [验证](timing-sync/validation.md) |

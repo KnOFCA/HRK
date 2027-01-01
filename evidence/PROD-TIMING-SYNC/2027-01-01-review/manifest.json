@@ -1,0 +1,304 @@
+{
+  "feature_id": "PROD-TIMING-SYNC",
+  "run_id": "2027-01-01-review",
+  "recorded_at": "2027-01-01T09:30:49.202097+08:00",
+  "baseline": "ccdfae0309788eda564f5f85371fb7266f56f660",
+  "scope": "Windows x64 MSVC 19.44, Clang 19.1.5. Uncommitted host review. No PFH device acceptance or release.",
+  "independent_review": "Read-only subagent review and follow-up verification of FIFO correction. Test execution by primary agent.",
+  "revision_method": "node tools/sdd/revision.mjs <path>",
+  "specification_revision": "16dc21eb4118616e64da1867dcbdb3abb442e1c6bcaca62a3ce77ea5177babbd",
+  "design_revision": "cfd319d089e509dde667a0b2d413dc800dd7f9213dac37f78f8f132566714c5d",
+  "implementation_revision": "778ae08e3676028c473fee41a8bb4571cd6a73727b6f9c339675ebe74892613d",
+  "validator_revision": "0bb3fb48fb9cc37c532b38bceacae10ce94378621e404d01b3a82589c17d1229",
+  "tests_revision": "91733dfddd1bc3f18197af4dd7c5b14447240d8972f6b4a1be95722ab3fca855",
+  "commands": [
+    {
+      "command": "cmake --build build/sync --config Debug -j 8",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC01",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC02",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC03",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC04",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC05",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC06",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC07",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC08",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC09",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC10",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC11",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC12",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC13",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC14",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC15",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC16",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC17",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_sync.exe AC18",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Debug/hrk_timing_review.exe",
+      "exit_code": 0
+    },
+    {
+      "command": "ctest --test-dir build/sync -C Debug -j 5 --output-on-failure",
+      "exit_code": 0
+    },
+    {
+      "command": "cmake --build build/sync --config Release -j 8",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC01",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC02",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC03",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC04",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC05",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC06",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC07",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC08",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC09",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC10",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC11",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC12",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC13",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC14",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC15",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC16",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC17",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_sync.exe AC18",
+      "exit_code": 0
+    },
+    {
+      "command": "build/sync/Release/hrk_timing_review.exe",
+      "exit_code": 0
+    },
+    {
+      "command": "ctest --test-dir build/sync -C Release -j 5 --output-on-failure",
+      "exit_code": 0
+    },
+    {
+      "command": "bash tools/sdd/check.sh",
+      "exit_code": 0
+    },
+    {
+      "command": "git diff --check",
+      "exit_code": 0
+    },
+    {
+      "command": "clang++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -isystem \"<VS2022>/VC/Tools/MSVC/14.44.35207/include\" -Isrc -fsyntax-only tests/timing_sync.cpp tests/timing_review.cpp src/kernel/time/time.cpp src/kernel/gameplay/session.cpp tools/input-trace/main.cpp",
+      "exit_code": 0
+    }
+  ],
+  "results": {
+    "Debug": {
+      "acceptance": {
+        "AC01": "PASS",
+        "AC02": "PASS",
+        "AC03": "PASS",
+        "AC04": "PASS",
+        "AC05": "PASS",
+        "AC06": "PASS",
+        "AC07": "PASS",
+        "AC08": "PASS",
+        "AC09": "PASS",
+        "AC10": "PASS",
+        "AC11": "PASS",
+        "AC12": "PASS",
+        "AC13": "PASS",
+        "AC14": "PASS",
+        "AC15": "PASS",
+        "AC16": "PASS",
+        "AC17": "PASS",
+        "AC18": "PASS"
+      },
+      "independent_tests": {
+        "AC01 archive": "PASS",
+        "AC02 ties": "PASS",
+        "AC03-04 rule delivery": "PASS",
+        "AC03 repeated pair": "PASS",
+        "AC05 timeout": "PASS",
+        "AC06 future": "PASS",
+        "AC06/18 FIFO ordering": "PASS",
+        "AC06/18 invalid sample": "PASS",
+        "AC06-07 session epoch": "PASS",
+        "AC08 expiry": "PASS",
+        "AC09-11 filter": "PASS",
+        "AC12 range": "PASS",
+        "AC13/17 render isolation": "PASS",
+        "AC14 eviction": "PASS",
+        "AC17 hold interruption": "PASS",
+        "AC15-16 fractions": "PASS"
+      },
+      "ctest": {
+        "passed": 18,
+        "failed": 0
+      }
+    },
+    "Release": {
+      "acceptance": {
+        "AC01": "PASS",
+        "AC02": "PASS",
+        "AC03": "PASS",
+        "AC04": "PASS",
+        "AC05": "PASS",
+        "AC06": "PASS",
+        "AC07": "PASS",
+        "AC08": "PASS",
+        "AC09": "PASS",
+        "AC10": "PASS",
+        "AC11": "PASS",
+        "AC12": "PASS",
+        "AC13": "PASS",
+        "AC14": "PASS",
+        "AC15": "PASS",
+        "AC16": "PASS",
+        "AC17": "PASS",
+        "AC18": "PASS"
+      },
+      "independent_tests": {
+        "AC01 archive": "PASS",
+        "AC02 ties": "PASS",
+        "AC03-04 rule delivery": "PASS",
+        "AC03 repeated pair": "PASS",
+        "AC05 timeout": "PASS",
+        "AC06 future": "PASS",
+        "AC06/18 FIFO ordering": "PASS",
+        "AC06/18 invalid sample": "PASS",
+        "AC06-07 session epoch": "PASS",
+        "AC08 expiry": "PASS",
+        "AC09-11 filter": "PASS",
+        "AC12 range": "PASS",
+        "AC13/17 render isolation": "PASS",
+        "AC14 eviction": "PASS",
+        "AC17 hold interruption": "PASS",
+        "AC15-16 fractions": "PASS"
+      },
+      "ctest": {
+        "passed": 18,
+        "failed": 0
+      }
+    }
+  },
+  "sha256": {
+    "CMakeLists.txt": "4cfdb0b8f0d1a9dd7c135535fadb02387fe15673fcce3776c6fa288728152c12",
+    "docs/developer/session.md": "e868374ed35a0cb53ae218101aae17e744ff219fd86ca5f42c2aba30fa86b86a",
+    "specs/product/timing-sync/validation.md": "d69dde5632488030e8ad15aef473bd0eaee4238ca6534595e56780924ad65ad7",
+    "tests/data/replay/mixed.replay": "5b4e6660a4f6dfcab2dbf06060ddc153513e3e959c60315c0a0fad5bccfa3dd8",
+    "build/review-Debug-ac.txt": "06444c450bb15ac715a4ed34da4384abd3cddddbc19aac5026549b0338fba505",
+    "build/review-Debug-review.txt": "69d1cc744663ad78bcbc640d0e3f58dea494d902ebf854f1a6e69530c1f28157",
+    "build/review-Debug-build.log": "e01d12428c95831a2ee845c37cbfe984717f95e2363d1426aff28bb1decdc6ec",
+    "build/review-Debug-ctest.log": "a3c4290cf1bfdc877e8f8ef06cc4971a13f025fa27188c5ecae98e53ed5c753a",
+    "build/sync/Debug/hrk_timing_sync.exe": "3427a42e8592df7db53373971b76af4d412f0e843cc4a83ee0cf9a965455c963",
+    "build/sync/Debug/hrk_timing_review.exe": "5a1018b9b9b9ac1b7a461c96b83e2bfd3d7391b5424ddda29012d85a219fe5d0",
+    "build/review-Release-ac.txt": "06444c450bb15ac715a4ed34da4384abd3cddddbc19aac5026549b0338fba505",
+    "build/review-Release-review.txt": "69d1cc744663ad78bcbc640d0e3f58dea494d902ebf854f1a6e69530c1f28157",
+    "build/review-Release-build.log": "ec083ef024c4a1b0915e0bd908382dcf3f3e190fa5c3897924ef823faecea9f5",
+    "build/review-Release-ctest.log": "c4dc6da7a167d64ab72455c4e31cc7dc8c97129553ce7434aaff8147092ed459",
+    "build/sync/Release/hrk_timing_sync.exe": "d6d34546baf182ed37239f9c5a306862bb1066ec8e7893b3eb3de9c496e12087",
+    "build/sync/Release/hrk_timing_review.exe": "1db3c1449ad3dbc75f40f935b4e435bb00e2965d25080a53b9a6cba42cb01064"
+  }
+}

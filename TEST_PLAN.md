@@ -29,3 +29,5 @@ v0.1.0 正式结果逐 TC 保存到 evidence/PROD-HRK；设备步骤见 [DEVICE]
 ## 内核发布分支
 
 [ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)
+
+[PROD-TIMING-SYNC · 演奏计时与音画同步](specs/product/timing-sync/test-plan.md)

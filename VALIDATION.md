@@ -23,3 +23,5 @@ S5 阶段签收保留了两项未通过的 AC-006。v0.3.0 真人手势辨识失
 ## 内核发布分支
 
 [ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)
+
+[PROD-TIMING-SYNC · 演奏计时与音画同步](specs/product/timing-sync/validation.md)

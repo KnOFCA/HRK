@@ -26,6 +26,11 @@ public:
 class IInputBackend { public: virtual ~IInputBackend() = default; virtual bool poll(RawInputEvent&) = 0; virtual void clear() = 0; };
 class IRenderBackend : public IRenderContext { public: virtual bool begin() = 0; virtual void end() = 0; };
 class IRenderSurface { public: virtual ~IRenderSurface() = default; virtual uint32_t width() const = 0; virtual uint32_t height() const = 0; };
+struct FrameTiming {
+  TimeNs callback;
+  TimeNs predicted=-1; // -1 when unavailable
+  TimeNs period=0;
+};
 class IFrameScheduler { public: virtual ~IFrameScheduler() = default; virtual void setCallback(std::function<void(TimeNs)> callback) = 0; virtual void stop() = 0; };
 class IFileSystem { public: virtual ~IFileSystem() = default; virtual std::vector<uint8_t> read(const std::string& path) = 0; virtual void write(const std::string& path, const std::vector<uint8_t>& data) = 0; };
 class ILifecycleBackend { public: virtual ~ILifecycleBackend() = default; virtual void setBackgroundCallback(std::function<void()> callback) = 0; };

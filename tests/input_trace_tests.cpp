@@ -63,9 +63,14 @@ struct Audio:FakeAudioBackend {
   TimeNs position() const override{++positions;return FakeAudioBackend::position();}
   bool clockSample(TimeNs& h,TimeNs& s) const override{++samples;if(!sampled)return false;h=sampleHost;s=sampleSong;return true;}
 };
+struct TestHost final : MonotonicClock {
+  TimeNs stamp=10*second;
+  TimeNs now() const override {return stamp;}
+};
 struct Fixture {
-  InputTrace trace;reference::ReferenceGame game;Audio audio;GameplaySession session{game,audio};TracedPlatformQueue platform;
-  Fixture(bool enabled=true){session.setTrace(&trace);platform.setTrace(&trace);if(enabled)check(trace.beginCapture(header(),false)==CaptureError::Ok);}
+  TestHost host;
+  InputTrace trace;reference::ReferenceGame game;Audio audio;GameplaySession session;TracedPlatformQueue platform;
+  Fixture(bool enabled=true,ControlPolicy policy=ControlPolicy::Runtime):session(game,audio,policy,&host){session.setTrace(&trace);platform.setTrace(&trace);if(enabled)check(trace.beginCapture(header(),false)==CaptureError::Ok);}
   void load(){auto chart=game.createChartLoader()->load(R"({"bpm":120,"notes":[{"beat":2,"x":0.5}]})");Pcm pcm;pcm.samples.resize(48000*2*8);check(session.load(chart,pcm,RuntimeMode::Play)==Error::Ok);check(session.start(10*second)==Error::Ok);}
   void submit(InputPhase phase,TimeNs song=second,uint32_t id=1){InputTrace::Writer writer(trace);platform.submit({id,phase,{.5f,.8f},10*second+song},12*second,writer?trace.batch():0,0,static_cast<bool>(writer));}
   void poll(){for(;;){InputEnvelope e;if(!platform.poll(e))break;InputTrace::Transfer action(&trace);trace.platformPoll(e);if(session.state()==SessionState::Playing)session.pushTraced(e);else trace.cleared(e,TraceReason::InactiveDrain);}}
@@ -73,7 +78,7 @@ struct Fixture {
   void end(){check(trace.endCapture(session.state()==SessionState::Playing)==CaptureError::Ok);}
 };
 struct BufferedFixture:Fixture {
-  explicit BufferedFixture(bool capture=true):Fixture(false){
+  explicit BufferedFixture(bool capture=true,ControlPolicy policy=ControlPolicy::Runtime):Fixture(false,policy){
     audio.reorder=true;
     if(capture){
       auto h=header();
@@ -85,6 +90,7 @@ struct BufferedFixture:Fixture {
   }
   void frame(TimeNs t,Error expected=Error::Ok){
     poll();
+    host.stamp=std::max(host.stamp,10*second+t);
     audio.advance(t-audio.position());
     check(session.update()==expected,"unexpected update result");
   }
@@ -375,7 +381,7 @@ int main(int argc,char** argv){
   test("REORDER-EOF",[]{
     constexpr auto duration=8*second,limit=duration+40*ms;
     for(int mode:{0,1,2,3,4}){
-      BufferedFixture f;
+      BufferedFixture f(true,ControlPolicy::LegacyTrace);
       f.submit(InputPhase::Down,duration);f.submit(InputPhase::Up,duration+1);
       if(mode==0){f.sample(limit-1);f.frame(duration);check(!f.session.diagnostics().inputs);}
       if(mode>=2){
@@ -426,7 +432,8 @@ int main(int argc,char** argv){
       check(f.session.update()==Error::Ok);
     }
     const auto duration=f.audio.duration();
-    for(int i=0;i<7;++i) f.frame(duration);
+    f.frame(duration);
+    f.host.stamp+=140*ms;
     const auto judgments=f.session.judgments().size();
     f.audio.rejectPause=true;
     f.submit(InputPhase::Up,duration);
@@ -445,15 +452,15 @@ int main(int argc,char** argv){
     for(uint32_t p=0;p<4;++p)f.submit(static_cast<InputPhase>(p),2*second);
     f.poll();check(f.session.update()==Error::Ok);f.session.pause();f.end();
     const auto& s=f.trace.summary();check(s.complete && s.ingress==12 && s.accepted==4 && s.rejected==4 && s.cleared==4 && !s.pending);check(reasons(f.trace,TraceReason::BeforeWatermark)==4);save(f.trace,"phases.jsonl");});
-  test("TRACE-PENDING-RETAINS-MAPPING",[]{Fixture f;f.load();f.submit(InputPhase::Down,2*second);f.poll();f.audio.advance(second);check(f.session.update()==Error::Ok);auto pending=inputs(f.trace,TraceStage::Pending).front();f.audio.sampled=true;f.audio.sampleHost=12*second;f.audio.sampleSong=3*second;f.audio.advance(second);check(f.session.update()==Error::Ok);auto accepted=inputs(f.trace,TraceStage::Terminal).front();check(accepted.mapped==pending.mapped && accepted.sample==pending.sample && accepted.consumed==pending.consumed);check(f.session.replay().events.front().songTime==2*second);f.session.pause();f.end();check(f.trace.summary().complete);save(f.trace,"pending.jsonl");});
+  test("TRACE-PENDING-RETAINS-MAPPING",[]{Fixture f;f.load();f.submit(InputPhase::Down,2*second);f.poll();f.audio.advance(second);check(f.session.update()==Error::Ok);auto pending=inputs(f.trace,TraceStage::Pending).front();f.audio.sampled=true;f.host.stamp=12*second;f.audio.sampleHost=f.host.stamp;f.audio.sampleSong=3*second;f.audio.advance(second);check(f.session.update()==Error::Ok);auto accepted=inputs(f.trace,TraceStage::Terminal).front();check(accepted.mapped==pending.mapped && accepted.sample==pending.sample && accepted.consumed==pending.consumed);check(f.session.replay().events.front().songTime==2*second);f.session.pause();f.end();check(f.trace.summary().complete);save(f.trace,"pending.jsonl");});
   test("TRACE-PENDING-EACH-PHASE-AT-EOF",[]{for(uint32_t p=0;p<4;++p){Fixture f;f.load();f.submit(static_cast<InputPhase>(p),9*second);f.poll();f.audio.advance(8*second);check(f.session.update()==Error::Ok);check(f.session.state()==SessionState::Finished);f.end();check(f.trace.summary().complete && f.trace.summary().pending==1 && !f.trace.summary().cleared);if(p==3)save(f.trace,"eof-pending.jsonl");}});
-  test("TRACE-STALE-AND-MAPPED-RANGE",[]{Fixture f;f.load();f.submit(InputPhase::Down,-1);f.poll();check(f.session.update()==Error::StaleInput);f.audio.sampled=true;f.audio.sampleHost=20*second;f.audio.sampleSong=0;f.submit(InputPhase::Up,second);f.poll();check(f.session.update()==Error::StaleInput);check(reasons(f.trace,TraceReason::BeforeEpoch)==1 && reasons(f.trace,TraceReason::MappedOutOfRange)==1);f.session.pause();f.end();check(f.trace.summary().complete);});
+  test("TRACE-STALE-AND-MAPPED-RANGE",[]{Fixture f;f.load();f.submit(InputPhase::Down,-1);f.poll();check(f.session.update()==Error::StaleInput);f.audio.sampled=true;f.host.stamp=20*second;f.audio.advance(1);f.audio.sampleHost=f.host.stamp;f.audio.sampleSong=0;f.submit(InputPhase::Up,second);f.poll();check(f.session.update()==Error::StaleInput);check(reasons(f.trace,TraceReason::BeforeEpoch)==1 && reasons(f.trace,TraceReason::MappedOutOfRange)==1);f.session.pause();f.end();check(f.trace.summary().complete);});
   test("TRACE-INVALID-INPUT-AND-STATE",[]{Fixture f;f.load();for(auto raw:std::array<RawInputEvent,4>{{{1,static_cast<InputPhase>(99),{},10*second},{2,InputPhase::Down,{std::numeric_limits<float>::quiet_NaN(),.5f},10*second},{3,InputPhase::Move,{.5f,std::numeric_limits<float>::infinity()},10*second},{4,InputPhase::Cancel,{},-1}}})check(f.session.push(raw)==Error::InvalidArgument);{InputTrace::Writer writer(f.trace);f.platform.rejectInvalid({5,static_cast<InputPhase>(4),{},10*second},10*second,f.trace.batch(),0,true);}f.session.pause();check(f.session.push({})==Error::InvalidState);f.end();check(f.trace.summary().complete && f.trace.summary().rejected==6);save(f.trace,"invalid-input.jsonl");});
   test("TRACE-QUEUE-CAPACITIES",[]{Fixture f;f.load();for(size_t n=0;n<2049;++n)f.submit(InputPhase::Move);f.poll();check(f.session.push({1,InputPhase::Up,{},11*second})==Error::QueueFull);f.session.pause();f.end();const auto& s=f.trace.summary();check(s.complete && s.ingress==2050 && s.rejected==2 && s.cleared==2048 && s.platformQueueDropped==1 && s.sessionQueueDropped==1);save(f.trace,"queues.jsonl");});
   test("TRACE-FAILED-CONTROL-CLEAR-AND-INACTIVE-DRAIN",[]{Fixture f;f.load();f.submit(InputPhase::Down);{InputTrace::Scope scope(&f.trace,TraceOperation::Start,monotonicNow());auto result=f.session.start(10*second);check(result==Error::InvalidState);f.platform.clear();f.session.finishTrace(scope,result);}f.session.pause();for(uint32_t p=0;p<4;++p)f.submit(static_cast<InputPhase>(p));f.poll();f.end();check(f.trace.summary().complete && f.trace.summary().cleared==5);check(reasons(f.trace,TraceReason::LifecycleClear)==1 && reasons(f.trace,TraceReason::InactiveDrain)==4);save(f.trace,"clears.jsonl");});
   test("TRACE-CLEAR-SNAPSHOT-BOUNDARY",[]{FixedQueue<int,4> q;q.push(1);int observed=0;q.clearObserved([&](int i){observed=i;check(q.push(2));});int actual=0;check(observed==1 && q.pop(actual) && actual==2 && !q.pop(actual));});
   test("TRACE-EPOCHS-AND-POINTER-BOUNDARIES",[]{Fixture f;f.load();f.submit(InputPhase::Down,second,8);f.submit(InputPhase::Down,second,2);f.poll();f.audio.advance(second);f.session.update();f.session.pause();f.session.resume(20*second);f.submit(InputPhase::Up,second);f.poll();check(f.session.update()==Error::StaleInput);check(f.session.seek(2*second,30*second)==Error::Ok);check(f.trace.epoch()==3);f.session.pause();check(f.session.resume(-1)==Error::InvalidArgument);check(f.trace.epoch()==3);f.end();check(f.trace.summary().complete);bool found=false;for(size_t i=0;i<f.trace.recordCount(TraceSource::Session);++i){const auto& r=f.trace.record(TraceSource::Session,i);if(r.kind==TraceKind::Update && r.data.boundary.end && r.data.boundary.pointerCount==2){check(r.data.boundary.pointers[0]==2 && r.data.boundary.pointers[1]==8);found=true;}}check(found);save(f.trace,"epochs.jsonl");});
-  test("TRACE-AUDIO-EXACT-QUERY-OBSERVATION",[]{Fixture f;f.load();f.audio.sampled=true;f.audio.sampleHost=11*second;f.audio.sampleSong=second;f.audio.advance(second);f.session.update();f.session.time();NullRenderBackend render;f.session.render(render,11*second);f.audio.sampled=false;f.session.update();f.session.pause();f.end();uint64_t positions=0,samples=0;bool failure=false;for(size_t i=0;i<f.trace.recordCount(TraceSource::Session);++i){const auto& r=f.trace.record(TraceSource::Session,i);if(r.kind==TraceKind::Clock){positions+=r.data.clock.query==TraceQuery::Position;samples+=r.data.clock.query==TraceQuery::ClockSample;if(r.data.clock.query==TraceQuery::ClockSample && !r.data.clock.success)failure=true;}}check(positions==f.audio.positions && samples==f.audio.samples && failure && f.trace.summary().complete);save(f.trace,"clocks.jsonl");});
+  test("TRACE-AUDIO-EXACT-QUERY-OBSERVATION",[]{Fixture f;f.load();f.audio.sampled=true;f.host.stamp=11*second;f.audio.sampleHost=f.host.stamp;f.audio.sampleSong=second;f.audio.advance(second);f.session.update();f.session.time();NullRenderBackend render;f.session.render(render,11*second);f.audio.sampled=false;f.session.update();f.session.pause();f.end();uint64_t positions=0,samples=0;bool failure=false;for(size_t i=0;i<f.trace.recordCount(TraceSource::Session);++i){const auto& r=f.trace.record(TraceSource::Session,i);if(r.kind==TraceKind::Clock){positions+=r.data.clock.query==TraceQuery::Position;samples+=r.data.clock.query==TraceQuery::ClockSample;if(r.data.clock.query==TraceQuery::ClockSample && !r.data.clock.success)failure=true;}}check(positions==f.audio.positions && samples==f.audio.samples && failure && f.trace.summary().complete);save(f.trace,"clocks.jsonl");});
   test("TRACE-PLATFORM-CAPACITY",[]{InputTrace t;check(t.beginCapture(header(),false)==CaptureError::Ok);{InputTrace::Writer writer(t);for(size_t n=0;n<InputTrace::capacity/2;++n){auto e=t.receive({},0,t.batch());t.platformEnqueue(e,false);}check(t.recordCount(TraceSource::Platform)==InputTrace::capacity);auto e=t.receive({},0,t.batch());t.platformEnqueue(e,false);}check(t.endCapture(false)==CaptureError::Ok);check(t.summary().platformDropped==2 && !t.summary().complete && t.summary().rejected==InputTrace::capacity/2+1);save(t,"platform-full.jsonl");});
   test("TRACE-SESSION-CAPACITY",[]{InputTrace t;check(t.beginCapture(header(),false)==CaptureError::Ok);{InputTrace::Scope scope(&t,TraceOperation::Status,0);for(size_t n=0;n<InputTrace::capacity-1;++n)t.clock(TraceQuery::Position,0,0,0,true);check(t.recordCount(TraceSource::Session)==InputTrace::capacity);t.clock(TraceQuery::Position,0,0,0,true);scope.finish(Error::Ok,{},0);}check(t.endCapture(false)==CaptureError::Ok);check(t.summary().sessionDropped==2 && !t.summary().complete);save(t,"session-full.jsonl");});
   test("TRACE-DIAGNOSTIC-FAILURE-PRESERVES-GAME",[]{std::vector<JudgmentResult> expected;std::vector<InputEvent> replay;Score score;for(int mode=0;mode<3;++mode){Fixture f(mode!=0);f.load();if(mode==2){InputTrace::Scope scope(&f.trace,TraceOperation::Status,0);for(size_t n=0;n<InputTrace::capacity;++n)f.trace.clock(TraceQuery::Position,0,0,0,true);scope.finish(Error::Ok,{},0);}for(uint32_t p=0;p<4;++p)f.submit(static_cast<InputPhase>(p));f.poll();f.audio.advance(2*second);check(f.session.update()==Error::Ok);f.session.pause();if(!mode){expected=f.session.judgments();replay=f.session.replay().events;score=f.session.score();}else{f.end();check(f.session.judgments()==expected && f.session.replay().events==replay && f.session.score().value==score.value && f.session.score().perfect==score.perfect && f.session.score().miss==score.miss);check(f.trace.summary().complete==(mode==1));}}});
@@ -497,7 +504,7 @@ int main(int argc,char** argv){
       if(scenario==0){InputTrace::Writer writer(f.trace);auto batch=f.trace.batch();for(uint32_t p=0;p<2;++p){auto id=control?2-p:p+1;auto t=(id==1?1020:1010)*ms;check(f.platform.submit({id,InputPhase::Down,{.5f,.8f},10*second+t},12*second,batch,p,true));} }
       if(scenario==1){if(!control){f.audio.advance(2*second);f.session.update();}f.submit(InputPhase::Down);}
       if(scenario==2){f.submit(InputPhase::Down);if(!control)f.submit(InputPhase::Down);}
-      if(scenario==3){f.submit(InputPhase::Down);f.audio.sampled=true;f.audio.sampleHost=11*second;f.audio.sampleSong=control?second:500*ms;}
+      if(scenario==3){f.submit(InputPhase::Down);f.audio.sampled=true;f.host.stamp=11*second;f.audio.sampleHost=f.host.stamp;f.audio.sampleSong=control?second:500*ms;}
       if(scenario==4){f.submit(InputPhase::Move,control?500*ms:3*second);f.submit(InputPhase::Down);}
       f.poll();if(scenario!=1||control)f.audio.advance(2*second);f.session.update();if(scenario==0)f.session.time();f.session.pause();f.end();check(f.trace.summary().complete);
       const auto name="investigation-"+std::to_string(scenario)+(control?"-control.jsonl":"-original.jsonl");save(f.trace,name.c_str());

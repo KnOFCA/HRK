@@ -26,8 +26,10 @@ const file = mode => join(dir, mode + '.jsonl');
 for (const mode of ['Play', 'Replay', 'AutoPlay']) {
   const args = ['--trace', file(mode)];
   run(['validate', ...args]);
+  run(['validate', ...args, '--eof-policy', 'elapsed']);
   const play = ['replay', ...args, ...assets, ...(mode === 'Replay' ? replay : [])];
   const first = run(play);
+  run([...play, '--eof-policy', 'elapsed']);
   const second = run(play);
   const compare = run(['compare', '--expected', first, '--actual', second]);
   assert.equal(JSON.parse(readFileSync(compare)).equal, true);

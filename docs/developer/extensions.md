@@ -203,7 +203,7 @@ public:
 - **资源与回调**。先 load 再 start。提前解码并准备 PCM，音频回调只复制样本、补零及更新位置，避免文件访问、内存分配和锁等待。stop 应能安全重复调用。
 - **位置与采样**。`position()` 与 `duration()` 返回歌曲纳秒。`clockSample(host, song)` 成功时提供同一次设备查询的主机时间与音频时间，顺序不可颠倒。手动时钟可沿用 false。`SongClock` 在同一播放区间内单调推进。
 - **进度监测**。提供 `MonotonicClock` 后，Playing 的 update 在音频尚未结束且 500 ms 无进展时报告 ClockStall。开始、恢复和播放中定位会重置基线。详见[时间实现](../../src/kernel/time/time.cpp)。
-- **跨帧重排**。`reorderInputs()` 为 true 时 Play 要求 `inputDeliveryGrace() == 40 * ms`。只提供余量不会开启重排。到达音频末尾后，设备采样仍须能推进到时长加余量，否则重排路径在第 8 次未就绪更新时报告 EofTimeout。手动驱动的 FakeAudioBackend 默认两项都关闭。
+- **跨帧重排**。`reorderInputs()` 为 true 时 Play 要求 `inputDeliveryGrace() == 40 * ms`。只提供余量不会开启重排。到达音频末尾后继续静音供数，设备样本须覆盖[曲尾交付期](session.md#演奏计时与音画同步)，否则报告 EofTimeout。手动驱动的 FakeAudioBackend 默认两项都关闭。
 - **启动失败**。仅当原资源仍闲置且可复用时，才让 `launchFailureRetrySafe()` 返回 true。通过 `failureStage()` 细分失败阶段，测试时覆盖启动、恢复、定位和收尾失败。
 
 ## 5. 宿主适配与观测

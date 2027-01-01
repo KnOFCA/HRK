@@ -17,6 +17,7 @@ HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceG
 
 | Feature ID | 产品规格 | 优先级 |
 |---|---|---|
+| PROD-TIMING-SYNC | [演奏计时与音画同步](specs/product/timing-sync/spec.md) | P0/P1 |
 | PROD-HRK | [v0.1.0 内核原型](specs/product/rhythm-kernel/spec.md) | P0 |
 | PROD-INPUT-RELIABILITY | [v0.1.1 输入可靠性](specs/product/input-reliability/spec.md) | P1，确认核心正确性缺陷后升级 P0 |
 | PROD-RUNTIME-RELIABILITY | [v0.1.2 运行时可靠性与异常恢复](specs/product/runtime-reliability/spec.md) | P0/P1 |

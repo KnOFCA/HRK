@@ -1,5 +1,6 @@
 #pragma once
 #include "json.h"
+#include "kernel/time/time.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -202,7 +203,7 @@ inline void runtimeSchema(const Json &r, bool multi) {
 }
 
 // Validate the separate runtime stream before any asset is loaded.
-inline void validateRuntime(const Records &records) {
+inline void validateRuntime(const Records &records, bool elapsedEof, int64_t bias) {
   struct Frame {
     std::string op;
     bool nested = false, platform = false, check = false, baseline = false,
@@ -217,6 +218,9 @@ inline void validateRuntime(const Records &records) {
   int64_t host = -1, baseHost = -1, baseSong = -1;
   bool loaded = false, playing = false;
   unsigned eofUpdates = 0;
+  int64_t eofStart = -1, epoch = 0;
+  hrk::SampleHistory samples;
+  const int64_t delivery = 40000000 + (elapsedEof ? std::max<int64_t>(0, bias) : 0);
   for (size_t i = 1; i + 1 < records.size(); ++i) {
     const auto &r = records[i];
     const auto kind = r.at("kind").value;
@@ -354,6 +358,9 @@ inline void validateRuntime(const Records &records) {
                    intValue(prev.at("sampleSongTime")) == song,
                "TraceIncomplete", "Invalid baseline", r);
         f.baseline = true;
+        epoch = intValue(prev.at("sampleHostTime"));
+        samples = {};
+        eofStart = -1;
         baseHost = host;
         baseSong = song;
       } else {
@@ -367,12 +374,19 @@ inline void validateRuntime(const Records &records) {
                    intValue(r.at("baseSongTime")) == baseSong,
                "TraceMissingReference", "Incorrect baseline", r);
         const auto decision = r.at("decision").value;
+        bool sampled = prev.at("sampleSuccess").yes();
+        if (sampled && elapsedEof) {
+          const auto stamp = intValue(prev.at("sampleHostTime"));
+          sampled = samples.inspect(stamp, intValue(prev.at("sampleSongTime")), epoch, host)
+                    != hrk::SampleHistory::Result::Invalid;
+        }
         if (decision == "eof") {
-          const bool ready =
-              prev.at("sampleSuccess").yes() &&
-              intValue(prev.at("sampleSongTime")) >= song &&
-              intValue(prev.at("sampleSongTime")) - song >= 40000000;
-          if (mode != "Play" || ready || ++eofUpdates >= 8)
+          if (eofStart < 0) eofStart = host;
+          const bool ready = sampled && intValue(prev.at("sampleSongTime")) >= song &&
+              intValue(prev.at("sampleSongTime")) - song >= delivery;
+          const bool expired = elapsedEof ? host - eofStart >= delivery + 100000000
+                                          : ++eofUpdates >= 8;
+          if (mode != "Play" || ready || expired)
             f.expected = "pause";
         } else {
           if (decision == "stall")
@@ -696,7 +710,7 @@ inline void schema(const Json &r, bool extended = false, bool timing = false, bo
              "Missing action", r, "actionSequence");
   }
 }
-inline void validateTrace(const Records &records) {
+inline void validateTrace(const Records &records, bool elapsedEof = false) {
   insist(records.size() >= 2, "TraceIncomplete", "Missing header/summary");
   insist(records.front().at("kind").value=="header","TraceIncomplete","Missing header");
   const auto& config=records.front().at("captureConfig");
@@ -966,7 +980,8 @@ inline void validateTrace(const Records &records) {
            uintValue(summary.at("failedFrames"))>=failedFrames.size(),
            "TraceIncomplete","Feedback totals",summary);
   if (extended)
-    validateRuntime(records);
+    validateRuntime(records, elapsedEof, bias);
+  else insist(!elapsedEof, "TraceUnsupportedVersion", "Elapsed EOF requires runtime clock records");
   std::set<std::string> pending;
   for (const auto &p : ingress)
     if (!terminal.count(p.first))

@@ -242,7 +242,7 @@ void eofBoundary(RuntimeMode mode, bool readyOnEight) {
   for (int i = 1; i <= checks; ++i) {
     const TimeNs stamp = endSong + 40 * ms - (readyOnEight && i == 8 ? 0 : 1);
     // Keep the mapping one-to-one at D while health time advances independently.
-    a.frame(a.host() + timeout, endSong, Sample{origin + stamp, stamp});
+    a.frame(a.host() + 20 * ms, endSong, Sample{origin + stamp, stamp});
     const auto reads = f.clock.reads;
     s.render(render, a.host());
     check(s.time() == endSong && f.clock.reads == reads, "EOF observation");
@@ -271,9 +271,9 @@ void eofReset() {
   auto& a = f.audio;
   for (int cycle = 0; cycle < 3; ++cycle) {
     for (int i = 0; i < 7; ++i) {
-      a.frame(a.host() + timeout, endSong, std::nullopt);
+      a.frame(a.host() + 20 * ms, endSong, std::nullopt);
       check(s.update() == Error::Ok && s.state() == SessionState::Playing,
-            "EOF counter carried across epoch");
+            "EOF timer carried across epoch");
     }
     if (cycle == 0) {
       check(s.pause() == Error::Ok, "EOF pause");
@@ -283,8 +283,9 @@ void eofReset() {
       check(s.seek(endSong, a.host()) == Error::Ok, "EOF seek");
     }
   }
+  a.advanceHost(a.host() + 20 * ms);
   check(s.update() == Error::BackendFailure && s.faultCause() == FaultCause::EofTimeout &&
-        !s.pauseFailed() && s.state() == SessionState::Finished, "reset eighth EOF check");
+        !s.pauseFailed() && s.state() == SessionState::Finished, "reset EOF elapsed time");
 }
 
 void clockMatrix() {
@@ -555,7 +556,7 @@ Result run(Case scenario) {
     if (fail) a.failNext(Stage::Pause);
     if (scenario == Case::TimeoutPause || scenario == Case::TimeoutOk) {
       for (int i = 0; i < 8; ++i) {
-        a.frame(origin + endSong + i * ms, endSong, std::nullopt);
+        a.frame(origin + endSong + i * 20 * ms, endSong, std::nullopt);
         e = s.update();
         if (i < 7) check(e == Error::Ok && s.state() == SessionState::Playing, "early EOF");
       }

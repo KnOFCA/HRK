@@ -115,9 +115,9 @@ inline Records decisionView(const Records& source) {
 }
 inline Run runTrace(const Records &source, const std::string &chartBytes,
                     const std::string &audioBytes, bool verify = true,
-                    const std::string &replayBytes = {}) {
+                    const std::string &replayBytes = {}, bool elapsedEof = false) {
   using namespace hrk;
-  validateTrace(source);
+  validateTrace(source, elapsedEof);
   const auto& config=source.front().at("captureConfig");
   const bool hand=config.at("policy").value=="v0.3.0-gesture";
   const bool spatial=hand || config.at("policy").value=="v0.2.0-arc";
@@ -131,15 +131,15 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
     settings.visualMs=timingOffset(config.at("visualOffsetMs"));
   }
   const auto& input=timing?decisions:source;
-  // Raw event timestamps may be invalid evidence. Injected successful audio
-  // values, however, must stay in the platform contract to avoid arithmetic UB.
+  // Elapsed runtime checks raw samples before arithmetic, including failed
+  // device observations. Position and explicit mapping anchors remain strict.
   for (const auto &r : input) {
     if (r.at("kind").value != "clock" || !r.at("sampleSuccess").yes())
       continue;
     if (r.at("query").value == "position")
       insist(validTime(intValue(r.at("positionResult"))), "TraceInvalidValue",
              "Position outside platform range", r, "positionResult");
-    else
+    else if (!elapsedEof || r.at("query").value != "clockSample")
       insist(intValue(r.at("sampleHostTime")) >= 0 &&
                  validTime(intValue(r.at("sampleSongTime"))),
              "TraceInvalidValue", "Clock sample outside platform range", r,
@@ -189,7 +189,7 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
   IGameModule& game=hand ? static_cast<IGameModule&>(mixed) : spatial ? static_cast<IGameModule&>(continuous) : multi ? static_cast<IGameModule&>(alternate) : original;
   InputTrace trace;
   GameplaySession session(game, audio,
-                          extended ? ControlPolicy::Runtime
+                          extended ? (elapsedEof ? ControlPolicy::Runtime : ControlPolicy::ArchivedRuntime)
                                    : ControlPolicy::LegacyTrace,
                           extended ? &health : nullptr);
   session.setTrace(&trace);
@@ -551,7 +551,7 @@ inline Run runTrace(const Records &source, const std::string &chartBytes,
          "Cannot export replay trace");
   auto actual = readTrace(file);
   if(timing)actual.front().at("captureConfig").at("previewEnabled")=config.at("previewEnabled");
-  validateTrace(actual);
+  validateTrace(actual, elapsedEof);
   for (auto &r : actual)
     if (r.at("kind").value == "input")
       r.at("eventSequence") = eventIds.at(uintValue(r.at("eventSequence")));
