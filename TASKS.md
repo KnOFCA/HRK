@@ -2,6 +2,8 @@
 
 [产品文档索引](specs/product/README.md)按版本列出任务与对应规格、设计、测试和验证。后续候选见[路线图](docs/ROADMAP.md)。
 
+[演奏计时与音画同步](specs/product/timing-sync/tasks.md) 的八项内核任务已于 2027-01-01 [签收归档](docs/acceptance/timing-sync.md)。
+
 ## 待复测
 
 | 任务 | 未完成项 | 解除条件 |
@@ -26,5 +28,3 @@
 ## 内核发布分支
 
 [ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)
-
-[PROD-TIMING-SYNC · 演奏计时与音画同步](specs/product/timing-sync/tasks.md)

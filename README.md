@@ -8,6 +8,8 @@ C++17 音游内核原型：同一 ReferenceGame 通过接口组合 Headless 和 
 
 ## 当前进度
 
+2027-01-01 已签收[演奏计时与音画同步内核](docs/acceptance/timing-sync.md)。[宿主接入示例](docs/developer/session.md#演奏计时与音画同步)涵盖可选呈现预测、校准、诊断和曲尾等待。PFH 实机验收另行安排。
+
 [四个参考模块](specs/product/README.md)包括 ReferenceGame、Mania、Arc 和 Gesture。v0.2.0 是最近通过产品验收的版本。v0.3.0 已完成 S5 阶段签收，真人手势辨识未通过。v0.1.4fix 的反馈可读性另行复测。
 
 [版本与证据](VALIDATION.md) · [复测与后续路线](docs/ROADMAP.md) · [变更记录](docs/changes/CHANGELOG.md) · [历史档案](docs/archive/README.md)

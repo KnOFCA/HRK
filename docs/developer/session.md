@@ -35,7 +35,7 @@ public:
 [GameplaySession](../../src/kernel/gameplay/session.h) 接收已编译的只读谱面、解码后的 PCM 和可选回放对象。直接装配时让玩法、音频后端和可选时钟比会话活得更久。析构会停止音频，避免多个活动会话共用同一后端。会话共享谱面所有权，复制传入的 Replay。后端若异步使用 PCM，需在 `load` 内保存样本，组合层的局部 PCM 会随调用结束而销毁。
 
 ```cpp
-enum class ControlPolicy { Runtime, LegacyTrace };
+enum class ControlPolicy { Runtime, LegacyTrace, ArchivedRuntime };
 enum class RuntimeMode : uint8_t { Play, Replay, AutoPlay };
 enum class SessionState : uint8_t { Created, Loading, Ready, Playing, Paused, Finished };
 
@@ -56,6 +56,8 @@ public:
   Error update(TracedPlatformQueue* platform = nullptr);
   Error render(IRenderBackend& output, TimeNs host,
                const FrameSubmission* submission = nullptr);
+  Error renderTimed(IRenderBackend& output, FrameTiming frame, PresentationClock& visual,
+                    const FrameSubmission* submission = nullptr, SyncMetrics* metrics = nullptr);
   SessionState state() const;
   TimeNs time() const;
   TimeNs committedTime() const;
@@ -63,7 +65,7 @@ public:
 };
 ```
 
-以下按默认 `Runtime` 策略说明。`LegacyTrace` 用于旧调度轨迹重现。枚举见 [runtime.h](../../src/kernel/base/runtime.h)。
+以下按默认 `Runtime` 策略说明。`LegacyTrace` 用于旧调度轨迹重现。`ArchivedRuntime` 用于重现本轮之前带运行时记录的轨迹，宿主新演奏使用 `Runtime`。枚举见 [runtime.h](../../src/kernel/base/runtime.h)。
 
 | 调用 | 前置状态 | 成功后及副作用 |
 |---|---|---|
@@ -243,7 +245,7 @@ uint64_t overflowCount() const;
 #include "kernel/calibration/offset.h"
 
 struct Display {
-  // 仅用于复现实验，宿主应按设备测量配置。
+  // Test values only. Tune using device measurements.
   hrk::PresentationClock visual{80*hrk::ms, 33330000, 100*hrk::ms, 30*hrk::ms};
   hrk::SyncMetrics metrics;
   void begin(uint64_t epoch, hrk::TimeNs host, hrk::TimeNs song) {

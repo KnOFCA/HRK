@@ -14,3 +14,7 @@
 | PROD-TIMING-SYNC-TASK-008 | PROD-TIMING-SYNC-REQ-008 |  timing-determinism  | tests/timing_sync.cpp、tests/check-runtime-trace.mjs、docs/developer/{session,extensions}.md | 13, 17, 18 |
 
 TASK-008 复核补充：CMakeLists.txt 登记 tests/timing_review.cpp，独立构造边界样本与参考结果。先复现、按关联任务修复，再重跑两套主机构建及全量回归。
+
+## 归档
+
+2027-01-01，TASK-001 至 TASK-008 的内核范围均 DONE。逐项结果见[验证记录](validation.md)，范围见[签收记录](../../../docs/acceptance/timing-sync.md)。

@@ -10,7 +10,7 @@ approval_date: 2026-12-31
 approval_evidence: 使用下面的需求启动一轮迭代，附件启动指令要求先复现验证再按依赖顺序实施
 implementation_status: Complete
 validation_status: PASS
-release_status: NotAccepted
+release_status: Accepted
 canonical_spec: specs/product/timing-sync/spec.md
 requirements_version: 2
 ---
@@ -20,7 +20,7 @@ requirements_version: 2
 | 项目 | 内容 |
 |---|---|
 | 建议功能 ID | HRK-TIMING-SYNC |
-| 范围 | 验证状态覆盖内核主机 AC、全量回归与独立复核。产品签收及设备验收另记 |
+| 范围 | 验证状态覆盖内核主机 AC、全量回归与独立复核。内核已签收，PFH 产品与设备验收另记 |
 | 基线 | PFH 锁定的 HRK 4341776，C++17。开发前对照 HRK dev 当前版本复核差异 |
 | 交付 | 可独立调用的时间估计、视觉时钟、校准统计和同步诊断，接入 GameplaySession 的可选呈现预测，曲尾可靠性修复 |
 | 下游验证 | PFH / HarmonyOS DAL-W20。平台接入与主观体验单独验收 |

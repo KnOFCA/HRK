@@ -104,6 +104,10 @@ foreach ($cfg in 'Debug','Release') {
 & 'C:\Program Files\Git\bin\bash.exe' tools/sdd/check.sh
 ```
 
+## 2027-01-01 归档
+
+复核工作树已保存为 `03ea3f0`，稳定引用为 `refs/tags/validation/PROD-TIMING-SYNC/2027-01-01`。提交前校验源码、测试、工具、规格和设计修订号，逐一核对复核清单中的 16 项 SHA-256。主分支验证见[发布树记录](../../engineering/kernel-release/validation.md)。[签收清单](../../../evidence/PROD-TIMING-SYNC/2027-01-01-archive/manifest.json)关联开发与主分支提交。
+
 ## 未验证
 
-没有接入 PFH、编译平台 SDK 或测量 DAL-W20 的真实出声与亮屏。未评审生产平滑参数，未做跨版本二进制 ABI 互换测试。未签收、提交、推送或发布。
+没有接入 PFH、编译平台 SDK 或测量 DAL-W20 的真实出声与亮屏。未评审生产平滑参数，未做跨版本二进制 ABI 互换测试。内核签收见[归档记录](../../../docs/acceptance/timing-sync.md)。

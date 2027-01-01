@@ -4,6 +4,7 @@ S5 阶段签收保留了两项未通过的 AC-006。v0.3.0 真人手势辨识失
 
 | 版本 | 验证结果 | 产品验收 | 记录与清单 |
 |---|---|---|---|
+| 演奏计时与音画同步内核 | PASS | Accepted（内核） | [验证](specs/product/timing-sync/validation.md) · [清单](evidence/PROD-TIMING-SYNC/2027-01-01-archive/manifest.json) · [签收](docs/acceptance/timing-sync.md) |
 | v0.3.0 手势与换手 | FAIL | NotAccepted | [验证](specs/product/gesture-reference/validation.md) · [清单](evidence/PROD-GESTURE/2026-12-30-s5/manifest.json) · [阶段签收](docs/acceptance/v0.3.0.md) |
 | v0.2.0 Arc | PASS | Accepted | [验证](specs/product/arc-reference/validation.md) · [清单](evidence/PROD-ARC/2026-12-30-task008/manifest.json) |
 | v0.1.4fix Mania 反馈 | BLOCKED | NotAccepted | [验证](specs/product/mania-feedback/validation.md) · [清单](evidence/PROD-MANIA-FEEDBACK/2026-12-29-s5/manifest.json) · [阶段签收](docs/acceptance/v0.1.4fix.md) |
@@ -23,5 +24,3 @@ S5 阶段签收保留了两项未通过的 AC-006。v0.3.0 真人手势辨识失
 ## 内核发布分支
 
 [ENG-KERNEL-RELEASE · P0](specs/engineering/kernel-release/spec.md) · [任务](specs/engineering/kernel-release/tasks.md) · [验证](specs/engineering/kernel-release/validation.md)
-
-[PROD-TIMING-SYNC · 演奏计时与音画同步](specs/product/timing-sync/validation.md)

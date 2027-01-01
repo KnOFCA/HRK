@@ -1,0 +1,120 @@
+{
+  "feature_id": "PROD-TIMING-SYNC",
+  "run_id": "2027-01-01-archive",
+  "recorded_at": "2027-01-01T10:09:56.468356+08:00",
+  "scope": "Accepted kernel only. PFH and DAL-W20 excluded.",
+  "implementation_commit": "03ea3f06ccb87afc1241fdc8b4e3e28d549774bb",
+  "validator_commit": "03ea3f06ccb87afc1241fdc8b4e3e28d549774bb",
+  "validation_commit": "03ea3f06ccb87afc1241fdc8b4e3e28d549774bb",
+  "validation_ref": "refs/tags/validation/PROD-TIMING-SYNC/2027-01-01",
+  "master_commit": "365681e5a1b044763920e848e44da261e02dbd33",
+  "kernel_tree": "e961ced21719ea4403a86f86e9de039df76ca8d4",
+  "interface_tree": "046e873317a8dd43bd4b576f80b441bb307f613d",
+  "review_results": {
+    "Debug": {
+      "acceptance": {
+        "AC01": "PASS",
+        "AC02": "PASS",
+        "AC03": "PASS",
+        "AC04": "PASS",
+        "AC05": "PASS",
+        "AC06": "PASS",
+        "AC07": "PASS",
+        "AC08": "PASS",
+        "AC09": "PASS",
+        "AC10": "PASS",
+        "AC11": "PASS",
+        "AC12": "PASS",
+        "AC13": "PASS",
+        "AC14": "PASS",
+        "AC15": "PASS",
+        "AC16": "PASS",
+        "AC17": "PASS",
+        "AC18": "PASS"
+      },
+      "independent_tests": {
+        "AC01 archive": "PASS",
+        "AC02 ties": "PASS",
+        "AC03-04 rule delivery": "PASS",
+        "AC03 repeated pair": "PASS",
+        "AC05 timeout": "PASS",
+        "AC06 future": "PASS",
+        "AC06/18 FIFO ordering": "PASS",
+        "AC06/18 invalid sample": "PASS",
+        "AC06-07 session epoch": "PASS",
+        "AC08 expiry": "PASS",
+        "AC09-11 filter": "PASS",
+        "AC12 range": "PASS",
+        "AC13/17 render isolation": "PASS",
+        "AC14 eviction": "PASS",
+        "AC17 hold interruption": "PASS",
+        "AC15-16 fractions": "PASS"
+      },
+      "ctest": {
+        "passed": 18,
+        "failed": 0
+      }
+    },
+    "Release": {
+      "acceptance": {
+        "AC01": "PASS",
+        "AC02": "PASS",
+        "AC03": "PASS",
+        "AC04": "PASS",
+        "AC05": "PASS",
+        "AC06": "PASS",
+        "AC07": "PASS",
+        "AC08": "PASS",
+        "AC09": "PASS",
+        "AC10": "PASS",
+        "AC11": "PASS",
+        "AC12": "PASS",
+        "AC13": "PASS",
+        "AC14": "PASS",
+        "AC15": "PASS",
+        "AC16": "PASS",
+        "AC17": "PASS",
+        "AC18": "PASS"
+      },
+      "independent_tests": {
+        "AC01 archive": "PASS",
+        "AC02 ties": "PASS",
+        "AC03-04 rule delivery": "PASS",
+        "AC03 repeated pair": "PASS",
+        "AC05 timeout": "PASS",
+        "AC06 future": "PASS",
+        "AC06/18 FIFO ordering": "PASS",
+        "AC06/18 invalid sample": "PASS",
+        "AC06-07 session epoch": "PASS",
+        "AC08 expiry": "PASS",
+        "AC09-11 filter": "PASS",
+        "AC12 range": "PASS",
+        "AC13/17 render isolation": "PASS",
+        "AC14 eviction": "PASS",
+        "AC17 hold interruption": "PASS",
+        "AC15-16 fractions": "PASS"
+      },
+      "ctest": {
+        "passed": 18,
+        "failed": 0
+      }
+    }
+  },
+  "platform": "MSVC 19.44 x64 Release, CMake 3.27.3",
+  "distribution": {
+    "paths": 37,
+    "local_links": 37,
+    "timeline_ms": 3000,
+    "prediction_ms": 526,
+    "suggestion_ms": 20,
+    "sample_age_ms": 10
+  },
+  "sha256": {
+    "evidence/PROD-TIMING-SYNC/2027-01-01-review/manifest.json": "f62a68baf248ab6387cbe867c243031f174165e0c445c7632bd53a528105d912",
+    "docs/acceptance/timing-sync.md": "d15f0b27681d85dbd4d5ba0880c80683406d347ad38f9abad3988877cff433fe",
+    "build/timing-master-out/Release/hrk_runtime.lib": "e09fcb88dda970edc4f5c34bd6834297eb1a61a154955b5add8b4cbeba5245e3",
+    "build/timing-consumer-out/Release/example.exe": "253822a6a220af738ac523646696b77aa9af8853e5a4248ee278083341391f81",
+    "build/timing-consumer-out/Release/sync_example.exe": "710c4daab203e5be1d5c4ea0eb62e1fe3751dc79d3c56cf434c12cf467449616",
+    "build/timing-consumer/sync.cpp": "d7a4eec02853c5e4ee961c6babaf29507d6abdebe20f80474ae82a4a1da337f2"
+  }
+}

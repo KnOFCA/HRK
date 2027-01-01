@@ -31,6 +31,8 @@ HRK 面向音游内核与 Game Module 开发者。v0.1.0 验证同一 ReferenceG
 
 ## 4. 系统接口与验收
 
+- [演奏计时与音画同步](specs/product/timing-sync/spec.md) §3、§8、§9 更新 Runtime 重排 Play 的曲尾条件和采样检查。归档轨迹沿用历史策略。
+
 - 公共接口、时间域、Replay 及依赖边界见[内核规格](specs/product/rhythm-kernel/spec.md)。输入重排和旧版兼容范围见[输入可靠性 §4.9～4.10](specs/product/input-reliability/spec.md)。
 - 故障状态、健康阈值、命令清理和轨迹兼容见[运行时可靠性 §2～5](specs/product/runtime-reliability/spec.md)。[时间偏移与提示](specs/product/timing-calibration/spec.md)沿用默认判定。
 - [Mania](specs/product/mania-reference/spec.md)保留 ReferenceGame 行为。[反馈扩展](specs/product/mania-feedback/spec.md)沿用 Mania 的规则和 Replay 契约。
